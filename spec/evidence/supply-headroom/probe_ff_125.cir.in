@@ -1,0 +1,63 @@
+* sky130 op-point probe: diode |Vgs| at 1 uA and 10 uA, off leakage. ff 125 C, VDDmax 1.98 V
+.lib "@PDK@/libs.tech/combined/sky130.lib.spice" ff
+.temp 125
+I0a 0 a0 1u
+Xa0 a0 a0 0 0 sky130_fd_pr__nfet_01v8 w=5 l=0.5
+I0b 0 b0 10u
+Xb0 b0 b0 0 0 sky130_fd_pr__nfet_01v8 w=5 l=0.5
+Vl0 l0 0 1.98
+Xl0 l0 0 0 0 sky130_fd_pr__nfet_01v8 w=5 l=0.5
+Vs1 s1 0 1.98
+I1a a1 0 1u
+Xa1 a1 a1 s1 s1 sky130_fd_pr__pfet_01v8 w=5 l=0.5
+I1b b1 0 10u
+Xb1 b1 b1 s1 s1 sky130_fd_pr__pfet_01v8 w=5 l=0.5
+Vl1 l1 0 0
+Xl1 l1 s1 s1 s1 sky130_fd_pr__pfet_01v8 w=5 l=0.5
+Vs2 s2 0 1.98
+I2a a2 0 1u
+Xa2 a2 a2 s2 s2 sky130_fd_pr__pfet_01v8_lvt w=5 l=0.5
+I2b b2 0 10u
+Xb2 b2 b2 s2 s2 sky130_fd_pr__pfet_01v8_lvt w=5 l=0.5
+Vl2 l2 0 0
+Xl2 l2 s2 s2 s2 sky130_fd_pr__pfet_01v8_lvt w=5 l=0.5
+I3a 0 a3 1u
+Xa3 a3 a3 0 0 sky130_fd_pr__nfet_g5v0d10v5 w=5 l=0.5
+I3b 0 b3 10u
+Xb3 b3 b3 0 0 sky130_fd_pr__nfet_g5v0d10v5 w=5 l=0.5
+Vl3 l3 0 1.98
+Xl3 l3 0 0 0 sky130_fd_pr__nfet_g5v0d10v5 w=5 l=0.5
+Vs4 s4 0 1.98
+I4a a4 0 1u
+Xa4 a4 a4 s4 s4 sky130_fd_pr__pfet_g5v0d10v5 w=5 l=0.5
+I4b b4 0 10u
+Xb4 b4 b4 s4 s4 sky130_fd_pr__pfet_g5v0d10v5 w=5 l=0.5
+Vl4 l4 0 0
+Xl4 l4 s4 s4 s4 sky130_fd_pr__pfet_g5v0d10v5 w=5 l=0.5
+.control
+op
+echo "nfet_01v8      vgs_1u=" $&v(a0) "vgs_10u=" $&v(b0)
+let i0 = -i(vl0)
+echo "nfet_01v8      ioff_A=" $&i0
+let va = v(s1)-v(a1)
+let vb = v(s1)-v(b1)
+let il = i(vl1)
+echo "pfet_01v8 vgs_1u=" $&va "vgs_10u=" $&vb
+echo "pfet_01v8 ioff_A=" $&il
+let va = v(s2)-v(a2)
+let vb = v(s2)-v(b2)
+let il = i(vl2)
+echo "pfet_01v8_lvt vgs_1u=" $&va "vgs_10u=" $&vb
+echo "pfet_01v8_lvt ioff_A=" $&il
+let va = v(a3)
+let vb = v(b3)
+let il = -i(vl3)
+echo "nfet_g5v0d10v5 vgs_1u=" $&va "vgs_10u=" $&vb
+echo "nfet_g5v0d10v5 ioff_A=" $&il
+let va = v(s4)-v(a4)
+let vb = v(s4)-v(b4)
+let il = i(vl4)
+echo "pfet_g5v0d10v5 vgs_1u=" $&va "vgs_10u=" $&vb
+echo "pfet_g5v0d10v5 ioff_A=" $&il
+.endc
+.end

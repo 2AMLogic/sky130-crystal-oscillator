@@ -1,0 +1,28 @@
+== fixtures at 24 MHz marked (loaded) frequency
+N: f_s=23.996358 MHz  L_m=12.93811 mH  Q=97536  f_L from rounded values=23999995.66 Hz  dF/F=-13.6 ppm/pF  C0/Cm=353
+H: f_s=23.997600 MHz  L_m=12.93677 mH  Q=32510  f_L from rounded values=23999996.02 Hz  dF/F=-5.9 ppm/pF  C0/Cm=1471
+S: f_s=23.989098 MHz  L_m=4.40162 mH  Q=33172  f_L from rounded values=23999996.33 Hz  dF/F=-41.3 ppm/pF  C0/Cm=300
+== gm (mA/V) for R_neg = 3x and 5x of 60 ohm, and max R_neg (ohm)
+N 16 MHz: gm3=0.91  gm5=1.52  R_neg_max=3701
+N 24 MHz: gm3=2.06  gm5=3.44  R_neg_max=2467
+N 32 MHz: gm3=3.66  gm5=6.13  R_neg_max=1850
+N 48 MHz: gm3=8.26  gm5=13.90  R_neg_max=1234
+H 16 MHz: gm3=2.14  gm5=3.68  R_neg_max=702
+H 24 MHz: gm3=4.92  gm5=8.92  R_neg_max=468
+H 32 MHz: gm3=9.05  gm5=18.45  R_neg_max=351
+H 48 MHz: gm3=23.09  gm5=unreachable  R_neg_max=234
+== N at the gm that just meets the H margin floor: R_neg=428 ohm
+== START: R_neg on N needed to reach 90% of a settled differential swing
+   within 2 ms from a 0.5 nA seed (constant growth rate, no compression)
+   0.3 Vpp: I_m=0.253 mA pk, 13.0 e-folds, R_neg >= 189 ohm, drive=0.6 uW
+   1.0 Vpp: I_m=0.844 mA pk, 14.2 e-folds, R_neg >= 204 ohm, drive=7.1 uW
+   2.0 Vpp: I_m=1.689 mA pk, 14.9 e-folds, R_neg >= 213 ohm, drive=28.5 uW
+== DRIVE: differential swing (Vpp) at the 100 uW ceiling
+   N: 3.74 Vpp
+   H: 1.42 Vpp
+   S: 3.81 Vpp
+== DRIVE: H with each pin swinging rail to rail (C_leg = 24 pF, sine)
+   VDD=1.98 V: I_m=2.53 mA rms, 385 uW
+   VDD=3.63 V: I_m=4.64 mA rms, 1294 uW
+== output-load dynamic current, C*V*f, 50 fF, 1.8 V, 24 MHz
+   2.2 uA

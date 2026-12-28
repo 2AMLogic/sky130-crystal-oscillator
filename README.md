@@ -62,32 +62,36 @@ result. Where the agents hit friction with the open-source tooling — most ofte
 filed as a public issue against the tool itself, so the fix benefits everyone
 using sky130, not just this repo.
 
-## Target specification (DRAFT — engineering to ratify, see issue #1)
+## Target specification (proposed, not ratified)
+
+The full rows, test conditions, crystal fixtures and failure controls are in
+[`spec/target-spec.md`](spec/target-spec.md); reasons are in
+[DR-0001](spec/decision-records/DR-0001-target-spec.md). If this summary and the
+spec differ, the spec governs.
 
 | Parameter | Target | Stretch | Source |
 |---|---|---|---|
-| Supply (`VDD`) | 1.8 V ± 10 % (1.62–1.98 V), −40 °C to 125 °C | — | Same as [`sky130-rcosc`](https://github.com/2AMLogic/sky130-rcosc). The sibling runs at 3.3 V; issue #1 must confirm 1.8 V or choose 3.3 V devices |
-| Crystal | 16–32 MHz fundamental, parallel-resonant AT cut, ESR ≤ 60 Ω, load capacitance 8–12 pF | 8–48 MHz | [`gf180-oscillator` draft](https://github.com/2AMLogic/gf180-oscillator/blob/e51a57f9da62018831ea4e4aaf22edb74a09bea8/spec/target-spec.md). Set by the crystal, not by the process |
-| Negative resistance / largest ESR | ≥ 3.0 at all 45 corners | ≥ 5.0 | same draft |
+| Supply (`VDD`) | 1.8 V ± 10 % (1.62–1.98 V), −40 °C to 125 °C | — | Same as [`sky130-rcosc`](https://github.com/2AMLogic/sky130-rcosc); DR-0001 argues it over 3.3 V |
+| Crystal | 16–32 MHz fundamental, parallel-resonant AT cut, ESR ≤ 60 Ω, load capacitance 8–12 pF | 8–48 MHz | [`gf180-oscillator` draft](https://github.com/2AMLogic/gf180-oscillator/blob/e51a57f9da62018831ea4e4aaf22edb74a09bea8/spec/target-spec.md). Set by the crystal |
+| Load capacitance | 8 pF per pin on chip, the rest on the board; 1–3 pF per pin for pad and ESD | — | same draft |
+| Negative resistance / largest ESR | ≥ 3.0 at all 45 corners, resistor and capacitor extremes included | ≥ 5.0 | same draft |
 | Crystal drive level | ≤ 100 µW at all corners | ≤ 50 µW | same draft. Set by the crystal |
-| Startup to 90 % swing, 24 MHz nominal crystal at its real Q | ≤ 2.0 ms | ≤ 1.0 ms | same draft |
+| Startup | 90 % swing ≤ 2.0 ms for the 24 MHz nominal crystal at its real Q; other fixtures settled ≤ 10 ms | ≤ 1.0 ms (nominal) | same draft |
 | Frequency error added by the circuit | ≤ 100 ppm with an ideal-frequency crystal | — | same draft |
-| Output duty cycle at `VDD`/2, 50 fF load | 45–55 % | 48–52 % | same draft |
-| Active current, 24 MHz, `tt`, 25 °C | OPEN. Sibling value ≤ 600 µA at 3.3 V | OPEN | same draft; re-derive at 1.8 V |
-| Standby current (`EN` = 0) | OPEN. Sibling value ≤ 1 µA | OPEN | same draft; re-derive from sky130 leakage at 125 °C |
-| Phase noise at 10 kHz offset, 24 MHz | OPEN. Sibling value ≤ −130 dBc/Hz | — | same draft; not shown there either |
-| RMS period jitter | OPEN. Sibling value ≤ 10 ps | — | same draft; not shown there either |
-| Area, load capacitors included | OPEN. Sibling target ≤ 0.030 mm², drawn at 0.0269 mm² | OPEN | same draft, and the sibling's layout record |
+| Output duty cycle and level, 50 fF load | 45–55 % at `VDD`/2; ≤ 0.1 and ≥ 0.9 `VDD` | 48–52 % | same draft |
+| Active current | ≤ 600 µA at 24 MHz, `tt`, 25 °C; ≤ 1.2 mA elsewhere (estimate) | ≤ 300 µA | DR-0001 |
+| Standby current (`EN` = 0) | ≤ 1 µA (estimate) | — | DR-0001 |
+| Phase noise at 10 kHz offset, 24 MHz | OPEN ([#5](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/5)) | — | no demonstrated method |
+| RMS period jitter | OPEN ([#5](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/5)) | — | no demonstrated method |
+| Area, load capacitors included | ≤ 0.030 mm² (estimate) | ≤ 0.015 mm² | DR-0001; [#6](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/6) draws the capacitor |
 
-`OPEN` means no value is proposed yet. A sibling value is quoted to show what
-has to be re-derived; it is not a target of this repo.
+`OPEN` means no value is proposed. No row has been met or simulated on a circuit.
 
-Issue #1 takes this target spec through review. A separate EE reviewer and a
-separate market reviewer, neither the author of the PR or of the design, read centrally pinned
-instructions and record their reviews against the PR's current head; the
-operator then ratifies, and the `2am/ratification` status turns green. The
-review instructions are not stored in this repo, and a new push to the PR
-starts the reviews over.
+A separate EE reviewer and a separate market reviewer, neither the author of the
+PR or of the design, read centrally pinned instructions and record their reviews
+against the PR's current head; the operator then ratifies, and the
+`2am/ratification` status turns green. The review instructions are not stored in
+this repo, and a new push to the PR starts the reviews over.
 
 ## Repo layout
 
