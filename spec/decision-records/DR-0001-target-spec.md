@@ -8,7 +8,8 @@ Classification: **sets spec rows**, so it needs an EE review and a market review
 
 ## Decision
 
-Adopt [`../target-spec.md`](../target-spec.md) as the measurement contract,
+Adopt [`../target-spec.md`](../target-spec.md) as the measurement contract (only
+the rows marked there bind),
 including its fixtures, conditions, measurement rules and failure controls. Use
 1.8 V core devices.
 
@@ -39,10 +40,11 @@ this record.
 - The gain the crystal asks for does not depend on the supply. H at 24 MHz needs
   4.9 mA/V for 3× margin (arithmetic). For the same current, 3.3 V costs 1.8×
   the power.
-- Drive is easier to hold. With each pin swinging rail to rail into H, motional
-  power is about 385 µW at 1.98 V and 1294 µW at 3.63 V (arithmetic, sine
-  estimate). Both exceed 100 µW, so amplitude control is needed either way; the
-  excess to remove is 3.4× larger at 3.3 V.
+- Drive is easier to hold. With the two pins swinging rail to rail in antiphase
+  into H, motional power is about 773 µW at 1.98 V and 2598 µW at 3.63 V
+  (arithmetic: sine, differential peak equal to `VDD`, motional current
+  `2·pi·f·(C_L + C0)·V_diff`). Both exceed 100 µW, so amplitude control is needed
+  either way; the uncontrolled power is 3.4× larger at 3.3 V.
 - Thin-oxide devices give more transconductance per unit of pin capacitance than
   the 5 V devices (**estimate**; not measured here).
 
@@ -69,7 +71,9 @@ The sibling's EE review found that a margin at exactly the 3.0 floor on N could
 not reach a large swing within 2 ms from the seed. Here:
 
 - To reach 90 % of 1 V peak-to-peak in 2 ms, N needs `R_neg` ≥ 204 Ω (arithmetic,
-  constant growth rate; compression needs more).
+  constant growth rate). This is a sizing figure, not a bound: it ignores enable
+  delay, gain compression and the final 1 % settling tail, which only a seeded
+  real-Q transient of a circuit can show.
 - MARGIN is set by H. A stage with just enough gain for 180 Ω on H gives about
   428 Ω on N.
 
@@ -85,9 +89,9 @@ the 5× margin stretch cannot both hold for H.
 | Row | Basis |
 |---|---|
 | SUPPLY / EN | 1.8 V ± 10 %, −40…125 °C as `sky130-rcosc`; standby clamp window from the sibling draft |
-| CRYSTAL | Set by the crystal. Sibling draft; CDCS502 covers 8–32 MHz |
+| CRYSTAL | Set by the crystal. Sibling draft; CDCS502 covers 8–32 MHz. The single-branch fixtures limit qualification to fundamental-mode operation |
 | LOAD | Sibling draft split: 8 pF on chip, the rest on the board, 1–3 pF for pad and ESD. 0.5 pF stray and 0.5 pF internal are allowances (**estimate**) until extraction |
-| MARGIN | ≥ 3.0 is TI's guidance; ST asks ≥ 5 for high-speed oscillators, kept as stretch. The sibling met it at 3.3 V with 8.91 (N) and 3.61 (H) at `ss`, −40 °C |
+| MARGIN | ≥ 3.0 starts from TI's guidance, which TI qualifies by application and amplitude compensation. This block adopts it as its own floor at every condition, with or without amplitude control, measured at the enabled bias; it does not replace START; ST asks ≥ 5 for high-speed oscillators, kept as stretch. The sibling met it at 3.3 V with 8.91 (N) and 3.61 (H) at `ss`, −40 °C |
 | DRIVE | 100 µW crystal rating (ABM8). Allows about 1.4 V peak-to-peak differential on H |
 | START | Sibling draft; ST quotes 2 ms typical to stable oscillation at 8 MHz |
 | FREQ | ±100 ppm for circuit pulling, separate from crystal tolerance, temperature and aging |
@@ -132,6 +136,9 @@ Its own reviews raised points this version answers in the text:
 | Margin against startup time | worked above |
 | Noise rows with no runnable method | left `OPEN` |
 
+f_L for FREQ is held at the marked frequency at rated `C_L`, so pad pulling
+counts against the circuit. S joins the mismatch draws.
+
 The campaign is smaller: transients at typical passives plus the cases the AC
 sweep picks out, not the full matrix at every passive setting.
 
@@ -146,7 +153,14 @@ Publish the time to a usable clock beside the swing-based START figure.
 
 ## Ratification
 
-Submitted and marked `RATIFIED`: SUPPLY / EN, CRYSTAL, LOAD, MARGIN, DRIVE,
-START, FREQ, DUTY / LEVEL, including the 1.8 V supply choice. Estimates and
-`OPEN` rows are not submitted: I-ACT, I-OFF and AREA wait for results from #4 and
-#6, and the noise rows for #5.
+Submitted and marked `RATIFIED`: LOAD only. Its evidence is the passive network
+in [`../evidence/load-fixture/`](../evidence/load-fixture/load.txt): nominal
+allowances give 8, 10 and 12 pF, and a 4 pF pad on one pin or a shunt counted
+twice fails the check. That is a check of the named capacitances, not of a
+circuit or a layout.
+
+An EE review of head `880d9b3` asked that rows without testbench evidence stay
+proposed. SUPPLY / EN, CRYSTAL, MARGIN, DRIVE, START, FREQ and DUTY / LEVEL were
+submitted there and are now proposed, including the 1.8 V supply choice; each
+needs results from a circuit before it is submitted again. I-ACT, I-OFF and AREA
+wait for results from #4 and #6, and the noise rows for #5.

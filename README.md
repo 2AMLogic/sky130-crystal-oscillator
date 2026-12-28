@@ -67,8 +67,8 @@ using sky130, not just this repo.
 The full rows, test conditions, crystal fixtures and failure controls are in
 [`spec/target-spec.md`](spec/target-spec.md); reasons are in
 [DR-0001](spec/decision-records/DR-0001-target-spec.md). If this summary and the
-spec differ, the spec governs. All rows down to duty cycle and level are marked
-`RATIFIED` there; the current, noise, jitter and area rows are still proposed.
+spec differ, the spec governs. Only the load capacitance row is marked
+`RATIFIED` there; every other row is still proposed.
 
 | Parameter | Target | Stretch | Source |
 |---|---|---|---|

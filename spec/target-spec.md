@@ -8,7 +8,8 @@ head, `2am/ratification` is green and that head is merged.
 This macro keeps an external AT-cut quartz crystal, connected between `XIN` and
 `XOUT`, vibrating in its fundamental mode and delivers it as an on-chip clock.
 Every limit below is an acceptance criterion for a design that does not exist
-yet: **no row has been met or simulated on a circuit.** Sources and reasons are
+yet: **no row has been met or simulated on a circuit.** LOAD alone has a passive
+network check. Sources and reasons are
 in [DR-0001](decision-records/DR-0001-target-spec.md). Arithmetic is in
 [`evidence/fixtures/`](evidence/fixtures/fixtures.py).
 
@@ -65,6 +66,10 @@ ESR ceiling with a high shunt capacitance; `C0/C_m` = 1471 is not a physical AT
 crystal, so it stresses gain and says little about pulling. S covers pulling and
 is used for FREQ only.
 
+Each fixture has one motional branch, so none can select an overtone.
+Qualification covers fundamental-mode operation with these fixtures only; it
+does not show that a physical crystal's overtone is rejected.
+
 For another frequency or load, keep `R_m`, `C0`, `C_m` and recompute `f_s` and
 `L_m`. A real part is qualified with a fit of its own vendor or measured data.
 
@@ -75,7 +80,7 @@ For another frequency or load, keep `R_m`, `C0`, `C_m` and recompute `f_s` and
 | **PVT** | `tt, ff, ss, fs, sf` × 1.62, 1.80, 1.98 V × −40, 25, 125 °C = **45 corners**. "25 °C" is meant literally; it is not the harness default of 27 °C. |
 | **Passives** | At each PVT corner: resistor and MIM typical, and the four combinations of resistor low/high with MIM low/high (225 conditions). Each composed deck includes the model set once. The combined library has no `sf_lh` section at the pinned revision, so that condition must be composed. |
 | **Pads** | `(XIN, XOUT)` = (2,2) pF nominal, and (1,1), (1,3), (3,1), (3,3) pF. |
-| **Mismatch** | 200 seeded draws with the PDK local mismatch models (`tt_mm`), 1.80 V, 25 °C, N and H on the same draw. The record lists which device families actually vary. |
+| **Mismatch** | 200 seeded draws with the PDK local mismatch models (`tt_mm`), 1.80 V, 25 °C, N, H and S on the same draw. The record lists which device families actually vary. |
 
 ### Which runs are required
 
@@ -88,7 +93,7 @@ For another frequency or load, keep `R_m`, `C0`, `C_m` and recompute `f_s` and
    pairs; and any passive condition whose AC margin is below the worst
    typical-passive one.
 3. **Mismatch**: the 200 draws, for MARGIN, START, DRIVE, DUTY/LEVEL, FREQ,
-   I-ACT and I-OFF.
+   I-ACT and I-OFF. S is used for FREQ only.
 
 A campaign with an omitted condition, a convergence failure or a repeated seed is
 **incomplete**. A row passes only if every required case passes.
@@ -99,7 +104,10 @@ A campaign with an omitted condition, a convergence failure or a repeated seed i
   counts only beside (a) the negative-resistance sweep and (b) paired real-Q
   transients for N and H at typical and at the slowest predicted corner, agreeing
   within 10 % on early growth rate, time to 90 % and time to settle, compared
-  separately. It is valid only over the conditions it was checked on.
+  separately. It is valid only over the conditions it was checked on. A
+  shortcut time `t` carries that 10 % into the deadline: it passes only if
+  `t/0.9` meets the limit and fails only if `t/1.1` exceeds it. A case between
+  the two is settled by a real-Q transient.
 - **Halved step.** Every frequency, current or power figure is quoted with a
   repeat at half the maximum timestep, at least at typical and at the worst
   corner. The pair must agree within 10 ppm (frequency) or 5 % (current, power).
@@ -117,7 +125,9 @@ A campaign with an omitted condition, a convergence failure or a repeated seed i
 - **Startup.** `EN` rises at t = 0 from the disabled operating point with a
   0.5 nA seed in `L_m`. Time is to the first cycle at 90 % of the settled
   differential crystal swing that stays there for 32 cycles. Settled means both
-  swing and motional current stay within 1 % of their steady values.
+  swing and motional current stay within 1 % of their steady values. Both
+  steady values are bounded references under **Settled values**, and the trace
+  starts at enable, so it includes enable delay, gain compression and the tail.
 - **Drive.** `R_m × mean(i_m²)` over whole cycles, with `i_m` the current in the
   series branch only (not the pin current).
 - **Every campaign** includes a crystal with `R_m` set to twice the largest
@@ -131,14 +141,14 @@ goal, not a pass limit.
 
 | Row | Target | Stretch | Test condition and corners | Source | Must fail its check |
 |---|---|---|---|---|---|
-| SUPPLY / EN — `RATIFIED` | 1.62–1.98 V, −40…125 °C; with `EN` low, `CLK_OUT` ≤ 0.1·`VDD` from 10 µs to 110 µs after `EN` falls | — | All conditions; standby at all 45 PVT | `sky130-rcosc` supply row; DR-0001 § Supply | a standby run with `CLK_OUT` held high; a coverage record missing the 1.62 V corner |
-| CRYSTAL — `RATIFIED` | 16–32 MHz fundamental, parallel-resonant AT, ESR ≤ 60 Ω, `C_L` 8–12 pF: one clock cycle per crystal cycle | 8–48 MHz | Runs 1 and 2; transients at 16, 24, 32 MHz | sibling draft | a doubled or overtone clock; a coverage record missing 16 or 32 MHz |
-| LOAD — `RATIFIED` | applied `C_L` within 0.01 pF of the marked value in the passive fixture with nominal allowances | — | Passive network check at 8, 10, 12 pF; extracted pin capacitance recorded after layout | sibling draft | a 4 pF pad on one pin, or `C0` counted twice |
-| MARGIN — `RATIFIED` | `R_neg` / 60 Ω ≥ 3.0 | ≥ 5.0 | Run 1 at all 225 conditions; run 3 | sibling draft | sustaining gain removed |
-| DRIVE — `RATIFIED` | ≤ 100 µW | ≤ 50 µW | N, H in runs 2 and 3 | crystal datasheets | a 2 mA RMS motional current in 60 Ω (240 µW) |
-| START — `RATIFIED` | N, 24 MHz, nominal pads: 90 % swing ≤ 2.0 ms. All other fixtures: settled ≤ 10 ms | ≤ 1.0 ms (N) | Runs 2 and 3 | sibling draft | the high-ESR crystal; a 2.1 ms N trace; the slow-settling trace below |
-| FREQ — `RATIFIED` | \|`f_out`/`f_L` − 1\| ≤ 100 ppm with an ideal-frequency crystal | — | N, H, S in runs 2 and 3; `f_out` from 256 `CLK_OUT` periods | sibling draft | a clock offset by +200 ppm |
-| DUTY / LEVEL — `RATIFIED` | 45–55 % at `VDD`/2; low ≤ 0.1·`VDD`, high ≥ 0.9·`VDD`, 50 fF, every settled cycle | 48–52 % | Runs 2 and 3 | sibling draft | a 60 % duty clock; a 50 % clock swinging 0.2–0.8·`VDD` |
+| SUPPLY / EN | 1.62–1.98 V, −40…125 °C; with `EN` low, from 10 µs to 110 µs after `EN` falls, `CLK_OUT` ≤ 0.1·`VDD` and each crystal pin moves ≤ 0.1·`VDD` peak to peak | — | All conditions; standby (output and both pin clamps, on the circuit) at all 45 PVT | `sky130-rcosc` supply row; DR-0001 § Supply | a standby run with `CLK_OUT` held high; a crystal pin left unclamped and oscillating; a coverage record missing the 1.62 V corner |
+| CRYSTAL | 16–32 MHz fundamental, parallel-resonant AT, ESR ≤ 60 Ω, `C_L` 8–12 pF: one clock cycle per crystal cycle | 8–48 MHz | Runs 1 and 2; buffered `CLK_OUT` transients at 16, 24, 32 MHz; fundamental mode of the § 2 fixtures only | sibling draft | a doubled or overtone clock; a coverage record missing 16 or 32 MHz |
+| LOAD — `RATIFIED` | applied `C_L` within 0.01 pF of the marked value in the passive fixture with nominal allowances | — | [Passive network check](evidence/load-fixture/load.py) at 8, 10, 12 pF; extracted pin capacitance recorded after layout | sibling draft | a 4 pF pad on one pin, or `C0` counted twice |
+| MARGIN | `R_neg` / 60 Ω ≥ 3.0 | ≥ 5.0 | Run 1 at all 225 conditions; run 3 | sibling draft | sustaining gain removed |
+| DRIVE | ≤ 100 µW | ≤ 50 µW | N, H in runs 2 and 3 | crystal datasheets | a 2 mA RMS motional current in 60 Ω (240 µW) |
+| START | N, 24 MHz, nominal pads: 90 % swing ≤ 2.0 ms. All other fixtures: settled ≤ 10 ms | ≤ 1.0 ms (N) | Runs 2 and 3 | sibling draft | the high-ESR crystal; a 2.1 ms N trace; the slow-settling trace below |
+| FREQ | \|`f_out`/`f_L` − 1\| ≤ 100 ppm with an ideal-frequency crystal; `f_L` is the marked frequency at rated `C_L` and is not recomputed for pads or other conditions | — | N, H, S in runs 2 and 3; `f_out` from 256 settled `CLK_OUT` periods, with the halved-step repeat | sibling draft | a clock offset by +200 ppm |
+| DUTY / LEVEL | 45–55 % at `VDD`/2; low ≤ 0.1·`VDD`, high ≥ 0.9·`VDD`, 50 fF, every settled cycle | 48–52 % | Runs 2 and 3, `CLK_OUT` loaded with 50 fF; both `VDD`/2 crossings, minimum and maximum of each cycle | sibling draft | each on its own: a 60 % duty clock; a 50 % clock swinging 0.2–0.8·`VDD` |
 | I-ACT | ≤ 600 µA mean at N, `tt`, 25 °C, 1.80 V; ≤ 1.2 mA at every other enabled condition | ≤ 300 µA (N typical) | Runs 2 and 3, buffer and 50 fF included | **estimate**, DR-0001 § Current | 650 µA added at the feed on N; 1.3 mA added on H |
 | I-OFF | ≤ 1 µA, `EN` low, mean over 10–110 µs after the crystal has rung down | — | All 45 PVT, all passives; run 3 | **estimate**, DR-0001 § Current | a 2 µA `VDD`–`VSS` leak |
 | PHASE-NOISE | OPEN ([#5](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/5)) | — | When set: N, `CLK_OUT` at 10 kHz offset, 24 MHz, 45 PVT, device and `R_m` noise | sibling draft value −130 dBc/Hz, not a target here | injected phase noise at −120 dBc/Hz |
@@ -155,7 +165,8 @@ cycle as both swing and motional current, settled value 1. It crosses 90 % at
 
 | Rows | State |
 |---|---|
-| SUPPLY / EN, CRYSTAL, LOAD, MARGIN, DRIVE, START, FREQ, DUTY / LEVEL | `RATIFIED`: target, stretch, conditions and failure control, with sections 1–4 as they apply to them |
+| LOAD | `RATIFIED`: target, conditions and failure control, with sections 1–2 as they apply to it |
+| SUPPLY / EN, CRYSTAL, MARGIN, DRIVE, START, FREQ, DUTY / LEVEL | proposed: waiting on testbench results from a circuit |
 | I-ACT, I-OFF, AREA | proposed: estimates, waiting on #4 and #6 |
 | PHASE-NOISE, PERIOD-JITTER | proposed, `OPEN`: waiting on #5 |
 

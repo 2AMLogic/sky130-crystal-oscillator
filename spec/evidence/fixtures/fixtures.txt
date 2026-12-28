@@ -21,8 +21,8 @@ H 48 MHz: gm3=23.09  gm5=unreachable  R_neg_max=234
    N: 3.74 Vpp
    H: 1.42 Vpp
    S: 3.81 Vpp
-== DRIVE: H with each pin swinging rail to rail (C_leg = 24 pF, sine)
-   VDD=1.98 V: I_m=2.53 mA rms, 385 uW
-   VDD=3.63 V: I_m=4.64 mA rms, 1294 uW
+== DRIVE: H with the pins swinging rail to rail in antiphase (sine, motional current)
+   VDD=1.98 V: I_m=3.59 mA rms, 773 uW
+   VDD=3.63 V: I_m=6.58 mA rms, 2598 uW
 == output-load dynamic current, C*V*f, 50 fF, 1.8 V, 24 MHz
    2.2 uA

@@ -87,9 +87,11 @@ print("== DRIVE: differential swing (Vpp) at the 100 uW ceiling")
 for name, (rm, c0, cm, cl) in FIXTURES.items():
     i_pk = sqrt(2 * 100e-6 / rm)
     print(f"   {name}: {2*i_pk/(w*(c0+cl)):.2f} Vpp")
-print("== DRIVE: H with each pin swinging rail to rail (C_leg = 24 pF, sine)")
+print("== DRIVE: H with the pins swinging rail to rail in antiphase (sine, motional current)")
 for vdd in (1.98, 3.63):
-    i_pk = w * 24e-12 * vdd / 2
+    # pins in antiphase, rail to rail: V_diff,pk = vdd; motional branch current
+    _, c0, _, cl = FIXTURES["H"]
+    i_pk = w * (c0 + cl) * vdd
     print(f"   VDD={vdd} V: I_m={i_pk/sqrt(2)*1e3:.2f} mA rms, "
           f"{(i_pk**2/2)*60*1e6:.0f} uW")
 
