@@ -1,6 +1,6 @@
 # DR-0001 — Targets for the 1.8 V sky130 Pierce crystal oscillator
 
-Status: proposed
+Status: proposed, except for the rows marked `RATIFIED` in the spec (partial ratification)
 
 Date: 2026-12-28. Issue:
 [#1](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/1).
@@ -146,6 +146,7 @@ Publish the time to a usable clock beside the swing-based START figure.
 
 ## Ratification
 
-Rows are submitted by marking them in the spec before the reviews. Estimates and
+Submitted and marked `RATIFIED`: SUPPLY / EN, CRYSTAL, LOAD, MARGIN, DRIVE,
+START, FREQ, DUTY / LEVEL, including the 1.8 V supply choice. Estimates and
 `OPEN` rows are not submitted: I-ACT, I-OFF and AREA wait for results from #4 and
 #6, and the noise rows for #5.

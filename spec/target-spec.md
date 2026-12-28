@@ -1,6 +1,9 @@
 # Pierce crystal oscillator target specification
 
-Status: proposed
+Status: proposed, except the rows marked `RATIFIED` in section 5 (partial ratification)
+
+A `RATIFIED` mark takes effect only once the operator has ratified the reviewed
+head, `2am/ratification` is green and that head is merged.
 
 This macro keeps an external AT-cut quartz crystal, connected between `XIN` and
 `XOUT`, vibrating in its fundamental mode and delivers it as an on-chip clock.
@@ -128,14 +131,14 @@ goal, not a pass limit.
 
 | Row | Target | Stretch | Test condition and corners | Source | Must fail its check |
 |---|---|---|---|---|---|
-| SUPPLY / EN | 1.62–1.98 V, −40…125 °C; with `EN` low, `CLK_OUT` ≤ 0.1·`VDD` from 10 µs to 110 µs after `EN` falls | — | All conditions; standby at all 45 PVT | `sky130-rcosc` supply row; DR-0001 § Supply | a standby run with `CLK_OUT` held high; a coverage record missing the 1.62 V corner |
-| CRYSTAL | 16–32 MHz fundamental, parallel-resonant AT, ESR ≤ 60 Ω, `C_L` 8–12 pF: one clock cycle per crystal cycle | 8–48 MHz | Runs 1 and 2; transients at 16, 24, 32 MHz | sibling draft | a doubled or overtone clock; a coverage record missing 16 or 32 MHz |
-| LOAD | applied `C_L` within 0.01 pF of the marked value in the passive fixture with nominal allowances | — | Passive network check at 8, 10, 12 pF; extracted pin capacitance recorded after layout | sibling draft | a 4 pF pad on one pin, or `C0` counted twice |
-| MARGIN | `R_neg` / 60 Ω ≥ 3.0 | ≥ 5.0 | Run 1 at all 225 conditions; run 3 | sibling draft | sustaining gain removed |
-| DRIVE | ≤ 100 µW | ≤ 50 µW | N, H in runs 2 and 3 | crystal datasheets | a 2 mA RMS motional current in 60 Ω (240 µW) |
-| START | N, 24 MHz, nominal pads: 90 % swing ≤ 2.0 ms. All other fixtures: settled ≤ 10 ms | ≤ 1.0 ms (N) | Runs 2 and 3 | sibling draft | the high-ESR crystal; a 2.1 ms N trace; the slow-settling trace below |
-| FREQ | \|`f_out`/`f_L` − 1\| ≤ 100 ppm with an ideal-frequency crystal | — | N, H, S in runs 2 and 3; `f_out` from 256 `CLK_OUT` periods | sibling draft | a clock offset by +200 ppm |
-| DUTY / LEVEL | 45–55 % at `VDD`/2; low ≤ 0.1·`VDD`, high ≥ 0.9·`VDD`, 50 fF, every settled cycle | 48–52 % | Runs 2 and 3 | sibling draft | a 60 % duty clock; a 50 % clock swinging 0.2–0.8·`VDD` |
+| SUPPLY / EN — `RATIFIED` | 1.62–1.98 V, −40…125 °C; with `EN` low, `CLK_OUT` ≤ 0.1·`VDD` from 10 µs to 110 µs after `EN` falls | — | All conditions; standby at all 45 PVT | `sky130-rcosc` supply row; DR-0001 § Supply | a standby run with `CLK_OUT` held high; a coverage record missing the 1.62 V corner |
+| CRYSTAL — `RATIFIED` | 16–32 MHz fundamental, parallel-resonant AT, ESR ≤ 60 Ω, `C_L` 8–12 pF: one clock cycle per crystal cycle | 8–48 MHz | Runs 1 and 2; transients at 16, 24, 32 MHz | sibling draft | a doubled or overtone clock; a coverage record missing 16 or 32 MHz |
+| LOAD — `RATIFIED` | applied `C_L` within 0.01 pF of the marked value in the passive fixture with nominal allowances | — | Passive network check at 8, 10, 12 pF; extracted pin capacitance recorded after layout | sibling draft | a 4 pF pad on one pin, or `C0` counted twice |
+| MARGIN — `RATIFIED` | `R_neg` / 60 Ω ≥ 3.0 | ≥ 5.0 | Run 1 at all 225 conditions; run 3 | sibling draft | sustaining gain removed |
+| DRIVE — `RATIFIED` | ≤ 100 µW | ≤ 50 µW | N, H in runs 2 and 3 | crystal datasheets | a 2 mA RMS motional current in 60 Ω (240 µW) |
+| START — `RATIFIED` | N, 24 MHz, nominal pads: 90 % swing ≤ 2.0 ms. All other fixtures: settled ≤ 10 ms | ≤ 1.0 ms (N) | Runs 2 and 3 | sibling draft | the high-ESR crystal; a 2.1 ms N trace; the slow-settling trace below |
+| FREQ — `RATIFIED` | \|`f_out`/`f_L` − 1\| ≤ 100 ppm with an ideal-frequency crystal | — | N, H, S in runs 2 and 3; `f_out` from 256 `CLK_OUT` periods | sibling draft | a clock offset by +200 ppm |
+| DUTY / LEVEL — `RATIFIED` | 45–55 % at `VDD`/2; low ≤ 0.1·`VDD`, high ≥ 0.9·`VDD`, 50 fF, every settled cycle | 48–52 % | Runs 2 and 3 | sibling draft | a 60 % duty clock; a 50 % clock swinging 0.2–0.8·`VDD` |
 | I-ACT | ≤ 600 µA mean at N, `tt`, 25 °C, 1.80 V; ≤ 1.2 mA at every other enabled condition | ≤ 300 µA (N typical) | Runs 2 and 3, buffer and 50 fF included | **estimate**, DR-0001 § Current | 650 µA added at the feed on N; 1.3 mA added on H |
 | I-OFF | ≤ 1 µA, `EN` low, mean over 10–110 µs after the crystal has rung down | — | All 45 PVT, all passives; run 3 | **estimate**, DR-0001 § Current | a 2 µA `VDD`–`VSS` leak |
 | PHASE-NOISE | OPEN ([#5](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/5)) | — | When set: N, `CLK_OUT` at 10 kHz offset, 24 MHz, 45 PVT, device and `R_m` noise | sibling draft value −130 dBc/Hz, not a target here | injected phase noise at −120 dBc/Hz |
@@ -150,4 +153,10 @@ cycle as both swing and motional current, settled value 1. It crosses 90 % at
 
 ## 6. Ratification state
 
-No row is ratified yet.
+| Rows | State |
+|---|---|
+| SUPPLY / EN, CRYSTAL, LOAD, MARGIN, DRIVE, START, FREQ, DUTY / LEVEL | `RATIFIED`: target, stretch, conditions and failure control, with sections 1–4 as they apply to them |
+| I-ACT, I-OFF, AREA | proposed: estimates, waiting on #4 and #6 |
+| PHASE-NOISE, PERIOD-JITTER | proposed, `OPEN`: waiting on #5 |
+
+Ratifying a target does not say that any design meets it.

@@ -62,12 +62,13 @@ result. Where the agents hit friction with the open-source tooling — most ofte
 filed as a public issue against the tool itself, so the fix benefits everyone
 using sky130, not just this repo.
 
-## Target specification (proposed, not ratified)
+## Target specification (partial ratification)
 
 The full rows, test conditions, crystal fixtures and failure controls are in
 [`spec/target-spec.md`](spec/target-spec.md); reasons are in
 [DR-0001](spec/decision-records/DR-0001-target-spec.md). If this summary and the
-spec differ, the spec governs.
+spec differ, the spec governs. All rows down to duty cycle and level are marked
+`RATIFIED` there; the current, noise, jitter and area rows are still proposed.
 
 | Parameter | Target | Stretch | Source |
 |---|---|---|---|
