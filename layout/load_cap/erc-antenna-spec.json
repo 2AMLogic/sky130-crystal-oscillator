@@ -1,0 +1,90 @@
+{
+ "_comment": "Antenna stackup for one crystal pin. li1/met1/met2 limits come from klt's built-in --pdk sky130 table; met3/met4 are supplied here. klt erc grades cumulative drawn area with no diode credit and never grades poly.",
+ "stackup": [
+  {
+   "name": "poly",
+   "layer": "66/20",
+   "role": "gate",
+   "active_layer": "65/20"
+  },
+  {
+   "name": "li1",
+   "layer": "67/20",
+   "label_layer": "67/5"
+  },
+  {
+   "name": "met1",
+   "layer": "68/20",
+   "label_layer": "68/5"
+  },
+  {
+   "name": "met2",
+   "layer": "69/20",
+   "label_layer": "69/5"
+  },
+  {
+   "name": "met3",
+   "layer": "70/20",
+   "label_layer": "70/5"
+  },
+  {
+   "name": "met4",
+   "layer": "71/20",
+   "label_layer": "71/5"
+  }
+ ],
+ "vias": [
+  {
+   "name": "licon1",
+   "layer": "66/44",
+   "between": [
+    "poly",
+    "li1"
+   ]
+  },
+  {
+   "name": "mcon",
+   "layer": "67/44",
+   "between": [
+    "li1",
+    "met1"
+   ]
+  },
+  {
+   "name": "via1",
+   "layer": "68/44",
+   "between": [
+    "met1",
+    "met2"
+   ]
+  },
+  {
+   "name": "via2",
+   "layer": "69/44",
+   "between": [
+    "met2",
+    "met3"
+   ]
+  },
+  {
+   "name": "via3",
+   "layer": "70/44",
+   "between": [
+    "met3",
+    "met4"
+   ]
+  }
+ ],
+ "antenna_limits": [
+  {
+   "layer": "met3",
+   "max_ratio": 400,
+   "source": "google/skywater-pdk@7198cf647113 docs/rules/antenna/table-Ie-antenna-rules-s8p.csv, Max EA/A w/o diode"
+  },
+  {
+   "layer": "met4",
+   "max_ratio": 400,
+   "source": "google/skywater-pdk@7198cf647113 docs/rules/antenna/table-Ie-antenna-rules-s8p.csv, Max EA/A w/o diode"
+  }
+ ]
+}
