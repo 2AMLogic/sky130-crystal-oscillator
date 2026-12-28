@@ -9,7 +9,7 @@ From the repo root:
 
 ```
 python3 -m sim.harness.cli run sim/smoke --no-write          # one point, tt / 27 C / 1.8 V
-./sim/smoke/fleet-evidence.sh                                # both records and the selftest
+for s in smoke rc selftest; do ./sim/smoke/fleet-evidence.sh $s; done   # records and selftest
 ```
 
 The second runs several points; follow the host's rules for where they run.
