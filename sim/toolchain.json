@@ -1,0 +1,6 @@
+{
+  "_comment": "pdk_version is the whole first line of the PDK's SOURCES file. ngspice_min_major and python_min are floors.",
+  "pdk_version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "ngspice_min_major": 47,
+  "python_min": "3.10"
+}

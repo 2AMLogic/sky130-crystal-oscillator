@@ -1,0 +1,7 @@
+{
+  "_comment": "PDK settings for sim/harness, copied from 2AMLogic/sky130-rcosc@2355566. The revision is pinned in toolchain.json.",
+  "name": "sky130",
+  "default_variant": "sky130A",
+  "search_roots": ["~/.ciel"],
+  "model_lib": "libs.tech/combined/sky130.lib.spice"
+}
