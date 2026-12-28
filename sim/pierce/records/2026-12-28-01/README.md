@@ -84,7 +84,24 @@ ended. It is kept as evidence and is not a control.
 
 ## H crystal
 
-@@H@@
+| | H, T/100 | H, T/200 (halved step) |
+|---|---:|---:|
+| Time to 90 % swing | 1.116 ms | 1.115 ms |
+| Drive | 24.73 µW | 24.73 µW |
+| Supply current | 206.2 µA | 206.0 µA |
+| Duty, mean (lowest cycle) | 46.53 % (44.80 %) | 46.48 % (44.85 %) |
+| Frequency | 23 994 098 Hz (−246 ppm) | 23 998 940 Hz (−44 ppm) |
+
+- Both runs end at 3.5 ms. The T/100 run passes the settling check; in the
+  T/200 run the swing still fails it, so no row is graded
+  ([`grade-h.json`](grade-h.json), [`grade-n.json`](grade-n.json)).
+- The coarse pair is used for H because T/400 over 3.5 ms does not fit one
+  batch job.
+- Frequency moves 202 ppm between the two steps. Neither value is a frequency
+  result; the T/100 one is mostly integration error.
+- Single cycles read a duty below 45 %. The waveforms are exported at 32 points
+  per period, which does not resolve a single cycle's edges to better than a
+  few percent, so this is recorded as a possible miss, not a pass.
 
 ## `EN` low
 
@@ -110,11 +127,11 @@ No row of the draft table (`README.md`, not ratified) is shown as met.
 |---|---|---|
 | Supply | incomplete | Only the sweeps and operating points cover any corner |
 | Negative resistance ≥ 3.0 at 45 corners | **incomplete** | 5.40 minimum, but 25 of 45 corners, typical passives, nominal pads, one frequency |
-| Drive ≤ 100 µW at all corners | **incomplete** | Typical only, not settled |
-| Startup ≤ 2.0 ms, 24 MHz nominal crystal | **incomplete** | 0.285 ms, not settled by the check |
-| Frequency error ≤ 100 ppm | **incomplete** | Not settled; step comparison disagrees |
-| Duty 45–55 % | **incomplete** | Typical only, not settled |
-| Active current | OPEN, not graded | 87.5 µA for N at typical |
+| Drive ≤ 100 µW at all corners | **incomplete** | 4.4 µW (N), 24.7 µW (H), typical only, not settled by the check |
+| Startup ≤ 2.0 ms, 24 MHz nominal crystal | **incomplete** | 0.285 ms, typical only, not settled by the check (H: 1.12 ms) |
+| Frequency error ≤ 100 ppm | **incomplete** | Not settled; step comparisons disagree. H at T/100 reads −246 ppm, outside the limit |
+| Duty 45–55 % | **incomplete** | 47.0 % (N), 46.5 % (H), typical only, not settled. H has single cycles at 44.8 %: possible miss |
+| Active current | OPEN, not graded | 87.5 µA (N), 206 µA (H) at typical |
 | Standby current | OPEN, not graded | See "`EN` low" |
 | Phase noise, jitter | not measured | |
 | Area | not measured | No layout |
@@ -130,7 +147,8 @@ ring-down runs carry no high-ESR crystal, since neither is a start-up test.
 | `op.json` | batch | `klt-sim-923cff4f1705` |
 | `neg.json` | batch | `klt-sim-afd86e098e7e` |
 | `tran-n200`, `n400`, `nesr1k`, `hfail`, `noff`, `hoff` | batch | `klt-sim-03e6dd48c500` |
-@@HJOBS@@
+| `tran-h100.json` | batch | `klt-sim-2e7c046776b0` |
+| `tran-h200.json` | batch | `klt-sim-baaea69805d4` |
 | `tran-nfail.json` | `--backend local`, one unit | — |
 
 The fleet runner is klt 0.10.0 and does not record the `ngspice_init` lines

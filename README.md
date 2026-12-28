@@ -14,7 +14,7 @@ It is the sky130 version of the Pierce oscillator in
 
 ```
 Area (measured, post-layout): not yet measured
-Design stage: spec
+Design stage: schematic-sim
 ```
 
 <!-- The two fields above are correct as they stand for a repo where nothing is
@@ -33,12 +33,13 @@ Design stage: spec
      — describing what this repo has produced and recorded evidence for, never
      what it is aiming at. One token; not a range, not a hedge, not prose. -->
 
-**Just opened, specification phase.** Nothing is designed yet, nothing has been
-taped out, and nothing has been measured.
+**First candidate simulated at schematic level.** A netlist
+([`design/`](design/)) and its first simulation record
+([`sim/pierce/`](sim/pierce/)) exist. No row of the draft table below is shown
+as met yet, nothing has been taped out, and nothing has been measured.
 
-**What does not exist yet:** no schematic, no crystal model, no testbench, no
-simulation, no layout. `sim/harness/` is generic code that has not run this
-PDK's models yet (issue #2).
+**What does not exist yet:** no xschem schematic, no oscillator layout, and no
+simulation over passive corners, pad capacitance or mismatch.
 
 **Not being built yet, and what it waits on:**
 
