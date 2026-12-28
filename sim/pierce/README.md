@@ -1,0 +1,26 @@
+# pierce
+
+Campaigns for candidate v1 ([`design/netlist/pierce_osc.spice`](../../design/netlist/pierce_osc.spice)).
+Results are in [`records/`](records/) (append-only).
+
+```sh
+python3 sim/pierce/run.py decks op  /tmp/op          # headroom, EN-low current
+python3 sim/pierce/run.py decks neg /tmp/neg         # 25 points, crystals N and H
+python3 sim/pierce/run.py decks tran-n200,n400,nfail,hfail,noff,hoff /tmp/short
+python3 sim/pierce/run.py decks tran-h100 /tmp/h100
+python3 sim/pierce/run.py decks tran-h200 /tmp/h200
+
+klt sim /tmp/op/request.json -o /tmp/op/out --wait-for-capacity 600 --report-out /tmp/op/report.json
+python3 sim/pierce/run.py collect op /tmp/op sim/pierce/records/<id> --report /tmp/op/report.json
+python3 sim/pierce/run.py grade n /tmp/short /tmp/short     # halved-step verdicts
+python3 sim/pierce/tables.py sim/pierce/records/<id>
+```
+
+`decks` needs the PDK; the requests run on the batch fleet. `collect` takes one
+transient at a time (`collect tran-n200 /tmp/short …`). A single unit run with
+`--backend local` needs `PDK_ROOT` set, because the decks name the models
+through it.
+
+Each pin carries the netlist's 8 pF MIM plus, outside the netlist, the board
+capacitor (9 pF for N, 13 pF for H), a 2 pF pad with ESD and 0.5 pF stray, as
+in the draft specification under review (PR #9).
