@@ -1,0 +1,37 @@
+* MiM unit capacitance
+.param mc_mm_switch=0 mc_pr_switch=0 mismatch_factor=0 sw_mm_cmim=0 process_mc_factor=0 corner_factor=0
+.include "$PDK_ROOT/sky130A/libs.tech/combined/continuous/parameters_cap_nom.spice"
+.subckt  sky130_fd_pr__cap_mim_m3_1 c0 c1  mult=1
++ w=1 l=1
++ 
+.param  wc = {w+sw_cap_mim_dw*1e6}
++ lc = {l+sw_cap_mim_dw*1e6}
++ carea = {sw_cap_mim_ca*wc*lc*(1+mismatch_factor*MC_MM_SWITCH*AGAUSS(0,1.0,1)*sw_mm_cmim/sqrt(wc*lc*mult))}
+
+c1 c0  c1 c = {carea}
+
+
+.ends sky130_fd_pr__cap_mim_m3_1
+.subckt  sky130_fd_pr__cap_mim_m3_2 c0 c1  mult=1
++ w=1 l=1
++ 
+.param  wc = {w+sw_cap_mim_dw*1e6}
++ lc = {l+sw_cap_mim_dw*1e6}
++ carea = {sw_cap_mim_ca*wc*lc*(1+mismatch_factor*MC_MM_SWITCH*AGAUSS(0,1.0,1)*sw_mm_cmim/sqrt(wc*lc*mult))}
+
+c1 c0  c1 c = {carea}
+
+
+.ends sky130_fd_pr__cap_mim_m3_2
+v1 n1 0 dc 0 ac 1
+x1 n1 0 sky130_fd_pr__cap_mim_m3_1 w=22.2 l=22.2
+v2 n2 0 dc 0 ac 1
+x2 n2 0 sky130_fd_pr__cap_mim_m3_2 w=22.2 l=22.2
+.control
+ac lin 1 1meg 1meg
+let c1 = -imag(i(v1))/(2*pi*1meg)
+let c2 = -imag(i(v2))/(2*pi*1meg)
+print c1
+print c2
+.endc
+.end

@@ -1,0 +1,89 @@
+* NGSPICE file created from pin_xin.ext - technology: sky130A
+
+.subckt nfet_g__core a_0_164# a_94_134# a_124_164# a_n214_n214#
+X0 a_124_164# a_94_134# a_0_164# a_n214_n214# sky130_fd_pr__nfet_01v8 ad=0.65 pd=3.02 as=0.65 ps=3.02 w=2.5 l=0.15
+X1 a_0_164# a_94_134# a_124_164# a_n214_n214# sky130_fd_pr__nfet_01v8 ad=0.65 pd=3.02 as=0.65 ps=3.02 w=2.5 l=0.15
+X2 a_0_164# a_94_134# a_124_164# a_n214_n214# sky130_fd_pr__nfet_01v8 ad=1.175 pd=5.94 as=0.65 ps=3.02 w=2.5 l=0.15
+X3 a_124_164# a_94_134# a_0_164# a_n214_n214# sky130_fd_pr__nfet_01v8 ad=0.65 pd=3.02 as=1.175 ps=5.94 w=2.5 l=0.15
+C0 a_94_134# a_124_164# 0.27025f
+C1 a_0_164# a_124_164# 0.41916f
+C2 a_0_164# a_94_134# 0.12682f
+C3 a_124_164# a_n214_n214# 0.65349f
+C4 a_0_164# a_n214_n214# 0.84535f
+.ends
+
+.subckt nfet_g nfet_g__core_0/a_0_164# nfet_g__core_0/a_94_134# nfet_g__core_0/a_124_164#
++ VSUBS
+Xnfet_g__core_0 nfet_g__core_0/a_0_164# nfet_g__core_0/a_94_134# nfet_g__core_0/a_124_164#
++ VSUBS nfet_g__core
+.ends
+
+.subckt pfet_g__core a_0_164# w_n254_n254# a_94_134# a_124_164# VSUBS
+X0 a_0_164# a_94_134# a_124_164# w_n254_n254# sky130_fd_pr__pfet_01v8 ad=0.65 pd=3.02 as=0.65 ps=3.02 w=2.5 l=0.15
+X1 a_0_164# a_94_134# a_124_164# w_n254_n254# sky130_fd_pr__pfet_01v8 ad=0.65 pd=3.02 as=0.65 ps=3.02 w=2.5 l=0.15
+X2 a_124_164# a_94_134# a_0_164# w_n254_n254# sky130_fd_pr__pfet_01v8 ad=0.65 pd=3.02 as=0.65 ps=3.02 w=2.5 l=0.15
+X3 a_0_164# a_94_134# a_124_164# w_n254_n254# sky130_fd_pr__pfet_01v8 ad=0.65 pd=3.02 as=0.65 ps=3.02 w=2.5 l=0.15
+X4 a_0_164# a_94_134# a_124_164# w_n254_n254# sky130_fd_pr__pfet_01v8 ad=1.175 pd=5.94 as=0.65 ps=3.02 w=2.5 l=0.15
+X5 a_124_164# a_94_134# a_0_164# w_n254_n254# sky130_fd_pr__pfet_01v8 ad=0.65 pd=3.02 as=0.65 ps=3.02 w=2.5 l=0.15
+X6 a_124_164# a_94_134# a_0_164# w_n254_n254# sky130_fd_pr__pfet_01v8 ad=0.65 pd=3.02 as=1.175 ps=5.94 w=2.5 l=0.15
+X7 a_124_164# a_94_134# a_0_164# w_n254_n254# sky130_fd_pr__pfet_01v8 ad=0.65 pd=3.02 as=0.65 ps=3.02 w=2.5 l=0.15
+C0 w_n254_n254# a_0_164# 0.54993f
+C1 a_94_134# a_0_164# 0.25563f
+C2 w_n254_n254# a_124_164# 0.3233f
+C3 a_94_134# a_124_164# 0.54737f
+C4 a_94_134# w_n254_n254# 1.66843f
+C5 a_124_164# a_0_164# 0.82841f
+C6 a_124_164# VSUBS 0.05712f
+C7 a_0_164# VSUBS 0.05712f
+C8 w_n254_n254# VSUBS 8.55038f
+.ends
+
+.subckt pfet_g pfet_g__core_0/a_94_134# pfet_g__core_0/a_0_164# pfet_g__core_0/a_124_164#
++ VSUBS pfet_g__core_0/w_n254_n254#
+Xpfet_g__core_0 pfet_g__core_0/a_0_164# pfet_g__core_0/w_n254_n254# pfet_g__core_0/a_94_134#
++ pfet_g__core_0/a_124_164# VSUBS pfet_g__core
+.ends
+
+.subckt dp__core w_n80_n80# a_0_0# VSUBS
+X0 a_0_0# w_n80_n80# sky130_fd_pr__diode_pd2nw_05v5 perim=8e+06 area=4e+12
+C0 a_0_0# w_n80_n80# 0.08227f
+C1 w_n80_n80# VSUBS 1.53301f
+.ends
+
+.subckt dp dp__core_0/w_n80_n80# dp__core_0/a_0_0# VSUBS
+Xdp__core_0 dp__core_0/w_n80_n80# dp__core_0/a_0_0# VSUBS dp__core
+.ends
+
+.subckt dn__core a_540_0# a_0_0#
+X0 a_540_0# a_0_0# sky130_fd_pr__diode_pw2nd_05v5 perim=8e+06 area=4e+12
+.ends
+
+.subckt dn dn__core_0/a_0_0# VSUBS
+Xdn__core_0 VSUBS dn__core_0/a_0_0# dn__core
+.ends
+
+.subckt pin_xin
+Xnfet_g_0 nfet_g_0/nfet_g__core_0/a_0_164# XIN nfet_g_0/nfet_g__core_0/a_124_164#
++ VSS nfet_g
+Xpfet_g_0 XIN pfet_g_0/pfet_g__core_0/a_0_164# pfet_g_0/pfet_g__core_0/a_124_164#
++ VSS pfet_g_0/pfet_g__core_0/w_n254_n254# pfet_g
+Xdp_0 VDD XIN VSS dp
+Xdn_0 XIN VSS dn
+X0 XIN VSS sky130_fd_pr__cap_mim_m3_1 l=22.2 w=22.2
+X1 XIN VSS sky130_fd_pr__cap_mim_m3_1 l=22.2 w=22.2
+X2 XIN VSS sky130_fd_pr__cap_mim_m3_1 l=22.2 w=22.2
+X3 XIN VSS sky130_fd_pr__cap_mim_m3_1 l=22.2 w=22.2
+X4 XIN VSS sky130_fd_pr__cap_mim_m3_1 l=22.2 w=22.2
+X5 XIN VSS sky130_fd_pr__cap_mim_m3_1 l=22.2 w=22.2
+X6 XIN VSS sky130_fd_pr__cap_mim_m3_1 l=22.2 w=22.2
+X7 XIN VSS sky130_fd_pr__cap_mim_m3_1 l=22.2 w=22.2
+C0 XIN nfet_g_0/nfet_g__core_0/a_124_164# 0.17376f
+C1 pfet_g_0/pfet_g__core_0/a_0_164# XIN 0.24654f
+C2 XIN pfet_g_0/pfet_g__core_0/a_124_164# 0.19141f
+C3 XIN nfet_g_0/nfet_g__core_0/a_0_164# 0.23431f
+C4 XIN VDD 0.03859f
+C5 XIN pfet_g_0/pfet_g__core_0/w_n254_n254# 0.2402f
+C6 VDD VSS 0.00197f
+C7 pfet_g_0/pfet_g__core_0/w_n254_n254# VSS 0.02059f
+.ends
+

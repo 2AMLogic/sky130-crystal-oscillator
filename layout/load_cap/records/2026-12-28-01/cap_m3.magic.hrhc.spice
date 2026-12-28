@@ -1,0 +1,17 @@
+* NGSPICE file created from cap_m3.ext - technology: sky130A
+
+
+* Top level circuit cap_m3
+
+X0 CT CB sky130_fd_pr__cap_mim_m3_1 l=22.2 w=22.2
+X1 CT CB sky130_fd_pr__cap_mim_m3_1 l=22.2 w=22.2
+X2 CT CB sky130_fd_pr__cap_mim_m3_1 l=22.2 w=22.2
+X3 CT CB sky130_fd_pr__cap_mim_m3_1 l=22.2 w=22.2
+X4 CT CB sky130_fd_pr__cap_mim_m3_1 l=22.2 w=22.2
+X5 CT CB sky130_fd_pr__cap_mim_m3_1 l=22.2 w=22.2
+X6 CT CB sky130_fd_pr__cap_mim_m3_1 l=22.2 w=22.2
+X7 CT CB sky130_fd_pr__cap_mim_m3_1 l=22.2 w=22.2
+C0 CB CT 0.15397p
+C1 CB VSS 99.1507f
+.end
+

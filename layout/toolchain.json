@@ -47,11 +47,19 @@
     "                         (klayout-tools' own pyproject.toml pins a",
     "                         floor of its own; recorded here so a drift",
     "                         in *this* repo's pin is visible next to",
-    "                         klt's)."
+    "                         klt's).",
+    "",
+    "2026-12-28, issue #6: pin unchanged (06e558f, `klt --version` 0.10.14).",
+    "layout/load_cap/ runs `gen`, `drc`, `extract` and `erc` at it, so the last",
+    "three of those join klt_required_commands. Its pin check is",
+    "layout/toolchain_pin.py."
   ],
   "klt_install": "git+https://github.com/2AMLogic/klayout-tools@06e558f074904665748c3c4c62f544a0a5dba083",
   "klt_required_commands": [
-    "drc"
+    "drc",
+    "gen",
+    "extract",
+    "erc"
   ],
   "klt_last_verified_commit": "06e558f074904665748c3c4c62f544a0a5dba083",
   "klayout_package_min": "klayout>=0.30"

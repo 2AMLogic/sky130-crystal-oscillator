@@ -1,0 +1,64 @@
+{
+ "source": "google/skywater-pdk@7198cf647113 docs/rules/antenna/table-Ie-antenna-rules-s8p.csv (Max EA/A w/o diode)",
+ "gate_area_um2": 4.5,
+ "levels": {
+  "poly": {
+   "ratio": 4.346,
+   "limit": 50,
+   "verdict": "pass"
+  },
+  "licon1": {
+   "ratio": 0.019,
+   "limit": 3,
+   "verdict": "pass"
+  },
+  "li1": {
+   "ratio": 0.112,
+   "limit": 75,
+   "verdict": "pass"
+  },
+  "mcon": {
+   "ratio": 0.019,
+   "limit": 3,
+   "verdict": "pass"
+  },
+  "met1": {
+   "ratio": 12.724,
+   "limit": 400,
+   "verdict": "pass"
+  },
+  "via1": {
+   "ratio": 0.01,
+   "limit": 6,
+   "verdict": "pass"
+  },
+  "met2": {
+   "ratio": 0.436,
+   "limit": 400,
+   "verdict": "pass"
+  },
+  "via2": {
+   "ratio": 0.018,
+   "limit": 6,
+   "verdict": "pass"
+  },
+  "met3": {
+   "ratio": 2586.507,
+   "limit": 400,
+   "verdict": "violate"
+  },
+  "via3": {
+   "ratio": 0.009,
+   "limit": 6,
+   "verdict": "pass"
+  },
+  "met4": {
+   "ratio": 238.155,
+   "limit": 400,
+   "verdict": "pass"
+  }
+ },
+ "violations": [
+  "met3"
+ ]
+}

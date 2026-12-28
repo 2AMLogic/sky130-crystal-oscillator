@@ -1,0 +1,31 @@
+{
+ "unit_um": 22.2,
+ "units": 8,
+ "columns": 4,
+ "rows": 2,
+ "plate_area_um2": 3942.72,
+ "bbox_um": {
+  "m3": [
+   99.4,
+   49.6
+  ],
+  "m4": [
+   99.4,
+   49.6
+  ]
+ },
+ "gate_assumed": {
+  "nfet": {
+   "w_um": 2.5,
+   "l_um": 0.15,
+   "fingers": 4
+  },
+  "pfet": {
+   "w_um": 2.5,
+   "l_um": 0.15,
+   "fingers": 8,
+   "flavor": "pfet"
+  }
+ },
+ "clamp_diode_um": 2.0
+}

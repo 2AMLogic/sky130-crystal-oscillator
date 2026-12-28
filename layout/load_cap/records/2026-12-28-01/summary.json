@@ -1,0 +1,1031 @@
+{
+ "levels": {
+  "m3": {
+   "device_class": [
+    "sky130_fd_pr__model__cap_mim"
+   ],
+   "devices": 8,
+   "device_nets": [
+    "CB,CT"
+   ],
+   "klt_extracted_pf": 8.020416,
+   "magic_models": [
+    "sky130_fd_pr__cap_mim_m3_1"
+   ],
+   "model_pf": {
+    "low": 7.052858,
+    "nom": 7.99236,
+    "high": 8.9874
+   },
+   "model_rel": {
+    "low": 0.88245,
+    "nom": 1.0,
+    "high": 1.1245
+   },
+   "plate_to_substrate_ff": {
+    "klt_nom": {
+     "bottom_CB": 65.979469,
+     "top_CT": 51.38892
+    },
+    "magic_nom": {
+     "bottom_CB": 79.096,
+     "top_CT": 0.0,
+     "plate_to_plate_extra": 99.2091
+    },
+    "magic_hrhc": {
+     "bottom_CB": 99.1507,
+     "top_CT": 0.0,
+     "plate_to_plate_extra": 153.97
+    },
+    "magic_lrlc": {
+     "bottom_CB": 67.2013,
+     "top_CT": 0.0,
+     "plate_to_plate_extra": 78.7218
+    }
+   },
+   "top_par_used_pf": 0.051389,
+   "drawn_bbox_um": [
+    99.4,
+    49.6
+   ],
+   "drawn_area_um2": 4930.2,
+   "frequency": {
+    "N": {
+     "c_ext_pf": 8.956,
+     "mim_corner_ppm": {
+      "low": 6.643,
+      "nom": 0.0,
+      "high": -6.454
+     },
+     "pad_range_ppm": {
+      "min": 7.091,
+      "nom": 0.0,
+      "max": -6.485
+     },
+     "combined_extremes_ppm": [
+      -12.409,
+      14.384
+     ]
+    },
+    "H": {
+     "c_ext_pf": 12.956,
+     "mim_corner_ppm": {
+      "low": 2.841,
+      "nom": 0.0,
+      "high": -2.843
+     },
+     "pad_range_ppm": {
+      "min": 3.03,
+      "nom": 0.0,
+      "max": -2.857
+     },
+     "combined_extremes_ppm": [
+      -5.541,
+      6.048
+     ]
+    }
+   }
+  },
+  "m4": {
+   "device_class": [
+    "sky130_fd_pr__model__cap_mim_m4"
+   ],
+   "devices": 8,
+   "device_nets": [
+    "CB,CT"
+   ],
+   "klt_extracted_pf": 8.020416,
+   "magic_models": [
+    "sky130_fd_pr__cap_mim_m3_2"
+   ],
+   "model_pf": {
+    "low": 7.052858,
+    "nom": 7.99236,
+    "high": 8.9874
+   },
+   "model_rel": {
+    "low": 0.88245,
+    "nom": 1.0,
+    "high": 1.1245
+   },
+   "plate_to_substrate_ff": {
+    "klt_nom": {
+     "bottom_CB": 47.285356,
+     "top_CT": 57.164824
+    },
+    "magic_nom": {
+     "bottom_CB": 62.7123,
+     "top_CT": 0.0,
+     "plate_to_plate_extra": 148.16
+    },
+    "magic_hrhc": {
+     "bottom_CB": 75.6677,
+     "top_CT": 0.0,
+     "plate_to_plate_extra": 221.24
+    },
+    "magic_lrlc": {
+     "bottom_CB": 55.3661,
+     "top_CT": 0.0,
+     "plate_to_plate_extra": 115.25
+    }
+   },
+   "top_par_used_pf": 0.057165,
+   "drawn_bbox_um": [
+    99.4,
+    49.6
+   ],
+   "drawn_area_um2": 4930.2,
+   "frequency": {
+    "N": {
+     "c_ext_pf": 8.95,
+     "mim_corner_ppm": {
+      "low": 6.643,
+      "nom": 0.0,
+      "high": -6.454
+     },
+     "pad_range_ppm": {
+      "min": 7.091,
+      "nom": 0.0,
+      "max": -6.485
+     },
+     "combined_extremes_ppm": [
+      -12.409,
+      14.384
+     ]
+    },
+    "H": {
+     "c_ext_pf": 12.95,
+     "mim_corner_ppm": {
+      "low": 2.841,
+      "nom": 0.0,
+      "high": -2.843
+     },
+     "pad_range_ppm": {
+      "min": 3.03,
+      "nom": 0.0,
+      "max": -2.857
+     },
+     "combined_extremes_ppm": [
+      -5.541,
+      6.048
+     ]
+    }
+   }
+  }
+ },
+ "drc": {
+  "cap_m3": {
+   "curated": {
+    "status": "clean_partial",
+    "violations": 0,
+    "rules_fired": []
+   },
+   "pdk": {
+    "status": "coverage_unknown",
+    "violations": 0,
+    "rules_fired": []
+   }
+  },
+  "cap_m4": {
+   "curated": {
+    "status": "clean_partial",
+    "violations": 0,
+    "rules_fired": []
+   },
+   "pdk": {
+    "status": "coverage_unknown",
+    "violations": 0,
+    "rules_fired": []
+   }
+  },
+  "pin_xin": {
+   "curated": {
+    "status": "clean_partial",
+    "violations": 0,
+    "rules_fired": []
+   },
+   "pdk": {
+    "status": "coverage_unknown",
+    "violations": 0,
+    "rules_fired": []
+   }
+  },
+  "drc_control": {
+   "curated": {
+    "status": "violations",
+    "violations": 8,
+    "rules_fired": [
+     "capm.enclosing.via3.1",
+     "capm.space.1",
+     "capm.width.1",
+     "capm2.enclosing.via4.1",
+     "capm2.space.1",
+     "capm2.width.1",
+     "met4.enclosing.via3.1",
+     "met5.enclosing.via4.1"
+    ]
+   },
+   "pdk": {
+    "status": "violations",
+    "violations": 8,
+    "rules_fired": [
+     "cap2m.1",
+     "cap2m.2a",
+     "cap2m.4",
+     "capm.1",
+     "capm.2a",
+     "capm.4",
+     "m4.3_a",
+     "m5.3_a"
+    ]
+   }
+  },
+  "curated_unmodeled_rules": [
+   "MR_li.WID.4",
+   "MR_licon.SP.1",
+   "MR_lvtn.OVL.2",
+   "MR_rdl.CON.1",
+   "MR_thkox.CON.1",
+   "MR_tunm.CON.1",
+   "cap2m.11",
+   "cap2m.2b",
+   "cap2m.2b_a",
+   "cap2m.3",
+   "capm.10",
+   "capm.11",
+   "capm.2b",
+   "capm.2b_a",
+   "capm.3 (sky130A.lydrc)",
+   "capm.4 (sky130A.lydrc)",
+   "capm.5 (sky130A.lydrc)",
+   "capm.6",
+   "capm.7",
+   "capm.8",
+   "ct.1",
+   "ct.3",
+   "ct.3_a",
+   "ct.3_b",
+   "ct.4",
+   "ct.irdrop.1",
+   "ct.irdrop.2",
+   "denmos.1",
+   "denmos.10",
+   "denmos.11",
+   "denmos.12",
+   "denmos.13",
+   "denmos.2",
+   "denmos.3",
+   "denmos.4",
+   "denmos.5",
+   "denmos.6",
+   "denmos.7",
+   "denmos.8",
+   "denmos.9a",
+   "denmos.9b",
+   "depmos.1",
+   "depmos.10",
+   "depmos.11",
+   "depmos.12",
+   "depmos.2",
+   "depmos.3",
+   "depmos.4",
+   "depmos.5",
+   "depmos.6",
+   "depmos.7",
+   "depmos.8",
+   "depmos.9a",
+   "depmos.9b",
+   "difftap.11",
+   "difftap.1_a",
+   "difftap.1_b",
+   "difftap.1_c",
+   "difftap.2",
+   "difftap.4",
+   "difftap.5",
+   "difftap.6",
+   "difftap.7",
+   "difftap.8",
+   "difftap.9",
+   "dnwell.1",
+   "dnwell.2",
+   "dnwell.3",
+   "dnwell.4",
+   "dnwell.5",
+   "extd.1",
+   "extd.2",
+   "hv.diff.1",
+   "hv.diff.2",
+   "hv.diff.3a",
+   "hv.nwell.1",
+   "hv.poly.2",
+   "hv.poly.3",
+   "hv.poly.4",
+   "hv.poly.6",
+   "hvdifftap.14",
+   "hvdifftap.14a",
+   "hvdifftap.15a",
+   "hvdifftap.15b",
+   "hvdifftap.16",
+   "hvdifftap.17",
+   "hvdifftap.18",
+   "hvdifftap.19",
+   "hvdifftap.20",
+   "hvdifftap.21",
+   "hvdifftap.22",
+   "hvdifftap.23",
+   "hvdifftap.24",
+   "hvdifftap.25",
+   "hvi.1",
+   "hvi.2",
+   "hvi.2a",
+   "hvi.4",
+   "hvntm.1",
+   "hvntm.2",
+   "hvntm.3",
+   "hvntm.4",
+   "hvntm.5",
+   "hvntm.6a",
+   "hvntm.7",
+   "hvntm.9",
+   "hvnwel.9",
+   "hvnwell.8",
+   "hvpoly.13",
+   "hvpoly.14",
+   "hvtp",
+   "hvtp.1",
+   "hvtp.2",
+   "hvtp.3",
+   "hvtp.4",
+   "hvtp.5",
+   "hvtr.1",
+   "hvtr.2",
+   "hvtr.2_a",
+   "ldntm.1",
+   "ldntm.2",
+   "li.1a",
+   "li.3a",
+   "li.6",
+   "li.7",
+   "li.8",
+   "licon.10",
+   "licon.11",
+   "licon.11a",
+   "licon.11c",
+   "licon.12",
+   "licon.13",
+   "licon.13_a",
+   "licon.14",
+   "licon.15",
+   "licon.16",
+   "licon.17",
+   "licon.18",
+   "licon.1_c",
+   "licon.1b/c",
+   "licon.2",
+   "licon.4",
+   "licon.6",
+   "licon.8a",
+   "lvtn.1",
+   "lvtn.12",
+   "lvtn.13",
+   "lvtn.1a",
+   "lvtn.2",
+   "lvtn.3a",
+   "lvtn.3b",
+   "lvtn.4b",
+   "lvtn.9",
+   "m1.11",
+   "m1.3ab",
+   "m1.4a",
+   "m1.4a_a",
+   "m1.x",
+   "m2.11",
+   "m2.3ab",
+   "m2.4_a",
+   "m2.4_b",
+   "m2.5",
+   "m2.via",
+   "m2.x",
+   "m3.11",
+   "m3.3ab",
+   "m3.3cd",
+   "m3.4_a",
+   "m3.via2",
+   "m3.x",
+   "m4.11",
+   "m4.15",
+   "m4.3_a",
+   "m4.5ab",
+   "m4.via3",
+   "m4.x",
+   "m5.3_a",
+   "m5.via4",
+   "m5.x",
+   "mf.1",
+   "mf.2",
+   "mf.3",
+   "moduleCut.1",
+   "n/psdm.10a",
+   "n/psdm.10b",
+   "n/psdm.5a",
+   "n/psdm.5b",
+   "n/psdm.6",
+   "n/psdm.7",
+   "n/psdm.8",
+   "ncm.1",
+   "ncm.2",
+   "ncm.2a",
+   "ncm.3",
+   "ncm.5",
+   "ncm.6",
+   "ncm.7",
+   "ncm.x.3",
+   "npc.4",
+   "nsdm.2",
+   "nsdm.3",
+   "nsdm.4",
+   "nsdm.5",
+   "nsdm.6",
+   "nsdm.6a",
+   "nsdm_psdm_overlap",
+   "nsm.1",
+   "nsm.2",
+   "nsm.3",
+   "nsm.4",
+   "nwell.4",
+   "nwell.5",
+   "nwell.6",
+   "nwell.7",
+   "pad.2",
+   "photo.10",
+   "photo.2",
+   "photo.3",
+   "photo.4",
+   "photo.5.6",
+   "photo.7",
+   "photo.8",
+   "photo.9",
+   "poly.10",
+   "poly.11",
+   "poly.12",
+   "poly.15",
+   "poly.1b",
+   "poly.3",
+   "poly.4",
+   "poly.5",
+   "poly.6",
+   "poly.7",
+   "poly.9",
+   "psdm.2",
+   "psdm.3",
+   "psdm.4",
+   "psdm.5",
+   "psdm.6",
+   "psdm.6a",
+   "pwbm",
+   "pwbm.4",
+   "pwde.1",
+   "pwde.2",
+   "pwdem.3",
+   "pwdem.4",
+   "pwdem.5",
+   "pwres.2",
+   "pwres.3",
+   "pwres.4",
+   "pwres.5",
+   "pwres.6",
+   "pwres.8",
+   "rdl.1",
+   "rdl.2",
+   "rfdiode.1",
+   "rfdiode.2",
+   "rpm.10",
+   "rpm.1h",
+   "rpm.1i",
+   "rpm.2",
+   "rpm.6",
+   "rpm.9",
+   "thkox.1",
+   "thkox.2",
+   "tunm.1",
+   "tunm.2",
+   "tunm.3",
+   "tunm.4",
+   "tunm.5",
+   "tunm.6a",
+   "tunm.7",
+   "uhvi.1",
+   "uhvi.2",
+   "uhvi.3",
+   "uhvi.4",
+   "uhvi.5",
+   "uhvi.6",
+   "uhvi.7",
+   "urpm.2",
+   "varac.1",
+   "varac.2",
+   "varac.3",
+   "varac.4",
+   "varac.5",
+   "varac.6",
+   "varac.7",
+   "vhvi.1",
+   "vhvi.2",
+   "vhvi.3",
+   "vhvi.5",
+   "vhvi.7",
+   "via.11",
+   "via.12",
+   "via.1b",
+   "via.3",
+   "via.3_a",
+   "via.3_b",
+   "via.4a_a",
+   "via.4b",
+   "via.4c.5c",
+   "via.5a",
+   "via1.14",
+   "via1.5a",
+   "via1.5b",
+   "via2",
+   "via2.11",
+   "via2.12",
+   "via2.14",
+   "via2.1b",
+   "via2.3",
+   "via2.3_a",
+   "via2.3_b",
+   "via2.4_a",
+   "via2.4a",
+   "via2.5",
+   "via3",
+   "via3.1",
+   "via3.11",
+   "via3.12",
+   "via3.13",
+   "via3.4_a",
+   "via3.5",
+   "via4",
+   "via4.1",
+   "via4.3",
+   "via4.3_a",
+   "via4.3_b",
+   "via4.4_a",
+   "vpp.1",
+   "vpp.13",
+   "vpp.3",
+   "vpp.4",
+   "vpp.5",
+   "vpp.5a",
+   "vpp.5b",
+   "vpp.5c",
+   "vpp.8",
+   "vpp.9"
+  ]
+ },
+ "antenna": {
+  "pin_xin": {
+   "magic": [],
+   "klt_erc": {
+    "status": "clean",
+    "gates": 1,
+    "verdict": "pass",
+    "levels": {
+     "poly": {
+      "ratio": 2.201,
+      "verdict": "unchecked"
+     },
+     "li1": {
+      "ratio": 3.549,
+      "verdict": "pass"
+     },
+     "met1": {
+      "ratio": 8.83,
+      "verdict": "pass"
+     },
+     "met2": {
+      "ratio": 8.938,
+      "verdict": "pass"
+     },
+     "met3": {
+      "ratio": 9.047,
+      "verdict": "pass"
+     },
+     "met4": {
+      "ratio": 113.454,
+      "verdict": "pass"
+     }
+    }
+   },
+   "sidewall": {
+    "violations": [],
+    "levels": {
+     "poly": 4.346,
+     "licon1": 0.019,
+     "li1": 0.112,
+     "mcon": 0.019,
+     "met1": 12.342,
+     "via1": 0.005,
+     "met2": 0.218,
+     "via2": 0.009,
+     "met3": 0.498,
+     "via3": 0.009,
+     "met4": 238.155
+    }
+   }
+  },
+  "pin_control_poly": {
+   "magic": [],
+   "klt_erc": {
+    "status": "violations",
+    "gates": 1,
+    "verdict": "violate",
+    "levels": {
+     "poly": {
+      "ratio": 342.661,
+      "verdict": "unchecked"
+     },
+     "li1": {
+      "ratio": 342.739,
+      "verdict": "violate"
+     },
+     "met1": {
+      "ratio": 346.795,
+      "verdict": "pass"
+     },
+     "met2": {
+      "ratio": 346.904,
+      "verdict": "pass"
+     },
+     "met3": {
+      "ratio": 347.013,
+      "verdict": "pass"
+     },
+     "met4": {
+      "ratio": 451.42,
+      "verdict": "violate"
+     }
+    }
+   },
+   "sidewall": {
+    "violations": [
+     "poly"
+    ],
+    "levels": {
+     "poly": 1752.732,
+     "licon1": 0.019,
+     "li1": 0.112,
+     "mcon": 0.019,
+     "met1": 9.495,
+     "via1": 0.005,
+     "met2": 0.218,
+     "via2": 0.009,
+     "met3": 0.498,
+     "via3": 0.009,
+     "met4": 238.155
+    }
+   }
+  },
+  "pin_control_li1": {
+   "magic": [
+    {
+     "plane": "locali",
+     "ratio": 5157.17,
+     "limit": 400.0
+    }
+   ],
+   "klt_erc": {
+    "status": "violations",
+    "gates": 1,
+    "verdict": "violate",
+    "levels": {
+     "poly": {
+      "ratio": 4.561,
+      "verdict": "unchecked"
+     },
+     "li1": {
+      "ratio": 342.897,
+      "verdict": "violate"
+     },
+     "met1": {
+      "ratio": 346.953,
+      "verdict": "pass"
+     },
+     "met2": {
+      "ratio": 347.062,
+      "verdict": "pass"
+     },
+     "met3": {
+      "ratio": 347.171,
+      "verdict": "pass"
+     },
+     "met4": {
+      "ratio": 451.577,
+      "verdict": "violate"
+     }
+    }
+   },
+   "sidewall": {
+    "violations": [
+     "li1"
+    ],
+    "levels": {
+     "poly": 12.756,
+     "licon1": 0.039,
+     "li1": 966.912,
+     "mcon": 0.019,
+     "met1": 9.495,
+     "via1": 0.005,
+     "met2": 0.218,
+     "via2": 0.009,
+     "met3": 0.498,
+     "via3": 0.009,
+     "met4": 238.155
+    }
+   }
+  },
+  "pin_control_met1": {
+   "magic": [
+    {
+     "plane": "metal1",
+     "ratio": 1176.64,
+     "limit": 400.0
+    }
+   ],
+   "klt_erc": {
+    "status": "violations",
+    "gates": 1,
+    "verdict": "violate",
+    "levels": {
+     "poly": {
+      "ratio": 2.201,
+      "verdict": "unchecked"
+     },
+     "li1": {
+      "ratio": 2.28,
+      "verdict": "pass"
+     },
+     "met1": {
+      "ratio": 516.326,
+      "verdict": "violate"
+     },
+     "met2": {
+      "ratio": 516.435,
+      "verdict": "violate"
+     },
+     "met3": {
+      "ratio": 516.544,
+      "verdict": "violate"
+     },
+     "met4": {
+      "ratio": 620.951,
+      "verdict": "violate"
+     }
+    }
+   },
+   "sidewall": {
+    "violations": [
+     "met1"
+    ],
+    "levels": {
+     "poly": 4.346,
+     "licon1": 0.019,
+     "li1": 0.112,
+     "mcon": 0.019,
+     "met1": 1143.94,
+     "via1": 0.005,
+     "met2": 0.218,
+     "via2": 0.009,
+     "met3": 0.498,
+     "via3": 0.009,
+     "met4": 238.155
+    }
+   }
+  },
+  "pin_control_met2": {
+   "magic": [
+    {
+     "plane": "metal2",
+     "ratio": 1163.94,
+     "limit": 400.0
+    }
+   ],
+   "klt_erc": {
+    "status": "violations",
+    "gates": 1,
+    "verdict": "violate",
+    "levels": {
+     "poly": {
+      "ratio": 2.201,
+      "verdict": "unchecked"
+     },
+     "li1": {
+      "ratio": 2.28,
+      "verdict": "pass"
+     },
+     "met1": {
+      "ratio": 7.722,
+      "verdict": "pass"
+     },
+     "met2": {
+      "ratio": 516.475,
+      "verdict": "violate"
+     },
+     "met3": {
+      "ratio": 516.584,
+      "verdict": "violate"
+     },
+     "met4": {
+      "ratio": 620.991,
+      "verdict": "violate"
+     }
+    }
+   },
+   "sidewall": {
+    "violations": [
+     "met2"
+    ],
+    "levels": {
+     "poly": 4.346,
+     "licon1": 0.019,
+     "li1": 0.112,
+     "mcon": 0.019,
+     "met1": 12.724,
+     "via1": 0.01,
+     "met2": 1131.558,
+     "via2": 0.009,
+     "met3": 0.498,
+     "via3": 0.009,
+     "met4": 238.155
+    }
+   }
+  },
+  "pin_control_met3": {
+   "magic": [
+    {
+     "plane": "metal3",
+     "ratio": 2732.06,
+     "limit": 400.0
+    }
+   ],
+   "klt_erc": {
+    "status": "violations",
+    "gates": 1,
+    "verdict": "violate",
+    "levels": {
+     "poly": {
+      "ratio": 2.201,
+      "verdict": "unchecked"
+     },
+     "li1": {
+      "ratio": 2.28,
+      "verdict": "pass"
+     },
+     "met1": {
+      "ratio": 7.722,
+      "verdict": "pass"
+     },
+     "met2": {
+      "ratio": 7.94,
+      "verdict": "pass"
+     },
+     "met3": {
+      "ratio": 680.983,
+      "verdict": "violate"
+     },
+     "met4": {
+      "ratio": 785.39,
+      "verdict": "violate"
+     }
+    }
+   },
+   "sidewall": {
+    "violations": [
+     "met3"
+    ],
+    "levels": {
+     "poly": 4.346,
+     "licon1": 0.019,
+     "li1": 0.112,
+     "mcon": 0.019,
+     "met1": 12.724,
+     "via1": 0.01,
+     "met2": 0.436,
+     "via2": 0.018,
+     "met3": 2586.507,
+     "via3": 0.009,
+     "met4": 238.155
+    }
+   }
+  },
+  "pin_control_met4": {
+   "magic": [
+    {
+     "plane": "metal4",
+     "ratio": 2983.04,
+     "limit": 400.0
+    }
+   ],
+   "klt_erc": {
+    "status": "violations",
+    "gates": 1,
+    "verdict": "violate",
+    "levels": {
+     "poly": {
+      "ratio": 2.201,
+      "verdict": "unchecked"
+     },
+     "li1": {
+      "ratio": 2.28,
+      "verdict": "pass"
+     },
+     "met1": {
+      "ratio": 7.722,
+      "verdict": "pass"
+     },
+     "met2": {
+      "ratio": 7.94,
+      "verdict": "pass"
+     },
+     "met3": {
+      "ratio": 8.158,
+      "verdict": "pass"
+     },
+     "met4": {
+      "ratio": 785.499,
+      "verdict": "violate"
+     }
+    }
+   },
+   "sidewall": {
+    "violations": [
+     "met4"
+    ],
+    "levels": {
+     "poly": 4.346,
+     "licon1": 0.019,
+     "li1": 0.112,
+     "mcon": 0.019,
+     "met1": 12.724,
+     "via1": 0.01,
+     "met2": 0.436,
+     "via2": 0.018,
+     "met3": 0.996,
+     "via3": 0.018,
+     "met4": 2824.164
+    }
+   }
+  }
+ },
+ "options": {
+  "fixed_on_chip": {
+   "c_per_pin_pf": 16.949,
+   "area_both_pins_um2": 20910,
+   "board_capacitors": 0,
+   "mim_corner_ppm": {
+    "low": 14.81,
+    "nom": 0.0,
+    "high": -13.06
+   },
+   "other_rated_cl_ppm": {
+    "8.0": -32.99,
+    "12.0": 22.99
+   }
+  },
+  "board_only": {
+   "c_per_pin_pf": 16.949,
+   "area_both_pins_um2": 0,
+   "board_capacitors": 2,
+   "board_tolerance_ppm": {
+    "low": 5.97,
+    "high": -5.53
+   }
+  },
+  "drawn_plus_board": {
+   "c_on_chip_per_pin_pf": 7.992,
+   "c_board_per_pin_pf": 8.956,
+   "area_both_pins_um2": 9860,
+   "board_capacitors": 2,
+   "mim_corner_ppm": {
+    "low": 6.64,
+    "nom": 0.0,
+    "high": -6.45
+   },
+   "board_tolerance_ppm": {
+    "low": 3.1,
+    "high": -2.97
+   }
+  },
+  "drawn_plus_board_plus_trim": {
+   "bits": 4,
+   "trim_span_per_pin_pf": 3.935,
+   "lsb_pf": 0.262,
+   "area_both_pins_um2_capacitors_only": 14715,
+   "board_capacitors": 2,
+   "residual_ppm_half_lsb": 0.88
+  }
+ },
+ "pin_cell_devices": [
+  "sky130_fd_pr__model__cap_mim VSS,XIN"
+ ]
+}
