@@ -26,8 +26,10 @@ in [DR-0001](decision-records/DR-0001-target-spec.md). Arithmetic is in
 
 Per pin, the capacitance to ground is
 `C_i = C_chip + C_board_cap + C_pad + C_stray + C_int`, and the load the crystal
-sees is `C_L = C1·C2/(C1 + C2)`. Shunt capacitance `C0` is part of the crystal,
-not of `C_L`.
+sees is `C_L = C1·C2/(C1 + C2) + C_bridge`. `C_bridge` is capacitance directly
+between `XIN` and `XOUT` outside the crystal: board coupling, pad and wiring
+coupling, and the amplifier's gate–drain capacitance. Shunt capacitance `C0` is
+part of the crystal, not of `C_L` or `C_bridge`.
 
 | Term (per pin) | Value | Where |
 |---|---|---|
@@ -37,9 +39,12 @@ not of `C_L`.
 | `C_stray` | 0.5 pF | package and trace allowance |
 | `C_int` | 0.5 pF | device and wiring allowance, replaced by extraction |
 
-At nominal allowances `C_i` = 16 / 20 / 24 pF, so `C_L` = 8 / 10 / 12 pF. Board
-capacitors are fixed while process, voltage, temperature and pads vary. Direct
-`XIN`–`XOUT` board capacitance is taken as zero.
+At nominal allowances `C_i` = 16 / 20 / 24 pF and `C_bridge` = 0, so
+`C_L` = 8 / 10 / 12 pF. Zero is the reference value, not a claim about a circuit:
+after layout the on-chip bridge (extracted coupling plus the device model's
+gate–drain capacitance at the enabled bias) is recorded beside the pin
+capacitances. Board capacitors are fixed while process, voltage, temperature and
+pads vary; `C_chip` moves with the MIM corner, and `C_L` with it.
 
 ## 2. Crystal fixtures
 
@@ -130,12 +135,18 @@ A campaign with an omitted condition, a convergence failure or a repeated seed i
   starts at enable, so it includes enable delay, gain compression and the tail.
 - **Drive.** `R_m × mean(i_m²)` over whole cycles, with `i_m` the current in the
   series branch only (not the pin current).
-- **Standby.** Two kinds of run on the circuit with the crystal connected, both
-  judged from 10 µs to 110 µs after `EN` falls. *Quiet*: no added source.
-  *Disturbed*: a 10 µA current from `VSS` into one crystal pin, applied from
-  10 µs on, once for `XIN` and once for `XOUT`; that pin must stay within
+- **Standby.** Two kinds of run on the circuit with the crystal connected,
+  starting from settled oscillation. The **standby window** is the 100 µs from
+  `t_q` after `EN` falls, where `t_q = 7 · 2·L_m/R_m` of the fixture in the run
+  (about 9.1 ms for N and 3.0 ms for H at 24 MHz). `2·L_m/R_m` is the slowest
+  ring-down a passive network across the crystal allows, so by `t_q` less than
+  0.1 % of the initial swing is left. *Quiet*: no added source. *Disturbed*: a
+  10 µA current from `VSS` into one crystal pin, applied from 10 µs before the
+  window, once for `XIN` and once for `XOUT`; that pin must stay within
   0.1·`VDD` of `VSS`. A working clamp of up to 16 kΩ passes, and an open one
-  cannot hold the pin. I-OFF is taken from the quiet run.
+  cannot hold the pin. Only a pull above `VSS` is tested; behaviour under a
+  current drawn out of a pin is deliberately not covered. I-OFF is taken from
+  the quiet run, over the standby window.
 - **Every campaign** includes a crystal with `R_m` set to twice the largest
   `R_neg` of that condition, all else unchanged. It must decay and give no
   sustained clock.
@@ -147,16 +158,16 @@ goal, not a pass limit.
 
 | Row | Target | Stretch | Test condition and corners | Source | Must fail its check |
 |---|---|---|---|---|---|
-| SUPPLY / EN | 1.62–1.98 V, −40…125 °C; with `EN` low, from 10 µs to 110 µs after `EN` falls, `CLK_OUT` ≤ 0.1·`VDD`; each crystal pin stays within 0.1·`VDD` of `VSS`, quiet and disturbed (§ 4), and moves ≤ 0.1·`VDD` peak to peak when quiet | — | All conditions; standby, quiet and disturbed, at all 45 PVT | `sky130-rcosc` supply row; DR-0001 § Supply | a standby run with `CLK_OUT` held high; a crystal pin left unclamped and oscillating; each pin clamp removed in turn, the other kept, in the disturbed run; a coverage record missing the 1.62 V corner |
+| SUPPLY / EN | 1.62–1.98 V, −40…125 °C; with `EN` low, `CLK_OUT` ≤ 0.1·`VDD` from 10 µs to 110 µs after `EN` falls; in the standby window (§ 4) each crystal pin stays within 0.1·`VDD` of `VSS`, quiet and disturbed (§ 4), and moves ≤ 0.1·`VDD` peak to peak when quiet | — | All conditions; standby, quiet and disturbed, at all 45 PVT | `sky130-rcosc` supply row; DR-0001 § Supply | a standby run with `CLK_OUT` held high; a stage left oscillating with `EN` low; each pin clamp removed in turn, the other kept, in the disturbed run; a coverage record missing the 1.62 V corner |
 | CRYSTAL | 16–32 MHz fundamental, parallel-resonant AT, ESR ≤ 60 Ω, `C_L` 8–12 pF: one clock cycle per crystal cycle | 8–48 MHz | Runs 1 and 2; buffered `CLK_OUT` transients at 16, 24, 32 MHz; fundamental mode of the § 2 fixtures only | sibling draft | a doubled or overtone clock; a coverage record missing 16 or 32 MHz |
-| LOAD — `RATIFIED` | applied `C_L` within 0.01 pF of the marked value in the passive fixture with nominal allowances | — | [Passive network check](evidence/load-fixture/load.py) at 8, 10, 12 pF; extracted pin capacitance recorded after layout | sibling draft | a 4 pF pad on one pin, or `C0` counted twice |
+| LOAD — `RATIFIED` | applied `C_L` within 0.01 pF of the marked value in the passive fixture with nominal allowances and `C_bridge` = 0 | — | [Passive network check](evidence/load-fixture/load.py) at 8, 10, 12 pF; extracted pin and bridge capacitance (§ 1) recorded after layout | sibling draft | a 4 pF pad on one pin, `C0` counted twice, or a 0.1 pF `XIN`–`XOUT` bridge |
 | MARGIN | `R_neg` / 60 Ω ≥ 3.0 | ≥ 5.0 | Run 1 at all 225 conditions; run 3 | sibling draft | sustaining gain removed |
 | DRIVE | ≤ 100 µW | ≤ 50 µW | N, H in runs 2 and 3 | crystal datasheets | a 2 mA RMS motional current in 60 Ω (240 µW) |
 | START | N, 24 MHz, nominal pads: 90 % swing ≤ 2.0 ms. All other fixtures: settled ≤ 10 ms | ≤ 1.0 ms (N) | Runs 2 and 3 | sibling draft | the high-ESR crystal; a 2.1 ms N trace; the slow-settling trace below |
 | FREQ | \|`f_out`/`f_L` − 1\| ≤ 100 ppm with an ideal-frequency crystal; `f_L` is the marked frequency at rated `C_L` and is not recomputed for pads or other conditions | — | N, H, S in runs 2 and 3; `f_out` from 256 settled `CLK_OUT` periods, with the halved-step repeat | sibling draft | a clock offset by +200 ppm |
 | DUTY / LEVEL | 45–55 % at `VDD`/2; low ≤ 0.1·`VDD`, high ≥ 0.9·`VDD`, 50 fF, every settled cycle | 48–52 % | Runs 2 and 3, `CLK_OUT` loaded with 50 fF; both `VDD`/2 crossings, minimum and maximum of each cycle | sibling draft | each on its own: a 60 % duty clock; a 50 % clock swinging 0.2–0.8·`VDD` |
 | I-ACT | ≤ 600 µA mean at N, `tt`, 25 °C, 1.80 V; ≤ 1.2 mA at every other enabled condition | ≤ 300 µA (N typical) | Runs 2 and 3, buffer and 50 fF included | **estimate**, DR-0001 § Current | 650 µA added at the feed on N; 1.3 mA added on H |
-| I-OFF | ≤ 1 µA, `EN` low, mean over 10–110 µs after the crystal has rung down | — | All 45 PVT, all passives; run 3 | **estimate**, DR-0001 § Current | a 2 µA `VDD`–`VSS` leak |
+| I-OFF | ≤ 1 µA, `EN` low, mean over the standby window of the quiet run (§ 4) | — | All 45 PVT, all passives; run 3 | **estimate**, DR-0001 § Current | a 2 µA `VDD`–`VSS` leak |
 | PHASE-NOISE | OPEN ([#5](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/5)) | — | When set: N, `CLK_OUT` at 10 kHz offset, 24 MHz, 45 PVT, device and `R_m` noise | sibling draft value −130 dBc/Hz, not a target here | injected phase noise at −120 dBc/Hz |
 | PERIOD-JITTER | OPEN ([#5](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/5)) | — | When set: N, RMS of single periods at `VDD`/2, 45 PVT, noise bandwidth and step stated | sibling draft value 10 ps, not a target here | periods alternating ±20 ps about the mean |
 | AREA | ≤ 0.030 mm², placement boundary with the on-chip load capacitors | ≤ 0.015 mm² | Width × height of a DRC-clean, LVS-matched top cell | **estimate**, DR-0001 § Area; confirmed by [#6](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/6) | a 200 µm × 160 µm boundary (0.032 mm²) |

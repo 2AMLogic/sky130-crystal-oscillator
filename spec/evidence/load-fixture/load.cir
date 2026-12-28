@@ -39,6 +39,20 @@ Cint_xout_8_c0twice xout_8_c0twice 0 0.5p
 Rdc_xout_8_c0twice xout_8_c0twice 0 1e12
 Cshunt_8_c0twice xin_8_c0twice xout_8_c0twice 1.2p
 I_8_c0twice xout_8_c0twice xin_8_c0twice dc 0 ac 1
+Cchip_xin_8_bridge xin_8_bridge 0 8.0p
+Cboard_xin_8_bridge xin_8_bridge 0 5.0p
+Cpad_xin_8_bridge xin_8_bridge 0 2.0p
+Cstray_xin_8_bridge xin_8_bridge 0 0.5p
+Cint_xin_8_bridge xin_8_bridge 0 0.5p
+Rdc_xin_8_bridge xin_8_bridge 0 1e12
+Cchip_xout_8_bridge xout_8_bridge 0 8.0p
+Cboard_xout_8_bridge xout_8_bridge 0 5.0p
+Cpad_xout_8_bridge xout_8_bridge 0 2.0p
+Cstray_xout_8_bridge xout_8_bridge 0 0.5p
+Cint_xout_8_bridge xout_8_bridge 0 0.5p
+Rdc_xout_8_bridge xout_8_bridge 0 1e12
+Cshunt_8_bridge xin_8_bridge xout_8_bridge 0.1p
+I_8_bridge xout_8_bridge xin_8_bridge dc 0 ac 1
 Cchip_xin_10_nominal xin_10_nominal 0 8.0p
 Cboard_xin_10_nominal xin_10_nominal 0 9.0p
 Cpad_xin_10_nominal xin_10_nominal 0 2.0p
@@ -79,6 +93,20 @@ Cint_xout_10_c0twice xout_10_c0twice 0 0.5p
 Rdc_xout_10_c0twice xout_10_c0twice 0 1e12
 Cshunt_10_c0twice xin_10_c0twice xout_10_c0twice 1.2p
 I_10_c0twice xout_10_c0twice xin_10_c0twice dc 0 ac 1
+Cchip_xin_10_bridge xin_10_bridge 0 8.0p
+Cboard_xin_10_bridge xin_10_bridge 0 9.0p
+Cpad_xin_10_bridge xin_10_bridge 0 2.0p
+Cstray_xin_10_bridge xin_10_bridge 0 0.5p
+Cint_xin_10_bridge xin_10_bridge 0 0.5p
+Rdc_xin_10_bridge xin_10_bridge 0 1e12
+Cchip_xout_10_bridge xout_10_bridge 0 8.0p
+Cboard_xout_10_bridge xout_10_bridge 0 9.0p
+Cpad_xout_10_bridge xout_10_bridge 0 2.0p
+Cstray_xout_10_bridge xout_10_bridge 0 0.5p
+Cint_xout_10_bridge xout_10_bridge 0 0.5p
+Rdc_xout_10_bridge xout_10_bridge 0 1e12
+Cshunt_10_bridge xin_10_bridge xout_10_bridge 0.1p
+I_10_bridge xout_10_bridge xin_10_bridge dc 0 ac 1
 Cchip_xin_12_nominal xin_12_nominal 0 8.0p
 Cboard_xin_12_nominal xin_12_nominal 0 13.0p
 Cpad_xin_12_nominal xin_12_nominal 0 2.0p
@@ -119,17 +147,34 @@ Cint_xout_12_c0twice xout_12_c0twice 0 0.5p
 Rdc_xout_12_c0twice xout_12_c0twice 0 1e12
 Cshunt_12_c0twice xin_12_c0twice xout_12_c0twice 1.2p
 I_12_c0twice xout_12_c0twice xin_12_c0twice dc 0 ac 1
+Cchip_xin_12_bridge xin_12_bridge 0 8.0p
+Cboard_xin_12_bridge xin_12_bridge 0 13.0p
+Cpad_xin_12_bridge xin_12_bridge 0 2.0p
+Cstray_xin_12_bridge xin_12_bridge 0 0.5p
+Cint_xin_12_bridge xin_12_bridge 0 0.5p
+Rdc_xin_12_bridge xin_12_bridge 0 1e12
+Cchip_xout_12_bridge xout_12_bridge 0 8.0p
+Cboard_xout_12_bridge xout_12_bridge 0 13.0p
+Cpad_xout_12_bridge xout_12_bridge 0 2.0p
+Cstray_xout_12_bridge xout_12_bridge 0 0.5p
+Cint_xout_12_bridge xout_12_bridge 0 0.5p
+Rdc_xout_12_bridge xout_12_bridge 0 1e12
+Cshunt_12_bridge xin_12_bridge xout_12_bridge 0.1p
+I_12_bridge xout_12_bridge xin_12_bridge dc 0 ac 1
 .control
 set numdgt=10
 ac lin 1 2.4e+07 2.4e+07
 print imag(v(xin_8_nominal)-v(xout_8_nominal))
 print imag(v(xin_8_pad4)-v(xout_8_pad4))
 print imag(v(xin_8_c0twice)-v(xout_8_c0twice))
+print imag(v(xin_8_bridge)-v(xout_8_bridge))
 print imag(v(xin_10_nominal)-v(xout_10_nominal))
 print imag(v(xin_10_pad4)-v(xout_10_pad4))
 print imag(v(xin_10_c0twice)-v(xout_10_c0twice))
+print imag(v(xin_10_bridge)-v(xout_10_bridge))
 print imag(v(xin_12_nominal)-v(xout_12_nominal))
 print imag(v(xin_12_pad4)-v(xout_12_pad4))
 print imag(v(xin_12_c0twice)-v(xout_12_c0twice))
+print imag(v(xin_12_bridge)-v(xout_12_bridge))
 .endc
 .end

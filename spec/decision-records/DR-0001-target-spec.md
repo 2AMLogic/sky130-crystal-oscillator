@@ -10,8 +10,8 @@ Classification: **sets spec rows**, so it needs an EE review and a market review
 
 Adopt [`../target-spec.md`](../target-spec.md) as the measurement contract (only
 the rows marked there bind),
-including its fixtures, conditions, measurement rules and failure controls. Use
-1.8 V core devices.
+including its fixtures, conditions, measurement rules and failure controls. The
+choice of 1.8 V core devices is **proposed**, not ratified (see Ratification).
 
 No design exists. Every limit is a target. Figures marked **estimate** below have
 no recorded circuit result behind them.
@@ -88,9 +88,9 @@ the 5× margin stretch cannot both hold for H.
 
 | Row | Basis |
 |---|---|
-| SUPPLY / EN | 1.8 V ± 10 %, −40…125 °C as `sky130-rcosc`; standby window from the sibling draft. Clamps go to `VSS`, which leaves no DC across the crystal. A quiet, discharged pin looks clamped even with no clamp, so a 10 µA disturbance is applied; 10 µA and the 0.1·`VDD` bound allow 16 kΩ at 1.62 V (**estimate** that a real clamp is well under it) |
+| SUPPLY / EN | 1.8 V ± 10 %, −40…125 °C as `sky130-rcosc`; `CLK_OUT` standby window from the sibling draft. The crystal pins are judged later, after `7 · 2·L_m/R_m`: the sibling's 10 µs falls inside the real-Q ring-down (unloaded time constant 1.29 ms on N), where pin voltage measures the ringing crystal and not the clamp. After seven time constants a pin that started at `VDD`/2 amplitude is below 1 mV (arithmetic), leaving the 10 µA step as the current present. Clamps go to `VSS`, which leaves no DC across the crystal. A quiet, discharged pin looks clamped even with no clamp, so a 10 µA disturbance is applied; 10 µA × 16 kΩ = 0.160 V is within 0.1·`VDD` at 1.62 V (**estimate** that a real clamp is well under it) |
 | CRYSTAL | Set by the crystal. Sibling draft; CDCS502 covers 8–32 MHz. The single-branch fixtures limit qualification to fundamental-mode operation |
-| LOAD | Sibling draft split: 8 pF on chip, the rest on the board, 1–3 pF for pad and ESD. 0.5 pF stray and 0.5 pF internal are allowances (**estimate**) until extraction |
+| LOAD | Sibling draft split: 8 pF on chip, the rest on the board, 1–3 pF for pad and ESD. 0.5 pF stray and 0.5 pF internal are allowances (**estimate**) until extraction. The direct `XIN`–`XOUT` term `C_bridge` is zero in the reference fixture, as in the sibling draft, and no allowance is set for the on-chip part: it is recorded at extraction, and a 0.1 pF bridge must fail the check |
 | MARGIN | ≥ 3.0 starts from TI's guidance, which TI qualifies by application and amplitude compensation. This block adopts it as its own floor at every condition, with or without amplitude control, measured at the enabled bias; it does not replace START; ST asks ≥ 5 for high-speed oscillators, kept as stretch. The sibling met it at 3.3 V with 8.91 (N) and 3.61 (H) at `ss`, −40 °C |
 | DRIVE | 100 µW crystal rating (ABM8). Allows about 1.4 V peak-to-peak differential on H |
 | START | Sibling draft; ST quotes 2 ms typical to stable oscillation at 8 MHz |
@@ -155,8 +155,8 @@ Publish the time to a usable clock beside the swing-based START figure.
 
 Submitted and marked `RATIFIED`: LOAD only. Its evidence is the passive network
 in [`../evidence/load-fixture/`](../evidence/load-fixture/load.txt): nominal
-allowances give 8, 10 and 12 pF, and a 4 pF pad on one pin or a shunt counted
-twice fails the check. That is a check of the named capacitances, not of a
+allowances give 8, 10 and 12 pF, and a 4 pF pad on one pin, a shunt counted
+twice or a 0.1 pF bridge fails the check. That is a check of the named capacitances, not of a
 circuit or a layout.
 
 An EE review of head `880d9b3` asked that rows without testbench evidence stay

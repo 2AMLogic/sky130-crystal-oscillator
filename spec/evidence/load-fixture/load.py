@@ -7,6 +7,7 @@ Needs ngspice on PATH. One linear AC deck holds every case as its own network.
 The committed load.txt is its output and load.cir the deck it ran.
 The reading checks are tested by test_load.py (no ngspice needed).
 """
+import hashlib
 import re
 import subprocess
 import sys
@@ -19,11 +20,12 @@ TOL_PF = 0.01
 # marked C_L (pF): board capacitor per pin (pF)
 BOARD = {8: 5.0, 10: 9.0, 12: 13.0}
 CHIP, PAD, STRAY, INT, C0 = 8.0, 2.0, 0.5, 0.5, 1.2
-# case: (pad on XIN, pad on XOUT, shunt wrongly counted in the load, must pass)
+# case: (pad on XIN, pad on XOUT, XIN-XOUT capacitance, must pass)
 CASES = {
     "nominal": (PAD, PAD, 0.0, True),
     "pad4": (4.0, PAD, 0.0, False),
-    "c0twice": (PAD, PAD, C0, False),
+    "c0twice": (PAD, PAD, C0, False),   # crystal shunt wrongly counted
+    "bridge": (PAD, PAD, 0.1, False),   # direct coupling outside the crystal
 }
 
 
@@ -89,6 +91,11 @@ def main():
     except ValueError as err:
         sys.exit(f"{err}\n{out}")
     ok = True
+    version = subprocess.run(["ngspice", "--version"], check=True,
+                             capture_output=True, text=True, timeout=60).stdout
+    print("tool: " + re.search(r"ngspice-[\w.+]+", version).group())
+    for name in ("load.py", "load.cir"):
+        print(f"sha256 {name}: {hashlib.sha256((HERE / name).read_bytes()).hexdigest()}")
     print(f"LOAD passive fixture at {F/1e6:g} MHz, tolerance {TOL_PF} pF")
     for tag, cl, *_, must_pass in cases:
         applied = values[tag]
