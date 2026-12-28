@@ -1,0 +1,6 @@
+* ngspice start-up settings for every run under sim/.
+* The harness installs this file as .spiceinit in ngspice's working directory,
+* so it is loaded and ~/.spiceinit is not. Settings follow the PDK's
+* libs.tech/combined/spinit.
+set ngbehavior=hsa
+set ng_nomodcheck

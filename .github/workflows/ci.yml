@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  sim:
+    name: Harness tests (no PDK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests without a PDK
+        run: python3 -m unittest discover -s sim/tests -t sim/tests -v
+      - name: Install ngspice
+        run: sudo apt-get update && sudo apt-get install -y ngspice
+      - name: Start-up settings are the ones ngspice loads
+        working-directory: sim/tests
+        run: python3 -m unittest -v test_smoke_harness.StartupTest

@@ -1,6 +1,6 @@
 # sim
 
-Testbenches and PVT corner results (ngspice). harness/ carries the generic sim-harness-core scaffold (see harness/README.md); testbenches and results are empty until there is something to simulate.
+Testbenches and PVT corner results (ngspice). harness/ carries the generic sim-harness-core scaffold (see harness/README.md). `smoke/` is the model smoke test (see `smoke/README.md`); it says nothing about the oscillator.
 
 ## Crystal fixture and measurements
 

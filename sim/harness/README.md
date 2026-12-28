@@ -177,6 +177,13 @@ stderr and exits 1. A recorded run still writes its error record first.
   "characterization", "data_provenance": "..."}`; its successful report reads
   `CHARACTERIZED` (status `characterized`), never "all spec checks satisfied".
 
+## This block's additions
+
+- `passives.py`: independent R and C corners for sky130, composed into the deck
+  because every section of the combined library includes all device families.
+- `runner.py` installs `sim/spiceinit` as `.spiceinit` in ngspice's working
+  directory (so `~/.spiceinit` is not read) and keeps a copy in the bundle.
+
 ## Running it
 
 From `sim/`:

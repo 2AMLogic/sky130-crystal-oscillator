@@ -25,6 +25,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -32,6 +33,7 @@ from pathlib import Path
 from collections.abc import Callable
 
 from .corners import PvtPoint, check_unique_artifact_ids
+from .passives import model_lines
 from .pdk import Pdk
 from .testbench import (
     _reserved_param_message,
@@ -41,6 +43,10 @@ from .testbench import (
 )
 
 NGSPICE = "ngspice"
+#: The repo's ngspice start-up settings (``sim/spiceinit``). Installed as
+#: ``.spiceinit`` in ngspice's cwd, which ngspice reads *instead of* any
+#: ``~/.spiceinit``.
+STARTUP_FILE = Path(__file__).resolve().parent.parent / "spiceinit"
 DEFAULT_TIMEOUT_S = 300
 
 # `print` output for a length-1 vector: "m_vout = 6.9043645202e-01"
@@ -94,6 +100,20 @@ def ngspice_version() -> str:
     return out.strip().splitlines()[0] if out.strip() else "unknown"
 
 
+def install_startup(workdir: Path, log_dir: Path | None = None) -> None:
+    """Put :data:`STARTUP_FILE` where ngspice will load it, and keep a copy
+    in the evidence bundle. Atomic, so concurrent points never read half."""
+    data = STARTUP_FILE.read_bytes()
+    targets = [workdir / ".spiceinit"]
+    if log_dir is not None and log_dir != workdir:
+        targets.append(log_dir / STARTUP_FILE.name)
+    for target in targets:
+        fd, temporary = tempfile.mkstemp(dir=target.parent, prefix=".spiceinit-")
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+        os.replace(temporary, target)
+
+
 def compose_deck(
     tb: Testbench,
     pdk: Pdk,
@@ -144,7 +164,7 @@ def compose_deck(
     if pdk.design_include is not None:
         lines.append(f'.include "{absolute_path(pdk.design_include)}"')
     for section in point.corner.sections:
-        lines.append(f'.lib "{absolute_path(pdk.model_lib)}" {section}')
+        lines += model_lines(pdk, section)
 
     if extra_subckts is not None:
         lines += ["", *extra_subckts(pdk)]
@@ -273,6 +293,7 @@ def run_point(
     log_dir = workdir if log_dir is None else absolute_path(log_dir)
     workdir.mkdir(parents=True, exist_ok=True)
     log_dir.mkdir(parents=True, exist_ok=True)
+    install_startup(workdir, log_dir)
     deck_path = workdir / f"{point.corner_id}.spice"
     log_path = log_dir / f"{point.corner_id}.log"
     deck_text = compose_deck(

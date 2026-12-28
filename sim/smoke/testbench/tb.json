@@ -1,0 +1,30 @@
+{
+  "name": "smoke",
+  "description": "sky130 model smoke test through sim/harness: nfet_01v8, pfet_01v8, a poly resistor, a MIM capacitor, and .noise on one transistor",
+  "claim": "The pinned sky130 models load and simulate through sim/harness. Says nothing about the oscillator.",
+  "netlist": "smoke.spice",
+  "temperatures_c": [27],
+  "supply_tolerance": 0,
+  "corners": ["tt"],
+  "analyses": [
+    "op",
+    "ac lin 1 1meg 1meg",
+    "noise v(d) Vg dec 20 10 100meg"
+  ],
+  "measure": {
+    "idn_a": "op1.i(vin)",
+    "idp_a": "op1.i(vip)",
+    "res_ohm": "op1.v(r1) / 1u",
+    "cap_f": "abs(imag(ac1.i(vc))) / (2 * pi * 1meg)",
+    "onoise_vrms": "onoise_total",
+    "inoise_vrms": "inoise_total"
+  },
+  "checks": {
+    "onoise_vrms": {"min": 1e-9, "description": "nonzero: the noise analysis produced noise"},
+    "inoise_vrms": {"min": 1e-9, "description": "nonzero: the noise analysis produced noise"}
+  },
+  "evidence": {
+    "record_kind": "characterization",
+    "data_provenance": "simulated; onoise_vrms and inoise_vrms are integrated 10 Hz to 100 MHz"
+  }
+}
