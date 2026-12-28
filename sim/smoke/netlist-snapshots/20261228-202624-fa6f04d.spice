@@ -1,0 +1,29 @@
+* Frozen netlist snapshot for record 20261228-202624-fa6f04d
+* sha256     : d5b08b6a5810652e0ebf9ea11bf5b7ad949804416904f1077a87462fe20a3c51
+* This is a verbatim copy taken at record time. Do not edit.
+* Model smoke test: one of each device family this block expects to use.
+* Not the oscillator, and says nothing about it. Lengths are in um
+* (the model library sets .option scale=1.0u).
+
+Vdd vdd 0 {vdd_val}
+
+* NMOS and PMOS, diode connected, biased through ideal resistors
+Vin vdd nd 0
+Xn  ng ng 0 0 sky130_fd_pr__nfet_01v8 w=5 l=0.5
+Rn  nd ng 100k
+Vip vdd ps 0
+Xp  pg pg ps ps sky130_fd_pr__pfet_01v8 w=5 l=0.5
+Rp  pg 0 100k
+
+* Poly resistor, driven by 1 uA so that v(r1) is its resistance in Mohm
+Ir  0 r1 1u
+Xr  r1 0 0 sky130_fd_pr__res_xhigh_po_0p35 l=10
+
+* MIM capacitor, driven by a 1 V AC source
+Vc  c1 0 dc 0 ac 1
+Xc  c1 0 sky130_fd_pr__cap_mim_m3_1 w=10 l=10
+
+* Noise of a single transistor: common source, noiseless load and bias
+Vg  g 0 dc 0.8 ac 1
+Xm  d g 0 0 sky130_fd_pr__nfet_01v8 w=5 l=0.5
+Rl  vdd d 10k noisy=0
