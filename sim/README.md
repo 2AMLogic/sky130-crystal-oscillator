@@ -1,3 +1,28 @@
 # sim
 
 Testbenches and PVT corner results (ngspice). harness/ carries the generic sim-harness-core scaffold (see harness/README.md); testbenches and results are empty until there is something to simulate.
+
+## Crystal fixture and measurements
+
+| Module | Holds |
+|---|---|
+| `harness/bvd.py` | BVD crystal, ideal Pierce stage, closed-form and exact references |
+| `harness/fixtures.py` | The nominal (`N`) and worst-case (`H`) crystals; motional-plane negative resistance |
+| `harness/measure.py` | Waveform and sweep extractors |
+| `harness/spice.py` | PDK-free behavioural decks and runner |
+| `harness/verdicts.py` | Settling, halved-step and supply-current rules; graded transient rows |
+
+A transient deck for `verdicts.py` must export the solver-integrated feed
+charge (`verdicts.charge_integrator_lines`); exported current samples alias.
+Limits and step bounds are arguments: the target table is not ratified.
+
+## Tests
+
+No PDK needed. From the repository root:
+
+```
+python3 -m unittest discover -s sim/tests -t sim/tests -v
+```
+
+Simulator benches are reported as skipped when ngspice is not on `PATH`; set
+`OSC_REQUIRE_NGSPICE=1` to make that a failure.
