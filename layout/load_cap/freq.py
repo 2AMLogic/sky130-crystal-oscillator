@@ -22,6 +22,12 @@ C_PAD = {"min": 1.0, "nom": 2.0, "max": 3.0}  # pad + ESD
 C_BOARD = 0.5  # package and trace
 C_INT = 0.5  # gate, clamps and on-chip wiring
 BOARD_CAP_TOL = 0.05  # assumed tolerance of a board capacitor, for comparison only
+# The trim option (not drawn): a binary bank on each pin beside the drawn
+# capacitor, built from the same MiM, plus a fixed board capacitor per pin.
+TRIM_BITS = 4
+TRIM_BOARD_PF = 6.8
+TRIM_BANK_PF = 4.8  # all bits on, nominal MiM
+TRIM_PAD_STEPS = 200  # pad sweep resolution between min and max
 
 
 def ppm(c_leg: float, c0: float, cl_rated: float) -> float:
@@ -45,6 +51,46 @@ def spread(c_mim: dict, c_top_par: float) -> dict:
     return out
 
 
+def trim(rel: dict, drawn: float, c_top_par: float) -> dict:
+    """Sweep every code of the trim bank at each MiM corner, nominal crystal.
+
+    The residual is the smallest |ppm| any code gives; the worst one is taken
+    over the pad range. `covers` says that code 0 is never below the marked
+    frequency and the top code never above it, so no corner runs out of bank.
+    """
+    n = CRYSTALS["N"]
+    codes = range(2**TRIM_BITS)
+    lsb = TRIM_BANK_PF / (2**TRIM_BITS - 1)
+
+    def sweep(r: float, pad: float, board: float = TRIM_BOARD_PF) -> list[float]:
+        fixed = c_top_par + C_BOARD + C_INT + pad + board
+        return [ppm((drawn + k * lsb) * r + fixed, n["c0"], n["cl"]) for k in codes]
+
+    lo, hi = C_PAD["min"], C_PAD["max"]
+    pads = [lo + (hi - lo) * i / TRIM_PAD_STEPS for i in range(TRIM_PAD_STEPS + 1)]
+    corners, covers, toleranced = {}, True, 0.0
+    for name, r in rel.items():
+        swept = [sweep(r, pad) for pad in pads]
+        covers = covers and all(x[0] >= 0 >= x[-1] for x in swept)
+        corners[name] = {
+            "code_ppm_at_pad": {k: [round(v, 2) for v in sweep(r, pad)] for k, pad in C_PAD.items()},
+            "worst_residual_ppm": round(max(min(map(abs, x)) for x in swept), 2),
+        }
+        for s in (-BOARD_CAP_TOL, BOARD_CAP_TOL):
+            board = TRIM_BOARD_PF * (1 + s)
+            toleranced = max(toleranced, max(min(map(abs, sweep(r, pad, board))) for pad in pads))
+    return {
+        "bits": TRIM_BITS,
+        "c_board_per_pin_pf": TRIM_BOARD_PF,
+        "trim_span_per_pin_pf": TRIM_BANK_PF,
+        "lsb_pf": round(lsb, 3),
+        "corners": corners,
+        "covers": covers,
+        "worst_residual_ppm": max(c["worst_residual_ppm"] for c in corners.values()),
+        "worst_residual_ppm_with_board_tolerance": round(toleranced, 2),
+    }
+
+
 def options(rel: dict, c_mim: dict, c_top_par: float, pf_per_um2: float) -> dict:
     """Fixed on chip / board only / the drawn mix / a trim, for the comparison.
 
@@ -63,19 +109,21 @@ def options(rel: dict, c_mim: dict, c_top_par: float, pf_per_um2: float) -> dict
         "mim_corner_ppm": {k: round(ppm(on * r + strays, n["c0"], n["cl"]), 2) for k, r in rel.items()},
         "other_rated_cl_ppm": {str(cl): round(ppm(on + strays, n["c0"], cl), 2) for cl in (8.0, 12.0)},
     }
-    ext = 2 * n["cl"] - strays
+    # no MiM on chip, so no top-plate parasitic
+    bare = strays - c_top_par
+    ext = 2 * n["cl"] - bare
     out["board_only"] = {
         "c_per_pin_pf": round(ext, 3),
         "area_both_pins_um2": 0,
         "board_capacitors": 2,
         "board_tolerance_ppm": {
-            k: round(ppm(ext * (1 + s) + strays, n["c0"], n["cl"]), 2)
+            k: round(ppm(ext * (1 + s) + bare, n["c0"], n["cl"]), 2)
             for k, s in (("low", -BOARD_CAP_TOL), ("high", BOARD_CAP_TOL))
         },
     }
     # the drawn capacitor on chip plus a fixed board capacitor on each pin
     drawn = c_mim["nom"]
-    board = ext - drawn
+    board = 2 * n["cl"] - strays - drawn
     out["drawn_plus_board"] = {
         "c_on_chip_per_pin_pf": round(drawn, 3),
         "c_board_per_pin_pf": round(board, 3),
@@ -88,15 +136,10 @@ def options(rel: dict, c_mim: dict, c_top_par: float, pf_per_um2: float) -> dict
         },
     }
     # the same plus a small switched bank covering the MiM spread and pad range
-    span = drawn * (rel["high"] - rel["low"]) + (C_PAD["max"] - C_PAD["min"])
-    bits = 4
-    lsb = span / (2**bits - 1)
+    swept = trim(rel, drawn, c_top_par)
     out["drawn_plus_board_plus_trim"] = {
-        "bits": bits,
-        "trim_span_per_pin_pf": round(span, 3),
-        "lsb_pf": round(lsb, 3),
-        "area_both_pins_um2_capacitors_only": round(2 * (drawn + span) / pf_per_um2),
+        **swept,
+        "area_both_pins_um2_capacitors_only": round(2 * (drawn + TRIM_BANK_PF) / pf_per_um2),
         "board_capacitors": 2,
-        "residual_ppm_half_lsb": round(abs(ppm(ext + lsb / 2 + strays, n["c0"], n["cl"])), 2),
     }
     return out

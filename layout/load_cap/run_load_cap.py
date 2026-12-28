@@ -193,6 +193,37 @@ def magic_caps(path: Path) -> dict:
     return found
 
 
+def pin_devices(devices: list[dict]) -> dict:
+    """Device count per class and checked connection (FET source/drain are unwired).
+
+    Diode terminals are `a` anode and `c` cathode, so polarity and rail show.
+    """
+    def net(name: str) -> str:
+        return "(unnamed)" if re.match(r"\\?\$", name) else name
+
+    found: dict[str, int] = {}
+    for d in devices:
+        nets = d["nets"]
+        if "g" in nets:
+            key = f"{d['class']} g={net(nets['g'])} b={net(nets['b'])}"
+        elif "c" in nets:
+            key = f"{d['class']} a={net(nets['a'])} c={net(nets['c'])}"
+        else:
+            key = f"{d['class']} {','.join(sorted(net(n) for n in nets.values()))}"
+        found[key] = found.get(key, 0) + 1
+    return dict(sorted(found.items()))
+
+
+def expected_pin_devices(nfet_fingers: int, pfet_fingers: int, units: int) -> dict:
+    return {
+        "diode_pd2nw_05v5 a=XIN c=VDD": 1,
+        "diode_pw2nd_05v5 a=VSS c=XIN": 1,
+        "nfet g=XIN b=VSS": nfet_fingers,
+        "pfet g=XIN b=(unnamed)": pfet_fingers,  # the nwell is not wired here
+        "sky130_fd_pr__model__cap_mim VSS,XIN": units,
+    }
+
+
 def analyse(rec: Path) -> dict:
     out: dict = {"levels": {}, "drc": {}, "antenna": {}}
     for cell in DRC_CELLS:
@@ -242,9 +273,9 @@ def analyse(rec: Path) -> dict:
     m3 = out["levels"]["m3"]
     out["options"] = freq.options(m3["model_rel"], m3["model_pf"], m3["top_par_used_pf"],
                                   m3["model_pf"]["nom"] / m3["drawn_area_um2"])
-    out["pin_cell_devices"] = sorted({
-        f"{d['class']} {d['nets']['a']},{d['nets']['b']}"
-        for d in load(rec, "pin_xin.extract.json")["devices"] if d["class"].endswith("cap_mim")})
+    out["pin_cell_devices"] = pin_devices(load(rec, "pin_xin.extract.json")["devices"])
+    out["pin_cell_expected"] = expected_pin_devices(
+        meta["gate_assumed"]["nfet"]["fingers"], meta["gate_assumed"]["pfet"]["fingers"], meta["units"])
 
     for cell in ("pin_xin", *(f"pin_control_{x}" for x in CONTROL_LEVELS)):
         log = (rec / f"{cell}.magic.antenna.txt").read_text()
@@ -258,7 +289,8 @@ def analyse(rec: Path) -> dict:
             "klt_erc": {"status": e["status"], "gates": e["gate_count"], "verdict": gate["antenna_verdict"],
                         "levels": {n: {"ratio": round(x["antenna_ratio"], 3), "verdict": x["verdict"]}
                                    for n, x in zip(names, gate["levels"])}},
-            "sidewall": {"violations": side["violations"],
+            "sidewall": {"violations": side["violations"], "gate_area_um2": side["gate_area_um2"],
+                         "verdicts": {n: x["verdict"] for n, x in side["levels"].items()},
                          "levels": {n: x["ratio"] for n, x in side["levels"].items()}},
         }
     return out
@@ -281,11 +313,16 @@ def verify_claims(s: dict) -> list[str]:
         x = s["levels"][level]
         if x["device_class"] != [cls] or x["device_nets"] != ["CB,CT"]:
             bad.append(f"{level}: extracted {x['device_class']} on {x['device_nets']}")
-    if s["pin_cell_devices"] != ["sky130_fd_pr__model__cap_mim VSS,XIN"]:
-        bad.append(f"pin cell capacitor: {s['pin_cell_devices']}")
+    if s["pin_cell_devices"] != s["pin_cell_expected"]:
+        bad.append(f"pin cell devices: {s['pin_cell_devices']}, expected {s['pin_cell_expected']}")
+    if not s["options"]["drawn_plus_board_plus_trim"]["covers"]:
+        bad.append("trim: the bank does not reach the marked frequency at every corner")
     pin = s["antenna"]["pin_xin"]
     graded = {n: x for n, x in pin["klt_erc"]["levels"].items() if n != "poly"}
-    if pin["magic"] or pin["sidewall"]["violations"] or any(x["verdict"] != "pass" for x in graded.values()):
+    side = pin["sidewall"]
+    if side["gate_area_um2"] <= 0 or any(v != "pass" for v in side["verdicts"].values()):
+        bad.append("pin cell: sidewall check found no gate, or a level does not pass")
+    if pin["magic"] or any(x["verdict"] != "pass" for x in graded.values()):
         bad.append("pin cell: antenna violation or ungraded level")
     for level in CONTROL_LEVELS:
         c = s["antenna"][f"pin_control_{level}"]
@@ -298,13 +335,27 @@ def verify_claims(s: dict) -> list[str]:
     return bad
 
 
+def require_pinned(build: dict, pinned: str) -> None:
+    """Evidence is only recorded from a clean build of the pinned commit."""
+    if build.get("git_commit") != pinned or build.get("dirty"):
+        raise SystemExit(
+            f"installed klt is commit {build.get('git_commit')} (dirty={build.get('dirty')}), "
+            f"the pin is {pinned}; install the pin from layout/toolchain.json"
+        )
+
+
 def versions(klt: str, work: Path) -> dict:
     from toolchain_pin import check
 
     nodeinfo = json.loads((PDK / ".config/nodeinfo.json").read_text())
+    banner = check(klt)
+    build = json.loads(run([klt, "version", "--format", "json"], work))
+    pinned = load_pin()["klt_last_verified_commit"]
+    require_pinned(build, pinned)
     return {
-        "klt": check(klt),
-        "klt_commit": load_pin()["klt_last_verified_commit"],
+        "klt": banner,
+        "klt_commit": build["git_commit"],  # what the installed build reports
+        "klt_pin_commit": pinned,
         "klayout_app": run(["klayout", "-v"], work).strip(),
         "magic": run(["magic", "--version"], work).strip(),
         "ngspice": next(ln for ln in run(["ngspice", "-v"], work).splitlines() if "ngspice-" in ln).strip("* "),

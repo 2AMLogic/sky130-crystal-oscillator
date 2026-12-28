@@ -101,8 +101,10 @@ def check(gds: str) -> dict:
         for i, area in gates.items():
             area_by_root[find(i)] = area_by_root.get(find(i), 0.0) + area
         ratios = [amounts.get(root, 0.0) / area for root, area in area_by_root.items()]
-        worst = round(max(ratios, default=0.0), 3)
-        results[name] = {"ratio": worst, "limit": limit, "verdict": "violate" if worst > limit else "pass"}
+        worst = max(ratios, default=0.0)
+        # grade the unrounded ratio; a net list without a gate grades nothing
+        verdict = "no_gate" if not ratios else "violate" if worst > limit else "pass"
+        results[name] = {"ratio": round(worst, 3), "limit": limit, "verdict": verdict}
     return {
         "source": SOURCE,
         "gate_area_um2": round(sum(gates.values()), 6),

@@ -1,0 +1,9 @@
+{
+ "klt": "klt 0.10.14",
+ "klt_commit": "06e558f074904665748c3c4c62f544a0a5dba083",
+ "klt_pin_commit": "06e558f074904665748c3c4c62f544a0a5dba083",
+ "klayout_app": "KLayout 0.30.12",
+ "magic": "8.3.683",
+ "ngspice": "ngspice-47 : Circuit level simulation program",
+ "open_pdks": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+}

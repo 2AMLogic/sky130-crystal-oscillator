@@ -9,8 +9,9 @@ uv venv .venv
 uv pip install --python .venv/bin/python "$(jq -r .klt_install layout/toolchain.json)"
 
 .venv/bin/python layout/load_cap/run_load_cap.py --record <new-id>
-.venv/bin/python layout/load_cap/run_load_cap.py --compare layout/load_cap/records/2026-12-28-01
-python3 layout/load_cap/run_load_cap.py --check layout/load_cap/records/2026-12-28-01
+.venv/bin/python layout/load_cap/run_load_cap.py --compare layout/load_cap/records/2026-12-28-02
+python3 layout/load_cap/run_load_cap.py --check layout/load_cap/records/2026-12-28-02
+.venv/bin/python -m unittest discover -s layout/load_cap
 ```
 
 `--record` and `--compare` need a KLayout application, Magic, ngspice and

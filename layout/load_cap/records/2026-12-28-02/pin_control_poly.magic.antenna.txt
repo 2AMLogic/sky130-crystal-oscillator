@@ -1,0 +1,47 @@
+
+Magic 8.3 revision 683 - Compiled on Sat Dec 26 02:37:42 UTC 2026.
+Starting magic under Tcl interpreter
+Using the terminal as the console.
+WARNING: RLIMIT_NOFILE is above 1024 and Tcl_Version<9 this may cause runtime issues [rlim_cur=1048576]
+Using NULL graphics device.
+Processing system .magicrc file
+Switching to WIRING tool.
+Switching to NETLIST tool.
+Switching to PICK tool.
+Switching to BOX tool.
+Sourcing design .magicrc for technology sky130A ...
+2 Magic internal units = 1 Lambda
+Input style sky130(): scaleFactor=2, multiplier=2
+The following types are not handled by extraction and will be treated as non-electrical types:
+    ubm 
+Scaled tech values by 2 / 1 to match internal grid scaling
+Loading sky130A Device Generator Menu ...
+Loading "run.tcl" from command line.
+Warning: Calma reading is not undoable!  I hope that's OK.
+Library written using GDS-II Release 6.0
+Library name: LIB
+Reading "pfet_g__core".
+Reading "nfet_g__core".
+Reading "pfet_g".
+Reading "nfet_g".
+Reading "pin_control_poly".
+The following types are not handled by extraction and will be treated as non-electrical types:
+    ubm 
+Extraction style is now "ngspice()"
+Extracting pfet_g__core into pfet_g__core.ext:
+Processing pfet_g__core
+Extracting pfet_g into pfet_g.ext:
+Processing pfet_g
+Extracting nfet_g__core into nfet_g__core.ext:
+Processing nfet_g__core
+Extracting nfet_g into nfet_g.ext:
+Processing nfet_g
+Extracting pin_control_poly into pin_control_poly.ext:
+Processing pin_control_poly
+pin_control_poly: 48 errors
+Total of 48 errors (check feedback entries).
+exttospice finished.
+Reading extract file.
+Building flattened netlist.
+Running antenna checks.
+antennacheck finished.
