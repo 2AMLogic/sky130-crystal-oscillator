@@ -19,7 +19,7 @@ in [DR-0001](decision-records/DR-0001-target-spec.md). Arithmetic is in
 |---|---|
 | `VDD`, `VSS` | One 1.8 V ± 10 % supply (1.62–1.98 V). Current is measured at this feed for the whole macro. |
 | `XIN`, `XOUT` | Amplifier input and output. One crystal between them; board capacitors from each to ground. |
-| `EN` | Active high, `VSS` to `VDD`, driven with a 10 ns edge. Low stops the oscillator, clamps both crystal pins and holds `CLK_OUT` low. |
+| `EN` | Active high, `VSS` to `VDD`, driven with a 10 ns edge. Low stops the oscillator, clamps both crystal pins to `VSS` and holds `CLK_OUT` low. |
 | `CLK_OUT` | 1.8 V CMOS clock into an on-chip receiver: 50 fF to `VSS`. |
 
 ### Load capacitance: what is where
@@ -130,6 +130,12 @@ A campaign with an omitted condition, a convergence failure or a repeated seed i
   starts at enable, so it includes enable delay, gain compression and the tail.
 - **Drive.** `R_m × mean(i_m²)` over whole cycles, with `i_m` the current in the
   series branch only (not the pin current).
+- **Standby.** Two kinds of run on the circuit with the crystal connected, both
+  judged from 10 µs to 110 µs after `EN` falls. *Quiet*: no added source.
+  *Disturbed*: a 10 µA current from `VSS` into one crystal pin, applied from
+  10 µs on, once for `XIN` and once for `XOUT`; that pin must stay within
+  0.1·`VDD` of `VSS`. A working clamp of up to 16 kΩ passes, and an open one
+  cannot hold the pin. I-OFF is taken from the quiet run.
 - **Every campaign** includes a crystal with `R_m` set to twice the largest
   `R_neg` of that condition, all else unchanged. It must decay and give no
   sustained clock.
@@ -141,7 +147,7 @@ goal, not a pass limit.
 
 | Row | Target | Stretch | Test condition and corners | Source | Must fail its check |
 |---|---|---|---|---|---|
-| SUPPLY / EN | 1.62–1.98 V, −40…125 °C; with `EN` low, from 10 µs to 110 µs after `EN` falls, `CLK_OUT` ≤ 0.1·`VDD` and each crystal pin moves ≤ 0.1·`VDD` peak to peak | — | All conditions; standby (output and both pin clamps, on the circuit) at all 45 PVT | `sky130-rcosc` supply row; DR-0001 § Supply | a standby run with `CLK_OUT` held high; a crystal pin left unclamped and oscillating; a coverage record missing the 1.62 V corner |
+| SUPPLY / EN | 1.62–1.98 V, −40…125 °C; with `EN` low, from 10 µs to 110 µs after `EN` falls, `CLK_OUT` ≤ 0.1·`VDD`; each crystal pin stays within 0.1·`VDD` of `VSS`, quiet and disturbed (§ 4), and moves ≤ 0.1·`VDD` peak to peak when quiet | — | All conditions; standby, quiet and disturbed, at all 45 PVT | `sky130-rcosc` supply row; DR-0001 § Supply | a standby run with `CLK_OUT` held high; a crystal pin left unclamped and oscillating; each pin clamp removed in turn, the other kept, in the disturbed run; a coverage record missing the 1.62 V corner |
 | CRYSTAL | 16–32 MHz fundamental, parallel-resonant AT, ESR ≤ 60 Ω, `C_L` 8–12 pF: one clock cycle per crystal cycle | 8–48 MHz | Runs 1 and 2; buffered `CLK_OUT` transients at 16, 24, 32 MHz; fundamental mode of the § 2 fixtures only | sibling draft | a doubled or overtone clock; a coverage record missing 16 or 32 MHz |
 | LOAD — `RATIFIED` | applied `C_L` within 0.01 pF of the marked value in the passive fixture with nominal allowances | — | [Passive network check](evidence/load-fixture/load.py) at 8, 10, 12 pF; extracted pin capacitance recorded after layout | sibling draft | a 4 pF pad on one pin, or `C0` counted twice |
 | MARGIN | `R_neg` / 60 Ω ≥ 3.0 | ≥ 5.0 | Run 1 at all 225 conditions; run 3 | sibling draft | sustaining gain removed |

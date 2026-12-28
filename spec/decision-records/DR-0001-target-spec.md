@@ -88,7 +88,7 @@ the 5× margin stretch cannot both hold for H.
 
 | Row | Basis |
 |---|---|
-| SUPPLY / EN | 1.8 V ± 10 %, −40…125 °C as `sky130-rcosc`; standby clamp window from the sibling draft |
+| SUPPLY / EN | 1.8 V ± 10 %, −40…125 °C as `sky130-rcosc`; standby window from the sibling draft. Clamps go to `VSS`, which leaves no DC across the crystal. A quiet, discharged pin looks clamped even with no clamp, so a 10 µA disturbance is applied; 10 µA and the 0.1·`VDD` bound allow 16 kΩ at 1.62 V (**estimate** that a real clamp is well under it) |
 | CRYSTAL | Set by the crystal. Sibling draft; CDCS502 covers 8–32 MHz. The single-branch fixtures limit qualification to fundamental-mode operation |
 | LOAD | Sibling draft split: 8 pF on chip, the rest on the board, 1–3 pF for pad and ESD. 0.5 pF stray and 0.5 pF internal are allowances (**estimate**) until extraction |
 | MARGIN | ≥ 3.0 starts from TI's guidance, which TI qualifies by application and amplitude compensation. This block adopts it as its own floor at every condition, with or without amplitude control, measured at the enabled bias; it does not replace START; ST asks ≥ 5 for high-speed oscillators, kept as stretch. The sibling met it at 3.3 V with 8.91 (N) and 3.61 (H) at `ss`, −40 °C |

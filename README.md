@@ -80,7 +80,7 @@ spec differ, the spec governs. Only the load capacitance row is marked
 | Startup | 90 % swing ≤ 2.0 ms for the 24 MHz nominal crystal at its real Q; other fixtures settled ≤ 10 ms | ≤ 1.0 ms (nominal) | same draft |
 | Frequency error added by the circuit | ≤ 100 ppm with an ideal-frequency crystal | — | same draft |
 | Output duty cycle and level, 50 fF load | 45–55 % at `VDD`/2; ≤ 0.1 and ≥ 0.9 `VDD` | 48–52 % | same draft |
-| Active current | ≤ 600 µA at 24 MHz, `tt`, 25 °C; ≤ 1.2 mA elsewhere (estimate) | ≤ 300 µA | DR-0001 |
+| Active current | ≤ 600 µA with the 24 MHz nominal crystal at `tt`, 25 °C, 1.80 V; ≤ 1.2 mA at every other enabled condition (estimate) | ≤ 300 µA (nominal crystal, typical) | DR-0001 |
 | Standby current (`EN` = 0) | ≤ 1 µA (estimate) | — | DR-0001 |
 | Phase noise at 10 kHz offset, 24 MHz | OPEN ([#5](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/5)) | — | no demonstrated method |
 | RMS period jitter | OPEN ([#5](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/5)) | — | no demonstrated method |
