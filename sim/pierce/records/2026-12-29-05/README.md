@@ -23,9 +23,11 @@ have no decay run at the section 4 ESR.
 | High-ESR decay at 2 × `R_neg` | **incomplete** | **incomplete** | decays ([record 02](../2026-12-29-02/README.md)) |
 
 The verdicts in `orbit.json` and `tables.md` follow this table. DRIVE, I-ACT
-and DUTY need a complete real-Q trace on this netlist in which each of the last
-256 cycles is within 1 % of the orbit's current and swing (`orbit.json`,
-`reached`). N's [`tran-n200`](../2026-12-29-01/tran-n200.json) keeps sampled
+and DUTY need a complete real-Q trace on this netlist whose whole cycles run up
+to its final sample and in which each of the last 256 is within 1 % of every
+value in the orbit's current and swing intervals (`orbit.json`, `reached`).
+DUTY also needs `CLK_OUT` over those cycles to rise once per cycle with each
+duty inside 45 to 55 %. N's [`tran-n200`](../2026-12-29-01/tran-n200.json) keeps sampled
 cycles and no extremes of the individual ones, so it cannot show that, and H has
 no trace. All these rows are therefore `incomplete`. The orbit intervals
 themselves are unaffected. FREQ is `incomplete` from any orbit. The verdicts

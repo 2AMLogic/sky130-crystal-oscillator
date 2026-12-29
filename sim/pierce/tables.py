@@ -196,9 +196,9 @@ def startup(data: list[dict]) -> str:
         out.append(
             f"| `{r['unit']}` | {r['max_step_periods']} | {_span(r['t90_s'], 1e3, 3)} "
             f"| {_span([r['t_settled_earliest_s'], r['t_settled_s']], 1e3, 3)} "
-            f"| {r['record_end_s'] * 1e3:.2f} | {r['tail_vpp_v']:.4f} "
-            f"| {r['tail_irms_a'] * 1e6:.2f} "
-            f"| {r['verdict'] if r['crystal'] != 'S' else '— (FREQ only)'} |")
+            f"| {r['record_end_s'] * 1e3:.2f} | {_span([r['tail_vpp_v']], 1.0, 4)} "
+            f"| {_span([r['tail_irms_a']], 1e6, 2)} "
+            f"| {'— (FREQ only)' if r['crystal'] == 'S' else r['verdict']} |")
     out += ["", "| Unit | `CLK_OUT` periods / crystal cycles | Periods after settled "
             "| f raw (Hz) | f, step shift removed (Hz) | Duty, single cycles (%) "
             "| One rise per crystal cycle |",

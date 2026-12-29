@@ -28,7 +28,7 @@ import hashlib
 import json
 import sys
 from array import array
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -488,9 +488,10 @@ def ringdown(w: dict, tstop: float) -> dict:
     }
 
 
-def waveforms(out: Path, name: str) -> verdicts.Waveforms:
+def waveforms(unit: Path, name: str) -> verdicts.Waveforms:
+    """Transient ``name`` from its unit output directory."""
     _, _, div, tstop, _ = TRANSIENTS[name]
-    w = read_raw(unit_dir(out, name) / "out.raw")
+    w = read_raw(unit / "out.raw")
     return verdicts.Waveforms(
         t=w["time"], vd=w["vd"], im=w["im"], clk=w["clock"], charge=w["charge"],
         vdd=1.8, t_end=tstop, tmax=PERIOD / div)
@@ -510,30 +511,54 @@ def envelope(w: verdicts.Waveforms, points: int = 50) -> list[list[float]]:
 TAIL_CYCLES = 256
 
 
-def tail_cycles(rows: list[dict], count: int = TAIL_CYCLES) -> dict:
-    """Count and ``[min, max]`` of RMS and swing over the last ``count`` cycles."""
+def tail_cycles(rows: list[dict], t: list[float], clk: list[float], vdd: float,
+                count: int = TAIL_CYCLES) -> dict:
+    """What the last ``count`` cycles of a transient show.
+
+    ``count`` and ``[min, max]`` of RMS and swing; ``reaches_end`` says those
+    cycles run up to the final sample (a trace that stops oscillating has its
+    last *observed* cycles well before it). ``clock`` is ``CLK_OUT`` over the
+    same cycles: one rising edge in each, and the range of the single-period
+    duties (``None`` unless each clock period has one falling edge).
+    """
     last = rows[-count:]
-    out: dict = {"count": len(last)}
+    out: dict = {"count": len(last),
+                 # the final partial cycle is under one period long
+                 "reaches_end": bool(last) and t[-1] - last[-1]["t_end"] <= 1.5 * PERIOD}
     for key in ("irms", "vpp"):
         values = [r[key] for r in last]
         out[key] = [min(values), max(values)] if values else None
+    rises, falls = measure.clock_edges(t, clk, vdd)
+    spans = [(bisect_left(rises, r["t_start"]), bisect_left(rises, r["t_end"])) for r in last]
+    one_per_cycle = bool(last) and all(b - a == 1 for a, b in spans)
+    duties = []
+    if one_per_cycle:
+        used = rises[spans[0][0]:spans[-1][1]]
+        for a, b in zip(used, used[1:]):
+            between = falls[bisect_right(falls, a):bisect_left(falls, b)]
+            duties.append((between[0] - a) / (b - a) if len(between) == 1 else None)
+    out["clock"] = {"one_per_cycle": one_per_cycle,
+                    "duty": [min(duties), max(duties)]
+                    if duties and None not in duties else None}
     return out
 
 
-def collect_tran(out: Path, name: str) -> dict:
+def collect_tran(out: Path, name: str, unit: Path | None = None) -> dict:
+    """``unit`` is the verified output directory; else it is searched for."""
+    unit = unit or unit_dir(out, name)
     fx, esr, div, tstop, kind = TRANSIENTS[name]
     result: dict = {"name": name, "crystal": fx, "esr_override_ohm": esr,
                     "max_step_periods": f"T/{div}", "stop_s": tstop, "kind": kind}
     if kind == "standby":
-        result["standby"] = ringdown(read_raw(unit_dir(out, name) / "out.raw"), tstop)
+        result["standby"] = ringdown(read_raw(unit / "out.raw"), tstop)
         return result
     fixture = fixtures.FIXTURES[fx]
     if esr:
         fixture = fixture.with_esr(esr)
-    w = waveforms(out, name)
+    w = waveforms(unit, name)
     result["analysis"] = verdicts.analyze(w, fixture, SETTINGS)
     result["envelope_t_irms_vpp"] = envelope(w)
-    result["tail_cycles"] = tail_cycles(verdicts.cycles(w))
+    result["tail_cycles"] = tail_cycles(verdicts.cycles(w), w.t, w.clk, w.vdd)
     return result
 
 
@@ -546,13 +571,19 @@ def dump(path: Path, data: dict) -> None:
         path.write_text(text)
 
 
-def provenance(directory: Path, report: Path | None, *, netlist_sha256: str | None = None) -> dict:
+def deck_hashes(directory: Path, unit_ids) -> dict[str, str]:
+    """Digest of each named deck; other files in ``directory`` are ignored."""
+    return {uid: hashlib.sha256((directory / f"{uid}.spice").read_bytes()).hexdigest()
+            for uid in sorted(unit_ids)}
+
+
+def provenance(directory: Path, report: Path | None, unit_ids, *,
+               netlist_sha256: str | None = None) -> dict:
     if netlist_sha256 is None:
         netlist_sha256 = hashlib.sha256(NETLIST.read_bytes()).hexdigest()
     info: dict = {
         "netlist_sha256": netlist_sha256,
-        "deck_sha256": {p.stem: hashlib.sha256(p.read_bytes()).hexdigest()
-                        for p in sorted(directory.glob("*.spice"))},
+        "deck_sha256": deck_hashes(directory, unit_ids),
     }
     if report and report.is_file():
         env = json.loads(report.read_text()).get("environment", {})
@@ -570,8 +601,8 @@ def write_inputs(directory: Path, campaign: str, netlist: bytes) -> None:
     """Record, at generation time, the netlist the decks were built from."""
     if NETLIST.read_bytes() != netlist:
         raise ValueError(f"{NETLIST}: changed while the decks were being written")
-    hashes = {p.stem: hashlib.sha256(p.read_bytes()).hexdigest()
-              for p in sorted(directory.glob("*.spice"))}
+    request = json.loads((directory / "request.json").read_text())
+    hashes = deck_hashes(directory, (deck["id"] for deck in request["decks"]))
     dump(directory / "inputs.json", {"campaign": campaign, "deck_sha256": hashes,
                                      "netlist_sha256": hashlib.sha256(netlist).hexdigest()})
 
@@ -586,7 +617,8 @@ def campaign_inputs(directory: Path, campaign: str, unit_ids, outputs,
     if not isinstance(netlist, str) or len(netlist) != 64:
         raise ValueError(f"{directory}: missing generated netlist digest")
     report = report or directory / "report.json"
-    info = provenance(directory, report, netlist_sha256=netlist)
+    info = provenance(directory, report, manifest["deck_sha256"],
+                      netlist_sha256=netlist)
     if (set(manifest["deck_sha256"]) != set(unit_ids)
             or info["deck_sha256"] != manifest["deck_sha256"]):
         raise ValueError(f"{directory}: decks differ from the generated {campaign} inputs")
@@ -632,8 +664,15 @@ def main() -> int:
     out = args.directory / "out"
     # Provenance is that of the simulated decks, not of the checkout now.
     manifest = json.loads((args.directory / "inputs.json").read_text())
-    info, _ = campaign_inputs(args.directory, args.campaign, manifest["deck_sha256"],
-                              ("out.raw", "out.txt", "stdout.bin"), args.report)
+    # One transient may be collected out of the group it was generated with.
+    campaign, name = args.campaign, None
+    if campaign.startswith("tran-"):
+        name = campaign.removeprefix("tran-")
+        if (manifest["campaign"].startswith("tran-")
+                and name in manifest["deck_sha256"]):
+            campaign = manifest["campaign"]
+    info, verified = campaign_inputs(args.directory, campaign, manifest["deck_sha256"],
+                                     ("out.raw", "out.txt", "stdout.bin"), args.report)
     if args.campaign == "op":
         data = collect_op(out)
     elif args.campaign in NEG_FIXTURES:
@@ -641,7 +680,9 @@ def main() -> int:
     elif args.campaign.startswith("clk-"):
         data = collect_clock(out, args.campaign.removeprefix("clk-"))
     else:
-        data = collect_tran(out, args.campaign.removeprefix("tran-"))
+        if name not in verified:
+            raise ValueError(f"{args.directory}: no verified output for transient {name}")
+        data = collect_tran(out, name, verified[name])
     data["provenance"] = info
     dump(args.record / f"{args.campaign}.json", data)
     return 0
