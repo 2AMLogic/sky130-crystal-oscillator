@@ -1,6 +1,6 @@
 # sim
 
-Testbenches and PVT corner results (ngspice). harness/ carries the generic sim-harness-core scaffold (see harness/README.md). `smoke/` is the model smoke test (see `smoke/README.md`); it says nothing about the oscillator. `pierce/` holds the campaigns and records of the first candidate (see `pierce/README.md`).
+Testbenches and PVT corner results (ngspice). harness/ carries the generic sim-harness-core scaffold (see harness/README.md). `smoke/` is the model smoke test (see `smoke/README.md`); it says nothing about the oscillator. `pierce/` holds the campaigns and records of the first candidate (see `pierce/README.md`). `noise/` holds the phase-noise and jitter method qualification (see `noise/README.md`); it says nothing about the oscillator's own noise.
 
 ## Crystal fixture and measurements
 
@@ -11,6 +11,7 @@ Testbenches and PVT corner results (ngspice). harness/ carries the generic sim-h
 | `harness/measure.py` | Waveform and sweep extractors |
 | `harness/spice.py` | PDK-free behavioural decks and runner |
 | `harness/verdicts.py` | Settling, halved-step and supply-current rules; graded transient rows |
+| `harness/noise.py` | Held noise source, noise decks and spectrum, phase-noise and jitter estimators |
 
 A transient deck for `verdicts.py` must export the solver-integrated feed
 charge (`verdicts.charge_integrator_lines`); exported current samples alias.

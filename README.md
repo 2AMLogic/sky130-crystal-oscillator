@@ -43,9 +43,10 @@ simulation over passive corners, pad capacitance or mismatch.
 
 **Not being built yet, and what it waits on:**
 
-- **Phase-noise and jitter results.** The ngspice 47 build the sibling tested has no
-  periodic-noise (`pss`) analysis, and the sibling's transient method is not finished
-  ([gf180-oscillator#6](https://github.com/2AMLogic/gf180-oscillator/issues/6)). Issue #5 works on it.
+- **Phase-noise and jitter results.** Both rows stay `OPEN`: they cannot yet be checked.
+  ngspice 47 has no periodic-noise (`pss`) analysis. A transient method recovers a planted
+  level on an ideal crystal, but noise from switching transistors in an oscillator is not
+  qualified ([`sim/noise/`](sim/noise/README.md), issue #5).
 - **A 32.768 kHz oscillator.** Different crystal, different circuit. Not this
   block.
 - **A PLL.** [`sky130-pll`](https://github.com/2AMLogic/sky130-pll) owns frequency multiplication.

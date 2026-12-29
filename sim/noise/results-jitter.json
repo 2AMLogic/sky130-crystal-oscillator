@@ -1,0 +1,24 @@
+{
+ "planted_closed_form_ps": 0.08507109090099434,
+ "exact_period_ps": 41672.99059152427,
+ "jitter_quiet_t100": {
+  "periods": 10000,
+  "rms_jitter_ps": 0.004024034472238552,
+  "mean_period_ps": 41686.69685028049
+ },
+ "jitter_series_t100": {
+  "periods": 10000,
+  "rms_jitter_ps": 0.08279414603772381,
+  "mean_period_ps": 41686.69723283587
+ },
+ "jitter_quiet_t200": {
+  "periods": 10000,
+  "rms_jitter_ps": 0.0002528865710128587,
+  "mean_period_ps": 41676.417831340346
+ },
+ "jitter_series_t200": {
+  "periods": 10000,
+  "rms_jitter_ps": 0.08249383928273205,
+  "mean_period_ps": 41676.41890427447
+ }
+}
