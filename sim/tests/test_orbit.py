@@ -1,6 +1,7 @@
 """Settled values: the periodic-orbit solver and the interval rules. No PDK."""
 
 import cmath
+import json
 import math
 import sys
 import unittest
@@ -15,6 +16,7 @@ import run  # noqa: E402
 
 from harness import fixtures, verdicts  # noqa: E402
 from harness import orbit as hb  # noqa: E402
+from harness.pdk import Pdk  # noqa: E402
 
 F = 24e6
 T = 1.0 / F
@@ -155,6 +157,24 @@ class DeckTests(unittest.TestCase):
             self.assertEqual(run.ESR_CONTROL[name], 2 * run.R_NEG[name])
             unit = run.TRANSIENTS[f"{name.lower()}fail"]
             self.assertEqual(unit[1], run.ESR_CONTROL[name])
+            self.assertGreater(unit[1], fixture.r_m)
+
+    def test_clock_decks_use_the_seed_and_measured_tt_controls(self):
+        pdk = Pdk("sky130", Path("/pdk/sky130A"), "sky130A", "test", "models.spice")
+        record = SIM / "pierce" / "records" / "2026-12-29-01" / "neg.json"
+        tt_rows = {r["crystal"]: r for r in json.loads(record.read_text())["rows"]
+                   if (r["process"], r["temp_c"], r["vdd"]) == ("tt", 25, 1.8)}
+        for group, (_, _, controls) in run.CLOCK.items():
+            decks = run.units(f"clk-{group}", pdk)
+            for uid, (deck, _, _) in decks.items():
+                with self.subTest(group=group, unit=uid):
+                    self.assertIn("\nVseed ", deck)
+                    if uid in controls:
+                        name = run.TRANSIENTS[uid][0]
+                        subckt = next(line for line in deck.splitlines()
+                                      if line.startswith(".subckt xtal "))
+                        esr = float(next(w[3:] for w in subckt.split() if w.startswith("rm=")))
+                        self.assertAlmostEqual(esr, 2 * tt_rows[name]["r_neg_ohm"], places=5)
 
     def test_every_orbit_grid_runs_each_point_at_each_step(self):
         for grid in periodic.GRIDS:

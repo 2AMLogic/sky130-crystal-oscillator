@@ -6,7 +6,9 @@ Results are in [`records/`](records/) (append-only).
 ```sh
 python3 sim/pierce/run.py decks op  /tmp/op          # headroom, EN-low current
 python3 sim/pierce/run.py decks neg /tmp/neg         # N and H at 25 points, S at typical
-python3 sim/pierce/run.py decks tran-n200,n400,nfail,hfail,sfail,s100,s200 /tmp/short
+python3 sim/pierce/run.py decks clk-1 /tmp/clk-1     # CLK_OUT, points 1-13 (clk-2, clk-half)
+python3 sim/pierce/run.py decks op /tmp/opbase --netlist OLD.spice   # baseline for comparison
+python3 sim/pierce/run.py decks tran-n200,n400,nfail,hfail,sfail,s100,s200,noff,hoff /tmp/short
 python3 sim/pierce/run.py decks tran-h100 /tmp/h100
 python3 sim/pierce/run.py decks tran-h200 /tmp/h200
 python3 sim/pierce/periodic.py decks nh /tmp/nh      # settled values, N and H; grid "scan" locates S
@@ -34,5 +36,5 @@ transient at a time (`collect tran-n200 /tmp/short …`). A single unit run with
 through it.
 
 Each pin carries the netlist's 8 pF MIM plus, outside the netlist, the board
-capacitor (9 pF for N, 13 pF for H), a 2 pF pad with ESD and 0.5 pF stray, as
-in the draft specification under review (PR #9).
+capacitor (9 pF for N, 13 pF for H, 5 pF for S), a 2 pF pad with ESD and
+0.5 pF stray. See the [target specification](../../spec/target-spec.md).

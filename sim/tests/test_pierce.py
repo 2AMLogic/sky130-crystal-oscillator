@@ -1,5 +1,6 @@
 """Pure parts of ``sim/pierce/run.py`` and the candidate netlist. No PDK."""
 
+import math
 import struct
 import sys
 import tempfile
@@ -55,6 +56,39 @@ class CampaignTests(unittest.TestCase):
             base, half = (run.TRANSIENTS[n] for n in names)
             self.assertEqual(half[2], 2 * base[2])
             self.assertEqual(base[:2] + base[3:], half[:2] + half[3:])
+
+    def test_clock_sense_is_a_replica_of_its_bias_leg(self):
+        rows = {x.split()[0]: x.split() for x in run.netlist_text().splitlines()
+                if x.startswith("XM")}
+        for sense, bias in (("XMSENSP", "XMPB3"), ("XMSENSN", "XMNB")):
+            unit = [w for w in rows[bias][5:] if not w.startswith("m=")]
+            self.assertEqual([w for w in rows[sense][5:] if not w.startswith("m=")], unit)
+            self.assertIn("m=3", rows[sense])
+
+    def test_clock_campaign_covers_every_point_and_carries_controls(self):
+        points = [p for g in ("1", "2") for p in run.CLOCK[g][0]]
+        self.assertEqual(points, run.POINTS)
+        for points, _, controls in run.CLOCK.values():
+            self.assertLessEqual(len(points) + len(controls), 16)
+        for name in (c for g in run.CLOCK.values() for c in g[2]):
+            self.assertIsNotNone(run.TRANSIENTS[name][1], name)
+
+    def test_clock_figures_count_edges_per_crystal_cycle(self):
+        n = 100
+        t = [k / n for k in range(10 * n)]
+        im = [math.sin(2 * math.pi * x) for x in t]
+        clk = [1.8 if (x - 0.1) % 1 < 0.4 else 0.0 for x in t]
+        out = run.clock_figures(t, im, clk, 1.8)
+        self.assertTrue(out["one_per_cycle"])
+        self.assertAlmostEqual(out["duty_mean"], 0.4, places=2)
+        self.assertEqual((out["low_level_max_v"], out["high_level_min_v"]), (0.0, 1.8))
+        dead = [0.0 if 4 < x < 5 else y for x, y in zip(t, clk)]
+        self.assertFalse(run.clock_figures(t, im, dead, 1.8)["one_per_cycle"])
+
+    def test_branch_slack_takes_the_worse_device(self):
+        mos = {d: {"vds": -0.5, "vdsat": -0.1} for pair in run.BRANCHES.values() for d in pair}
+        mos["xmsensp"] = {"vds": -0.1, "vdsat": -0.2}
+        self.assertAlmostEqual(run.branch_slack(mos)["clock sense (sense)"], -0.1)
 
     def test_rawfile_names_are_unwrapped(self):
         header = ("Title: t\nNo. Variables: 3\nNo. Points: 2\nVariables:\n"
