@@ -18,6 +18,24 @@ python3 sim/pierce/run.py grade n /tmp/short /tmp/short     # halved-step verdic
 python3 sim/pierce/tables.py sim/pierce/records/<id>
 ```
 
+## Spec run 1 (`margin.py`)
+
+[`margin.py`](margin.py) covers all 33,750 conditions of the small-signal
+sweep and the high-ESR transients that go with it:
+
+```sh
+python3 sim/pierce/margin.py decks margin  /tmp/margin    # 25 decks, one per model set
+python3 sim/pierce/margin.py decks removed /tmp/removed   # sustaining gain removed
+klt sim /tmp/margin/request.json -o /tmp/margin/out --report-out /tmp/margin/report.json \
+    --wait-for-capacity 600                               # likewise /tmp/removed
+python3 sim/pierce/margin.py collect /tmp/margin /tmp/removed sim/pierce/records/<id>
+python3 sim/pierce/margin.py esr-decks   sim/pierce/records/<id> /tmp/esr
+klt sim /tmp/esr/request.json -o /tmp/esr/out --report-out /tmp/esr/report.json \
+    --wait-for-capacity 600
+python3 sim/pierce/margin.py esr-collect sim/pierce/records/<id> /tmp/esr
+python3 sim/pierce/margin.py checksums   sim/pierce/records/<id>
+```
+
 `decks` needs the PDK; the requests run on the batch fleet. `collect` takes one
 transient at a time (`collect tran-n200 /tmp/short …`). A single unit run with
 `--backend local` needs `PDK_ROOT` set, because the decks name the models
