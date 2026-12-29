@@ -136,6 +136,22 @@ class IntervalGradingTests(unittest.TestCase):
         self.assertEqual(periodic.grade_start("N", times), "incomplete")
 
 
+class ClockTailTests(unittest.TestCase):
+    """Known answer: a 40 % clock at 24 MHz, sampled 200 times a period."""
+
+    def test_frequency_duty_and_cycle_count_over_the_last_periods(self):
+        t = [k * T / 200 for k in range(200 * 300 + 1)]
+        clk = [1.8 if (k % 200) < 80 else 0.0 for k in range(len(t))]
+        rows = [{"t_start": n * T, "period": T} for n in range(300)]
+        tail = periodic.clock_tail(t, clk, rows, 1.8, 200)
+        self.assertTrue(tail["complete"] and tail["toggles_once_per_period"])
+        self.assertAlmostEqual(tail["f_raw_hz"], F, delta=1.0)
+        self.assertAlmostEqual(tail["duty_min"], 0.4, delta=0.006)
+        self.assertAlmostEqual(tail["xtal_cycles"], 256, delta=1e-6)
+        self.assertAlmostEqual(periodic.trap_shift_ppm(200), -82.25, delta=0.01)
+        self.assertFalse(periodic.clock_tail(t[:2001], clk[:2001], rows, 1.8, 200)["complete"])
+
+
 class OrbitTests(unittest.TestCase):
     """Known answer: a port that is a negative resistance falling with current
     in series with a capacitance."""

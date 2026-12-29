@@ -18,6 +18,7 @@ import argparse
 import json
 import math
 import sys
+from bisect import bisect_left, bisect_right
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -49,6 +50,8 @@ GRIDS: dict = {
         "H": (24_000_900.0, [902e-6, 911e-6, 920e-6], list(DIVS)),
     },
 }
+#: Settled ``CLK_OUT`` periods FREQ is read from (spec section 5).
+FREQ_PERIODS = 256
 #: Harmonics of the port voltage used to bound the neglected branch current.
 ORDERS = range(2, 6)
 #: Samples per period that run.py's transients export (linear interpolation
@@ -289,6 +292,36 @@ def grade_start(name: str, times: dict) -> str:
     return "incomplete"
 
 
+def trap_shift_ppm(div: int) -> float:
+    """Frequency shift of trapezoidal integration at a step of T/``div``."""
+    return -((2.0 * math.pi / div) ** 2) / 12.0 * 1e6
+
+
+def clock_tail(t: list[float], clk: list[float], rows: list[dict], vdd: float,
+               div: int, periods: int = FREQ_PERIODS) -> dict:
+    """``CLK_OUT`` over its last ``periods`` whole periods (spec section 5,
+    FREQ): raw frequency, the same with the known step shift removed, the duty
+    range and the number of motional-current cycles in the same span."""
+    rises, falls = measure.clock_edges(t, clk, vdd)
+    if len(rises) <= periods:
+        return {"periods": max(0, len(rises) - 1), "complete": False}
+    used = rises[-periods - 1:]
+    duties = []
+    for a, b in zip(used, used[1:]):
+        between = falls[bisect_right(falls, a):bisect_left(falls, b)]
+        duties.append((between[0] - a) / (b - a) if len(between) == 1 else None)
+    span = used[-1] - used[0]
+    f = periods / span
+    cycles = sum(used[0] <= r["t_start"] + 0.5 * r["period"] < used[-1] for r in rows)
+    good = [d for d in duties if d is not None]
+    return {
+        "periods": periods, "complete": True, "window_s": [used[0], used[-1]],
+        "f_raw_hz": f, "f_step_corrected_hz": f / (1.0 + trap_shift_ppm(div) * 1e-6),
+        "xtal_cycles": cycles, "toggles_once_per_period": len(good) == periods,
+        "duty_min": min(good, default=None), "duty_max": max(good, default=None),
+    }
+
+
 def start(uid: str, directory: Path, record: Path) -> dict:
     name, esr, div, _, _ = run.TRANSIENTS[uid]
     w = run.waveforms(directory / "out", uid)
@@ -311,6 +344,10 @@ def start(uid: str, directory: Path, record: Path) -> dict:
     reference = json.loads(orbit_path.read_text())["crystals"][name]["interval"]
     result.update(start_times(rows, reference))
     result["verdict"] = grade_start(name, result)
+    result["clock_tail"] = clock_tail(w.t, w.clk, rows, w.vdd, div)
+    settled = result["t_settled_s"]
+    result["clock_periods_after_settled"] = None if settled is None else max(
+        0, sum(r >= settled for r in measure.clock_edges(w.t, w.clk, w.vdd)[0]) - 1)
     return result
 
 
