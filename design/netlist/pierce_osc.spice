@@ -48,14 +48,14 @@ XMCLIN XIN enb VSS VSS sky130_fd_pr__nfet_01v8 w=10 l=0.15 m=2
 XMCLOUT XOUT enb VSS VSS sky130_fd_pr__nfet_01v8 w=10 l=0.15 m=2
 
 * AC-coupled complementary clock sense, each gate at its own replica bias
-XMPB3 nb pg VDD VDD sky130_fd_pr__pfet_01v8 w=20 l=1
+XMPB3 nb pg VDD VDD sky130_fd_pr__pfet_01v8 w=10 l=0.5
 XMNB nb nb VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.5
 XRSN sn nb VSS sky130_fd_pr__res_xhigh_po_0p35 l=30
 XCSN XIN sn sky130_fd_pr__cap_mim_m3_1 w=16 l=16
-XMSENSN sense sn VSS VSS sky130_fd_pr__nfet_01v8 w=3 l=0.5
+XMSENSN sense sn VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.5 m=3
 XRSP sp pg VSS sky130_fd_pr__res_xhigh_po_0p35 l=30
 XCSP XIN sp sky130_fd_pr__cap_mim_m3_1 w=16 l=16
-XMSENSP sense sp VDD VDD sky130_fd_pr__pfet_01v8 w=30 l=0.5
+XMSENSP sense sp VDD VDD sky130_fd_pr__pfet_01v8 w=10 l=0.5 m=3
 XMOUTP CLK_OUT sense VDD VDD sky130_fd_pr__pfet_01v8 w=12 l=0.15
 XMOUTN CLK_OUT sense VSS VSS sky130_fd_pr__nfet_01v8 w=5 l=0.15
 XMSRESET sense EN VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15

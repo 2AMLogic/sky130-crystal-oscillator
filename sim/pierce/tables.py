@@ -75,16 +75,80 @@ def negative_resistance(data: dict) -> str:
     return "\n".join(out)
 
 
+def point_key(point: tuple) -> str:
+    return run.point_id(*point)
+
+
+def enabled_headroom(data: dict, base: dict) -> str:
+    """Sense-stage slack at every point, on this netlist and on ``base``."""
+    out = ["| Process | T (°C) | VDD (V) | V(sense) (V) | `xmsensp` (V) | `xmsensn` (V) "
+           "| baseline `xmsensp` (V) | baseline `xmsensn` (V) |",
+           "|---|---:|---:|---:|---:|---:|---:|---:|"]
+    for point in run.POINTS:
+        new, old = (d["enabled"][point_key(point)] for d in (data, base))
+        cells = [f"{new['nodes']['v(x1.sense)']:.3f}"]
+        cells += [f"{run.slack(x['mos'][n]):+.3f}" for x in (new, old)
+                  for n in ("xmsensp", "xmsensn")]
+        out.append(f"| {point[0]} | {point[1]} | {point[2]:.2f} | " + " | ".join(cells) + " |")
+    return "\n".join(out)
+
+
+def branch_comparison(data: dict, base: dict) -> str:
+    """Smallest slack of each branch over the points, on both netlists.
+    ``new misses`` counts points negative here and not negative on ``base``."""
+    out = ["| Branch | Smallest slack (V) | Points negative | baseline smallest (V) "
+           "| baseline points negative | New misses |",
+           "|---|---:|---:|---:|---:|---:|"]
+    for branch in run.BRANCHES:
+        new, old = ([d["enabled"][point_key(p)]["branch_slack_v"][branch] for p in run.POINTS]
+                    for d in (data, base))
+        misses = sum(1 for a, b in zip(new, old) if a < 0 <= b)
+        out.append(f"| {branch} | {min(new):+.3f} | {sum(v < 0 for v in new)} | {min(old):+.3f} "
+                   f"| {sum(v < 0 for v in old)} | {misses} |")
+    return "\n".join(out)
+
+
+def clock(data: list[dict]) -> str:
+    out = ["| Process | T (°C) | VDD (V) | Max step | Crystal / clock cycles | One per cycle "
+           "| Duty mean (min to max) (%) | Low, highest (V) | High, lowest (V) "
+           "| CLK min / max (V) | I_m rms (mA), change |",
+           "|---|---:|---:|---|---|---|---|---:|---:|---|---|"]
+    for r in (row for d in data for row in d["rows"]):
+        cells = [r["process"], str(r["temp_c"]), f"{r['vdd']:.2f}", r["max_step_periods"],
+                 f"{r['xtal_cycles']} / {r['clock_cycles']}",
+                 "yes" if r["one_per_cycle"] else "**no**"]
+        if "duty_mean" in r:
+            cells += [f"{r['duty_mean'] * 100:.2f} ({r['duty_min'] * 100:.2f} to "
+                      f"{r['duty_max'] * 100:.2f})", f"{r['low_level_max_v']:.3f}",
+                      f"{r['high_level_min_v']:.3f}"]
+        else:
+            cells += ["—", "—", "—"]
+        cells.append(f"{r['clk_min_v']:.3f} / {r['clk_max_v']:.3f}")
+        cells.append(f"{r['im_rms_a'] * 1e3:.3f}, {r['im_rms_change_rel'] * 100:+.2f} %"
+                     if "im_rms_a" in r else "—")
+        out.append("| " + " | ".join(cells) + " |")
+    return "\n".join(out)
+
+
 def main() -> int:
     record = Path(sys.argv[1])
     op = record / "op.json"
     if op.is_file():
         data = json.loads(op.read_text())
         print(headroom(data), nodes(data), disabled(data), sep="\n\n")
+        base = record / "op-base.json"
+        if base.is_file():
+            old = json.loads(base.read_text())
+            print()
+            print(enabled_headroom(data, old), branch_comparison(data, old), sep="\n\n")
     neg = record / "neg.json"
     if neg.is_file():
         print()
         print(negative_resistance(json.loads(neg.read_text())))
+    clocks = [json.loads(p.read_text()) for p in sorted(record.glob("clk-*.json"))]
+    if clocks:
+        print()
+        print(clock(clocks))
     return 0
 
 

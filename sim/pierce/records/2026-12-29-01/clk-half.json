@@ -1,0 +1,84 @@
+{
+ "controls": {},
+ "provenance": {
+  "deck_sha256": {
+   "ff_-40_1.98": "75bb5151690c3fc27c55fe1d6770ef0b6a49d0b99cc34d3de1577676c0517bce",
+   "ss_125_1.62": "dedcbc4579b9f005fca2f799db4c867006efd7d1bf3f02b4fe7c405ef44b73d7",
+   "tt_25_1.8": "684964ba2a06708ab49ba5d3cff5ed40bf1789a65c163ab892325278706c43b9"
+  },
+  "engine_version": "47",
+  "instance_type": "m7i.4xlarge",
+  "job_id": "klt-sim-365311ad465f",
+  "klt_version": "0.10.0",
+  "netlist_sha256": "5833a7298699c690a4d52d706f23e436402a86796a50426db2daa8fd8ecb653d",
+  "pdk_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+ },
+ "rows": [
+  {
+   "clk_max_v": 1.8084341602863747,
+   "clk_min_v": -0.006883857245670028,
+   "clock_cycles": 1199,
+   "duty_max": 0.4922549062371127,
+   "duty_mean": 0.49172366415709623,
+   "duty_min": 0.4912899630371816,
+   "high_level_min_v": 1.7999630157097852,
+   "im_rms_a": 0.00046738094140921565,
+   "im_rms_change_rel": 0.0002091274539169873,
+   "low_level_max_v": 1.4056473865155913e-05,
+   "max_step_periods": "T/400",
+   "one_per_cycle": true,
+   "process": "tt",
+   "temp_c": 25,
+   "vdd": 1.8,
+   "window_s": [
+    0.0009500002083333334,
+    0.001
+   ],
+   "xtal_cycles": 1199
+  },
+  {
+   "clk_max_v": 1.6226729543036922,
+   "clk_min_v": -0.008641953294420522,
+   "clock_cycles": 1199,
+   "duty_max": 0.4930759641938192,
+   "duty_mean": 0.49256763101044426,
+   "duty_min": 0.4920538543974139,
+   "high_level_min_v": 1.6199762400113848,
+   "im_rms_a": 0.0005676280372099357,
+   "im_rms_change_rel": 5.029936506699221e-07,
+   "low_level_max_v": 1.731213595841038e-05,
+   "max_step_periods": "T/400",
+   "one_per_cycle": true,
+   "process": "ss",
+   "temp_c": 125,
+   "vdd": 1.62,
+   "window_s": [
+    0.0009500002083333334,
+    0.001
+   ],
+   "xtal_cycles": 1199
+  },
+  {
+   "clk_max_v": 1.9964575978535464,
+   "clk_min_v": -0.00044344009564226,
+   "clock_cycles": 1199,
+   "duty_max": 0.49123865133362044,
+   "duty_mean": 0.49097316500176136,
+   "duty_min": 0.4908004186615598,
+   "high_level_min_v": 1.9799795599852181,
+   "im_rms_a": 0.0003669785657674038,
+   "im_rms_change_rel": 9.944070318721056e-06,
+   "low_level_max_v": 2.484901069095784e-06,
+   "max_step_periods": "T/400",
+   "one_per_cycle": true,
+   "process": "ff",
+   "temp_c": -40,
+   "vdd": 1.98,
+   "window_s": [
+    0.0009500002083333334,
+    0.001
+   ],
+   "xtal_cycles": 1199
+  }
+ ]
+}
