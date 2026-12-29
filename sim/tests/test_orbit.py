@@ -4,6 +4,7 @@ import cmath
 import json
 import math
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -175,6 +176,70 @@ class OrbitTests(unittest.TestCase):
 
     def test_the_interval_is_wide_enough_for_both_steps(self):
         self.assertEqual(hb.interval(10.0, 12.0, 0.5), [7.5, 12.5])
+
+
+class GridSelectionTests(unittest.TestCase):
+    @staticmethod
+    def units(resistances):
+        return [{"current_a": float(k), "r_port_ohm": r} for k, r in enumerate(resistances)]
+
+    def test_a_dense_grid_is_cut_to_the_points_about_the_root(self):
+        units = self.units([90, 70, 50, 30, 10, 5, 1])
+        picked = periodic.around_root(units[::-1], 20.0)
+        self.assertEqual([u["current_a"] for u in picked], [2.0, 3.0, 4.0, 5.0])
+
+    def test_the_selection_stays_inside_the_grid_ends(self):
+        for resistances, first in (([30, 10, 8, 6, 4, 2], 0.0), ([90, 80, 70, 60, 30, 10], 2.0)):
+            picked = periodic.around_root(self.units(resistances), 20.0)
+            self.assertEqual((len(picked), picked[0]["current_a"]), (4, first))
+
+    def test_a_grid_without_a_root_is_left_for_the_solver_to_reject(self):
+        units = self.units([90, 80, 70, 60, 50])
+        self.assertEqual(periodic.around_root(units, 20.0), units)
+
+
+class TailClockTests(unittest.TestCase):
+    @staticmethod
+    def wave(f, duty, periods):
+        """A clock with 10 ps edges, sampled at its corners."""
+        t, y = [0.0], [0.0]
+        for n in range(periods):
+            rise, fall = (n + 0.25) / f, (n + 0.25 + duty) / f
+            t += [rise - 5e-12, rise + 5e-12, fall - 5e-12, fall + 5e-12]
+            y += [0.0, 1.8, 1.8, 0.0]
+        return t, y
+
+    def test_frequency_and_duty_of_the_last_256_periods(self):
+        t, y = self.wave(F, 0.48, 300)
+        got = periodic.tail_clock(t, y, 1.8, 200)
+        self.assertEqual(got["periods"], 256)
+        self.assertAlmostEqual(got["frequency_hz"], F, delta=0.1)
+        self.assertAlmostEqual(got["duty_min"], 0.48, delta=1e-6)
+        self.assertAlmostEqual(
+            (got["frequency_step_corrected_hz"] / got["frequency_hz"] - 1) * 1e6, 82.2, delta=0.1)
+
+    def test_a_short_record_is_reported_not_measured(self):
+        got = periodic.tail_clock(*self.wave(F, 0.5, 100), 1.8, 200)
+        self.assertNotIn("frequency_hz", got)
+        self.assertIn("too few", got["error"])
+
+
+class MergeTests(unittest.TestCase):
+    def test_merged_request_holds_every_deck_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, uid in (("a", "u1"), ("b", "u2")):
+                (root / name).mkdir()
+                (root / name / f"{uid}.spice").write_text(uid)
+                (root / name / "request.json").write_text(json.dumps(
+                    {"options": {}, "decks": [{"id": uid, "deck": f"{uid}.spice"}]}))
+            run.merge_requests(root / "all", [root / "a", root / "b"], 100)
+            merged = json.loads((root / "all" / "request.json").read_text())
+            self.assertEqual([(d["id"], d["timeout_s"]) for d in merged["decks"]],
+                             [("u1", 100), ("u2", 100)])
+            self.assertEqual((root / "all" / "u2.spice").read_text(), "u2")
+            with self.assertRaises(ValueError):
+                run.merge_requests(root / "dup", [root / "a", root / "a"], 100)
 
 
 class DeckTests(unittest.TestCase):

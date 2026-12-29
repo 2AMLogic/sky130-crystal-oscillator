@@ -36,17 +36,22 @@ CYCLES, WINDOW = 2400, 512
 #: Halved-step pair of the orbit, as T/div of the source period.
 DIVS = (200, 400)
 S_CURRENTS = (0.6e-3, 0.8e-3, 1.0e-3, 1.2e-3)
+#: S has no earlier transient: a dense grid, of which :func:`solve` uses the
+#: :data:`NEAREST` points around the root.
+S_GRID_CURRENTS = (0.45e-3, 0.55e-3, 0.62e-3, 0.68e-3, 0.75e-3, 0.85e-3, 1.0e-3)
+NEAREST = 4
 #: name: {crystal: (source frequency Hz, [current amplitudes A], [divs])}.
 #: The source frequency only sets where the port impedance is sampled; the
 #: orbit frequency is solved from the measured reactance.
 GRIDS: dict = {
     # S has no earlier transient to start from: a wide scan first.
     "scan": {"S": (24.0e6, S_CURRENTS, (DIVS[0],))},
-    "s": {"S": (24.0e6, S_CURRENTS, DIVS)},
-    # N and H: +/-1 % about the amplitude of record 2026-12-28-01's transients.
+    "s": {"S": (24.0e6, S_GRID_CURRENTS, DIVS)},
+    # N and H: about +/-2 % around the amplitude of record 2026-12-28-01's
+    # transients, to allow for the netlist change since.
     "nh": {
-        "N": (24_001_450.0, [656e-6, 663e-6, 670e-6], list(DIVS)),
-        "H": (24_000_900.0, [902e-6, 911e-6, 920e-6], list(DIVS)),
+        "N": (24_001_450.0, [648e-6, 661e-6, 674e-6], list(DIVS)),
+        "H": (24_000_900.0, [892e-6, 908e-6, 924e-6], list(DIVS)),
     },
 }
 #: Harmonics of the port voltage used to bound the neglected branch current.
@@ -148,9 +153,24 @@ def measure_unit(w: dict, name: str, current: float, f: float) -> dict:
     return out
 
 
+def around_root(units: list[dict], r_m: float) -> list[dict]:
+    """The :data:`NEAREST` units about the current where ``R_port`` falls
+    through ``r_m``; all of them when the grid is no larger or has no root
+    (the solver then reports that)."""
+    pts = sorted(units, key=lambda u: u["current_a"])
+    if len(pts) <= NEAREST:
+        return pts
+    for k in range(len(pts) - 1):
+        if pts[k]["r_port_ohm"] >= r_m > pts[k + 1]["r_port_ohm"]:
+            lo = min(max(0, k + 1 - NEAREST // 2), len(pts) - NEAREST)
+            return pts[lo:lo + NEAREST]
+    return pts
+
+
 def solve(name: str, units: list[dict]) -> dict:
     """The orbit of one crystal at one step from its current grid."""
     fixture = fixtures.FIXTURES[name]
+    units = around_root(units, fixture.r_m)
     currents = [u["current_a"] for u in units]
     root = hb.solve_current(currents, [u["r_port_ohm"] for u in units], fixture.r_m)
     i = root["current"]
@@ -289,6 +309,31 @@ def grade_start(name: str, times: dict) -> str:
     return "incomplete"
 
 
+#: Settled ``CLK_OUT`` periods spec section 5 takes ``f_out`` from.
+CLOCK_PERIODS = 256
+
+
+def tail_clock(t: list[float], clk: list[float], vdd: float, div: int,
+               periods: int = CLOCK_PERIODS) -> dict:
+    """Frequency and duty of the last ``periods`` whole clock periods of a
+    transient. ``frequency_step_corrected_hz`` removes the trapezoidal shift
+    ``-(2*pi/div)^2/12``. It is a cross-check on the orbit, not a bound."""
+    rises, falls = measure.clock_edges(t, clk, vdd)
+    if len(rises) <= periods:
+        return {"periods": max(0, len(rises) - 1), "error": "too few clock periods"}
+    rises = rises[-periods - 1:]
+    duties = []
+    for a, b in zip(rises, rises[1:]):
+        between = [x for x in falls if a < x < b]
+        if len(between) != 1:
+            return {"periods": periods, "error": "the clock does not toggle once per period"}
+        duties.append((between[0] - a) / (b - a))
+    f = periods / (rises[-1] - rises[0])
+    return {"periods": periods, "window_s": [rises[0], rises[-1]], "frequency_hz": f,
+            "frequency_step_corrected_hz": f * (1.0 + (2.0 * math.pi / div) ** 2 / 12.0),
+            "duty_min": min(duties), "duty_max": max(duties)}
+
+
 def start(uid: str, directory: Path, record: Path) -> dict:
     name, esr, div, _, _ = run.TRANSIENTS[uid]
     w = run.waveforms(directory / "out", uid)
@@ -309,6 +354,7 @@ def start(uid: str, directory: Path, record: Path) -> dict:
         return result
     orbit_path = record / ("orbit-s.json" if name == "S" else "orbit.json")
     reference = json.loads(orbit_path.read_text())["crystals"][name]["interval"]
+    result["tail_clock"] = tail_clock(w.t, w.clk, w.vdd, div)
     result.update(start_times(rows, reference))
     result["verdict"] = grade_start(name, result)
     return result

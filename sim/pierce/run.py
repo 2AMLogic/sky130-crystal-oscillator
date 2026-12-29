@@ -373,6 +373,26 @@ def write_decks(campaign: str, directory: Path) -> None:
     (directory / "request.json").write_text(json.dumps(request, indent=2) + "\n")
 
 
+def merge_requests(directory: Path, sources: list[Path], timeout_s: int) -> None:
+    """One request (so one batch instance) from several deck directories. The
+    collectors find their units by ID, so each takes the merged directory."""
+    directory.mkdir(parents=True, exist_ok=True)
+    request, decks = None, {}
+    for source in sources:
+        part = json.loads((source / "request.json").read_text())
+        request = request or part
+        for deck in part["decks"]:
+            if deck["id"] in decks:
+                raise ValueError(f"unit ID {deck['id']} appears twice")
+            (directory / deck["deck"]).write_bytes((source / deck["deck"]).read_bytes())
+            decks[deck["id"]] = {**deck, "timeout_s": timeout_s}
+    request["decks"] = list(decks.values())
+    request["options"]["max_workers"] = min(len(decks), 16)
+    request["batch"] = {"image_profile": "simlong", "job_timeout_s": 7150,
+                        "max_job_seconds": 7200}
+    (directory / "request.json").write_text(json.dumps(request, indent=2) + "\n")
+
+
 def read_raw(path: Path) -> dict[str, list[float]]:
     """A binary ngspice rawfile of real vectors."""
     data = path.read_bytes()
