@@ -211,16 +211,16 @@
     "i_supply_rel": 0.002079323019082757
    },
    "reached": {
-    "arrives": true,
-    "irms_a": 0.00046719313303673064,
+    "arrives": false,
+    "record_ok": true,
     "source": "sim/pierce/records/2026-12-29-01/tran-n200.json",
-    "vpp_v": 1.0949362135835972
+    "tail_cycles": null
    },
    "verdict": {
-    "drive": "pass",
-    "duty": "pass",
+    "drive": "incomplete",
+    "duty": "incomplete",
     "frequency": "incomplete",
-    "i_act": "pass"
+    "i_act": "incomplete"
    }
   }
  },

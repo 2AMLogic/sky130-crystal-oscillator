@@ -16,18 +16,20 @@ have no decay run at the section 4 ESR.
 | Item | N | H | S |
 |---|---|---|---|
 | Orbit at T/200 and T/400 | agrees | agrees | **not run** |
-| Real-Q trace arrives at that orbit | yes, unseeded (below) | **not shown on this netlist** | **not run** |
-| DRIVE, I-ACT, DUTY (orbit intervals) | meet the limits | **incomplete** | not graded |
+| Real-Q trace arrives at that orbit | **not shown**: only sampled cycles stored (below) | **not shown on this netlist** | **not run** |
+| DRIVE, I-ACT, DUTY (orbit intervals) | **incomplete** | **incomplete** | not graded |
 | FREQ (256 settled `CLK_OUT` periods) | **incomplete** | **incomplete** | **incomplete** |
 | START, seeded from enable | **incomplete** | **incomplete** | **incomplete** |
 | High-ESR decay at 2 × `R_neg` | **incomplete** | **incomplete** | decays ([record 02](../2026-12-29-02/README.md)) |
 
 The verdicts in `orbit.json` and `tables.md` follow this table. DRIVE, I-ACT
-and DUTY need a real-Q trace on this netlist that ends within 1 % of the orbit's
-current and swing (`orbit.json`, `reached`): N's is
-[`tran-n200`](../2026-12-29-01/tran-n200.json), and H has none. FREQ is
-`incomplete` from any orbit. The verdicts were recomputed from the stored orbit
-values with `periodic.intervals()`; the intervals did not change.
+and DUTY need a complete real-Q trace on this netlist in which each of the last
+256 cycles is within 1 % of the orbit's current and swing (`orbit.json`,
+`reached`). N's [`tran-n200`](../2026-12-29-01/tran-n200.json) keeps sampled
+cycles and no extremes of the individual ones, so it cannot show that, and H has
+no trace. All these rows are therefore `incomplete`. The orbit intervals
+themselves are unaffected. FREQ is `incomplete` from any orbit. The verdicts
+were recomputed from the stored orbit values with `periodic.intervals()`.
 
 ## Paired step (section 4 "Halved step")
 
@@ -54,7 +56,7 @@ amplitude-stable. Roots outside the sampled currents are not excluded.
 `settling()` is not used as bound evidence: on the section 5 slow trace it
 reports less than 1/1000 of what is left (`sim/tests/test_orbit.py`).
 
-### N: the trace from enable
+### N: the trace from enable (indicative, not graded)
 
 Two committed real-Q runs on this netlist start at the disabled operating point
 and raise `EN` at t = 0. Neither has the 0.5 nA seed. The seed sets when the
@@ -69,7 +71,7 @@ not a run.
 
 Current and swing are within 0.15 % below the orbit and still rising. The duty
 range is read over the last 50 µs, where every crystal cycle gives one clock
-cycle. The graded duty is the orbit's (48.9 to 49.4 %, inside 45 to 55 %).
+cycle. The orbit's duty is 48.9 to 49.4 %, inside 45 to 55 %, and is not graded.
 
 ### H: missing
 
@@ -132,10 +134,15 @@ and mismatch runs (#19, #20) are not in these figures.
 
 ## Reproduce
 
+This record was collected before `periodic.py` wrote `inputs.json` with the
+decks. Decks regenerated from the netlist above have the same 12 hashes as
+`orbit.json`'s `provenance`. A new run grades N only with a trace collected by
+the current `run.py`, which keeps the last cycles' extremes.
+
 ```sh
 python3 sim/pierce/periodic.py decks nh /tmp/nh
 klt sim /tmp/nh/request.json -o /tmp/nh/out --wait-for-capacity 600 --report-out /tmp/nh/report.json
 python3 sim/pierce/periodic.py collect nh /tmp/nh sim/pierce/records/<id> --report /tmp/nh/report.json \
-    --trace sim/pierce/records/2026-12-29-01/tran-n200.json
+    --trace sim/pierce/records/<id>/tran-n200.json
 python3 sim/pierce/tables.py sim/pierce/records/<id>
 ```

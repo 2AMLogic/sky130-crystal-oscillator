@@ -18,8 +18,9 @@ python3 sim/pierce/periodic.py decks s /tmp/s        # paired steps for S
 klt sim /tmp/nh/request.json -o /tmp/nh/out --wait-for-capacity 600 --report-out /tmp/nh/report.json
 python3 sim/pierce/periodic.py collect nh /tmp/nh sim/pierce/records/<id> --report /tmp/nh/report.json \
     --trace TRACE.json   # once per crystal: a real-Q tran-*.json or start-*.json
-python3 sim/pierce/periodic.py start h100 /tmp/h100 sim/pierce/records/<id>   # needs orbit.json
-python3 sim/pierce/run.py collect tran-h100 /tmp/h100 sim/pierce/records/<id>
+klt sim /tmp/h100/request.json -o /tmp/h100/out --wait-for-capacity 600 --report-out /tmp/h100/report.json
+python3 sim/pierce/periodic.py start h100 /tmp/h100 sim/pierce/records/<id> --report /tmp/h100/report.json   # needs orbit.json
+python3 sim/pierce/run.py collect tran-h100 /tmp/h100 sim/pierce/records/<id> --report /tmp/h100/report.json
 ```
 
 ## Method
@@ -30,12 +31,17 @@ periodic orbit solved independently of start-up
 the series branch is replaced by a sinusoidal current whose amplitude and
 frequency are solved for. Real-Q transients from enable, with the 0.5 nA seed,
 give the start-up times and show that the orbit is the one reached; without
-such a trace `collect` grades DRIVE, I-ACT and DUTY `incomplete`. Their
+such a trace `collect` grades DRIVE, I-ACT and DUTY `incomplete`. The trace
+must cover its whole record, and each of its last 256 cycles must be within
+1 % of the orbit's current and swing. Their
 frequency is not used: trapezoidal integration moves it by about
 `-(2*pi*step/period)^2/12`, -82 ppm at T/200.
 
 `decks` needs the PDK; the requests run on the batch fleet. `collect` takes one
-transient at a time (`collect tran-n200 /tmp/short …`). A single unit run with
+transient at a time (`collect tran-n200 /tmp/short …`). `decks` writes
+`inputs.json`; keep it with the decks and the job report, because every
+`collect` and `start` takes the netlist digest from it and checks the deck
+hashes. A single unit run with
 `--backend local` needs `PDK_ROOT` set, because the decks name the models
 through it.
 

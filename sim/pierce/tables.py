@@ -182,7 +182,7 @@ def orbit_intervals(data: list[dict]) -> str:
         reached = entry["reached"]
         basis = "no trace given" if reached is None else (
             f"`{reached['source']}` "
-            f"{'arrives at it' if reached['arrives'] else 'does not arrive at it'}")
+            f"{'arrives at it' if reached['arrives'] else 'does not show that it arrives at it'}")
         out.append(f"- {name}, orbit reached after enable: {basis}.")
     return "\n".join(out)
 
@@ -200,19 +200,21 @@ def startup(data: list[dict]) -> str:
             f"| {r['tail_irms_a'] * 1e6:.2f} "
             f"| {r['verdict'] if r['crystal'] != 'S' else '— (FREQ only)'} |")
     out += ["", "| Unit | `CLK_OUT` periods / crystal cycles | Periods after settled "
-            "| f raw (Hz) | f, step shift removed (Hz) | Duty, single cycles (%) |",
-            "|---|---:|---:|---:|---:|---:|"]
+            "| f raw (Hz) | f, step shift removed (Hz) | Duty, single cycles (%) "
+            "| One rise per crystal cycle |",
+            "|---|---:|---:|---:|---:|---:|---|"]
     for r in data:
         tail = r["clock_tail"]
         if not tail["complete"]:
-            out.append(f"| `{r['unit']}` | {tail['periods']} (incomplete) | — | — | — | — |")
+            out.append(f"| `{r['unit']}` | {tail['periods']} (incomplete) | — | — | — | — | — |")
             continue
         after = r["clock_periods_after_settled"]
         out.append(
             f"| `{r['unit']}` | {tail['periods']} / {tail['xtal_cycles']} "
             f"| {'—' if after is None else after} | {tail['f_raw_hz']:.1f} "
             f"| {tail['f_step_corrected_hz']:.1f} "
-            f"| {_span([tail['duty_min'], tail['duty_max']], 100.0, 2)} |")
+            f"| {_span([tail['duty_min'], tail['duty_max']], 100.0, 2)} "
+            f"| {'yes' if tail['one_per_cycle'] else '**no**'} |")
     return "\n".join(out)
 
 

@@ -6,8 +6,11 @@ modules and run either locally (one unit, a probe) or as a ``klt sim`` deck
 list on the batch fleet.
 
     run.py decks   CAMPAIGN DIR     write the decks and request.json
-    klt sim DIR/request.json -o DIR/out --wait-for-capacity 600
-    run.py collect CAMPAIGN DIR RECORD_DIR [--report DIR/out/report.json]
+    klt sim DIR/request.json -o DIR/out --wait-for-capacity 600 --report-out DIR/report.json
+    run.py collect CAMPAIGN DIR RECORD_DIR --report DIR/report.json
+
+``decks`` also writes ``inputs.json``; ``collect`` takes the netlist digest from
+it and matches each returned unit to its generated deck.
 
 CAMPAIGN is ``op`` (headroom and disabled-state current), ``neg`` (negative
 resistance), ``neg-s`` (the single typical-corner S sweep),
@@ -351,6 +354,7 @@ def units(campaign: str, pdk) -> dict[str, tuple[str, list[str], float]]:
 
 def write_decks(campaign: str, directory: Path) -> None:
     pdk = find_pdk()
+    netlist = NETLIST.read_bytes()
     directory.mkdir(parents=True, exist_ok=True)
     spiceinit = [
         line for line in (SIM / "spiceinit").read_text().splitlines()
@@ -372,6 +376,7 @@ def write_decks(campaign: str, directory: Path) -> None:
         request["batch"] = {"image_profile": "simlong", "job_timeout_s": 7150,
                             "max_job_seconds": 7200}
     (directory / "request.json").write_text(json.dumps(request, indent=2) + "\n")
+    write_inputs(directory, campaign, netlist)
 
 
 def read_raw(path: Path) -> dict[str, list[float]]:
@@ -500,6 +505,21 @@ def envelope(w: verdicts.Waveforms, points: int = 50) -> list[list[float]]:
     return [[r["t_end"], r["irms"], r["vpp"]] for r in rows[::step] + rows[-1:]]
 
 
+#: Whole cycles at the end of a transient whose extremes are kept, so that a
+#: reader can tell whether every one of them stays near a reference.
+TAIL_CYCLES = 256
+
+
+def tail_cycles(rows: list[dict], count: int = TAIL_CYCLES) -> dict:
+    """Count and ``[min, max]`` of RMS and swing over the last ``count`` cycles."""
+    last = rows[-count:]
+    out: dict = {"count": len(last)}
+    for key in ("irms", "vpp"):
+        values = [r[key] for r in last]
+        out[key] = [min(values), max(values)] if values else None
+    return out
+
+
 def collect_tran(out: Path, name: str) -> dict:
     fx, esr, div, tstop, kind = TRANSIENTS[name]
     result: dict = {"name": name, "crystal": fx, "esr_override_ohm": esr,
@@ -513,6 +533,7 @@ def collect_tran(out: Path, name: str) -> dict:
     w = waveforms(out, name)
     result["analysis"] = verdicts.analyze(w, fixture, SETTINGS)
     result["envelope_t_irms_vpp"] = envelope(w)
+    result["tail_cycles"] = tail_cycles(verdicts.cycles(w))
     return result
 
 
@@ -545,6 +566,54 @@ def provenance(directory: Path, report: Path | None, *, netlist_sha256: str | No
     return info
 
 
+def write_inputs(directory: Path, campaign: str, netlist: bytes) -> None:
+    """Record, at generation time, the netlist the decks were built from."""
+    if NETLIST.read_bytes() != netlist:
+        raise ValueError(f"{NETLIST}: changed while the decks were being written")
+    hashes = {p.stem: hashlib.sha256(p.read_bytes()).hexdigest()
+              for p in sorted(directory.glob("*.spice"))}
+    dump(directory / "inputs.json", {"campaign": campaign, "deck_sha256": hashes,
+                                     "netlist_sha256": hashlib.sha256(netlist).hexdigest()})
+
+
+def campaign_inputs(directory: Path, campaign: str, unit_ids, outputs,
+                    report: Path | None = None) -> tuple[dict, dict]:
+    """Verify generated decks and bind returned results to their simulated inputs."""
+    manifest = json.loads((directory / "inputs.json").read_text())
+    if manifest["campaign"] != campaign:
+        raise ValueError(f"{directory}: expected {campaign} inputs")
+    netlist = manifest["netlist_sha256"]
+    if not isinstance(netlist, str) or len(netlist) != 64:
+        raise ValueError(f"{directory}: missing generated netlist digest")
+    report = report or directory / "report.json"
+    info = provenance(directory, report, netlist_sha256=netlist)
+    if (set(manifest["deck_sha256"]) != set(unit_ids)
+            or info["deck_sha256"] != manifest["deck_sha256"]):
+        raise ValueError(f"{directory}: decks differ from the generated {campaign} inputs")
+    results = json.loads(report.read_text()).get("units", []) if report.is_file() else []
+    reported = {result["id"]: result.get("deck_sha256") for result in results}
+    units = {}
+    for uid, expected in manifest["deck_sha256"].items():
+        try:
+            unit = unit_dir(directory / "out", uid)
+        except FileNotFoundError:
+            continue
+        if not any((unit / name).is_file() for name in outputs):
+            continue
+        # klt reports the worker's deck hash. A local probe may instead
+        # retain the actual deck next to the simulator output.
+        hashes = []
+        if reported.get(uid):
+            hashes.append(reported[uid])
+        staged = unit / f"{uid}.spice"
+        if staged.is_file():
+            hashes.append(hashlib.sha256(staged.read_bytes()).hexdigest())
+        if not hashes or any(h != expected for h in hashes):
+            raise ValueError(f"{uid}: cannot match simulated deck to generated {campaign} inputs")
+        units[uid] = unit
+    return {**manifest, **info}, units
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("decks", "collect"))
@@ -561,6 +630,10 @@ def main() -> int:
         write_decks(args.campaign, args.directory)
         return 0
     out = args.directory / "out"
+    # Provenance is that of the simulated decks, not of the checkout now.
+    manifest = json.loads((args.directory / "inputs.json").read_text())
+    info, _ = campaign_inputs(args.directory, args.campaign, manifest["deck_sha256"],
+                              ("out.raw", "out.txt", "stdout.bin"), args.report)
     if args.campaign == "op":
         data = collect_op(out)
     elif args.campaign in NEG_FIXTURES:
@@ -569,7 +642,7 @@ def main() -> int:
         data = collect_clock(out, args.campaign.removeprefix("clk-"))
     else:
         data = collect_tran(out, args.campaign.removeprefix("tran-"))
-    data["provenance"] = provenance(args.directory, args.report)
+    data["provenance"] = info
     dump(args.record / f"{args.campaign}.json", data)
     return 0
 

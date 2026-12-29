@@ -23,11 +23,11 @@
 | N | Frequency (Hz) | 24001448.7 to 24001449.4 | — |
 | N | Frequency error (ppm) | 60.36 to 60.39 | incomplete |
 | N | Motional current, peak (µA) | 661.12 to 661.72 | — |
-| N | Drive power (µW) | 4.3708 to 4.3787 | pass |
-| N | Supply current (µA) | 97.52 to 97.96 | pass |
+| N | Drive power (µW) | 4.3708 to 4.3787 | incomplete |
+| N | Supply current (µA) | 97.52 to 97.96 | incomplete |
 | N | Differential swing (V p-p) | 1.0956 to 1.0966 | — |
-| N | Duty, shortest cycle (%) | 48.92 to 49.42 | pass |
-| N | Duty, longest cycle (%) | 48.92 to 49.44 | pass |
+| N | Duty, shortest cycle (%) | 48.92 to 49.42 | incomplete |
+| N | Duty, longest cycle (%) | 48.92 to 49.44 | incomplete |
 
 - H, orbit reached after enable: no trace given.
-- N, orbit reached after enable: `sim/pierce/records/2026-12-29-01/tran-n200.json` arrives at it.
+- N, orbit reached after enable: `sim/pierce/records/2026-12-29-01/tran-n200.json` does not show that it arrives at it.
