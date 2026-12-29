@@ -6,6 +6,8 @@ Results are in [`records/`](records/) (append-only).
 ```sh
 python3 sim/pierce/run.py decks op  /tmp/op          # headroom, EN-low current
 python3 sim/pierce/run.py decks neg /tmp/neg         # 25 points, crystals N and H
+python3 sim/pierce/run.py decks clk-1 /tmp/clk-1     # CLK_OUT, points 1-13 (clk-2, clk-half)
+python3 sim/pierce/run.py decks op  /tmp/opbase --netlist OLD.spice   # baseline for comparison
 python3 sim/pierce/run.py decks tran-n200,n400,nfail,hfail,noff,hoff /tmp/short
 python3 sim/pierce/run.py decks tran-h100 /tmp/h100
 python3 sim/pierce/run.py decks tran-h200 /tmp/h200

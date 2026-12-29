@@ -19,7 +19,7 @@ no size is taken from it. Results are in
 | Amplitude regulator | `XCA`, `XCD`, `XMDET`, `XMPF`, `XMN4`, `XRQ`, `XCQ`, `XMN5`, `XMPG` | The detector's mean current rises with the `XIN` swing and is subtracted from the current that sets the gain current |
 | Feedback and limiter | `XRF` (`res_xhigh_po`), `XMLIM1`, `XMLIM2` | Bias of the pins; backstop across them |
 | Load | `XC1`, `XC2`, 8 × 22.2 µm square MIM each | 8 pF per pin, the unit of [`layout/load_cap`](../layout/load_cap/) |
-| Clock | `XMSENSN`, `XMSENSP` AC-coupled from `XIN`, output inverter `XMOUTP`, `XMOUTN` | `CLK_OUT` |
+| Clock | `XMSENSN` 3 × 1/0.5, `XMSENSP` 3 × 10/0.5, both AC-coupled from `XIN`; `XMSENSN` biased from `XMNB` 1/0.5 (current from `XMPB3` 10/0.5) and `XMSENSP` from `pg`; output inverter `XMOUTP`, `XMOUTN` | `CLK_OUT`. The two sense devices are three units of `XMNB` and `XMPB3`, so without signal `sense` rests at `nb` with both saturated |
 | Disable | `XMCLIN`, `XMCLOUT`, `XMRESET`, `XMRESETG`, `XMSRESET` | `EN` low clamps both crystal pins to `VSS`, turns off the references and holds `CLK_OUT` low |
 
 Not done: matching and mismatch, layout, ESD, noise.

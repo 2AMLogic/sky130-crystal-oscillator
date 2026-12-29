@@ -10,9 +10,10 @@ list on the batch fleet.
     run.py collect CAMPAIGN DIR RECORD_DIR [--report DIR/out/report.json]
 
 CAMPAIGN is ``op`` (headroom and disabled-state current), ``neg`` (negative
-resistance) or ``tran-<unit>[,<unit>...]`` (transients, see ``TRANSIENTS``;
+resistance), ``clk-<group>`` (``CLK_OUT`` at the 25 points, see ``CLOCK``) or ``tran-<unit>[,<unit>...]`` (transients, see ``TRANSIENTS``;
 one batch job). ``collect`` takes one unit at a time.
 ``grade n|h BASE_DIR HALF_DIR`` grades one of ``PAIRS``.
+``--netlist FILE`` runs a campaign on another netlist (a baseline).
 """
 
 from __future__ import annotations
@@ -67,6 +68,20 @@ TRANSIENTS = {
     "noff": ("N", None, 50, 2.0e-3, "standby"),
     "hoff": ("H", None, 50, 1.5e-3, "standby"),
 }
+#: Points also run at half the maximum step in the clock campaign.
+HALF_STEP_POINTS = [("tt", 25, 1.80), ("ss", 125, 1.62), ("ff", -40, 1.98)]
+#: Clock campaign: group: (points, max step = T/div, must-fail runs carried).
+#: Each group is one batch job of at most 16 units.
+CLOCK = {
+    "1": (POINTS[:13], 200, ("nfail",)),
+    "2": (POINTS[13:], 200, ("hfail",)),
+    "half": (HALF_STEP_POINTS, 400, ()),
+}
+#: Clock runs are full real-Q start-ups of crystal N; only the last
+#: ``CLOCK_SAVE`` seconds are kept, at ``CLOCK_EXPORT`` samples per period.
+CLOCK_STOP = 1.0e-3
+CLOCK_SAVE = 50e-6
+CLOCK_EXPORT = 200
 #: Halved-step pairs: (base run, run at half its maximum step).
 PAIRS = {"n": ("n200", "n400"), "h": ("h100", "h200")}
 #: Motional current a standby run starts its ring-down from, A (above the
@@ -201,6 +216,88 @@ def tran_deck(pdk, name: str) -> str:
     ])
 
 
+def point_id(process: str, temp: float, vdd: float) -> str:
+    return f"{process}_{temp}_{vdd}"
+
+
+def clock_deck(pdk, process, temp, vdd, div) -> str:
+    """Start-up of crystal N at one point, keeping the end of the record."""
+    fixture = fixtures.FIXTURES["N"]
+    tstep, tmax = PERIOD / CLOCK_EXPORT, PERIOD / div
+    return "\n".join([
+        *head("clock", pdk, process, temp, vdd, "01v8"),
+        f"Ven en 0 pwl(0 0 10n {vdd})",
+        "X1 vdd 0 xin xout en clk pierce_osc",
+        *pins("N"),
+        fixture.crystal().subckt(),
+        "Xx xin xout xtal",
+        ".options method=trap interp",
+        ".save v(xin) v(xout) i(l.xx.lm) v(clk)",
+        ".control",
+        f"tran {tstep!r} {CLOCK_STOP!r} {CLOCK_STOP - CLOCK_SAVE!r} {tmax!r}",
+        "let vd = v(xin)-v(xout)",
+        "let im = i(l.xx.lm)",
+        "let clock = v(clk)",
+        "write out.raw vd im clock",
+        ".endc", ".end", "",
+    ])
+
+
+def clock_figures(t, im, clk, vdd: float) -> dict:
+    """``CLK_OUT`` against the motional current over one saved window.
+
+    ``one_per_cycle`` holds when every whole crystal cycle contains exactly one
+    rising clock edge and every clock cycle exactly one falling edge. The
+    ``low``/``high`` levels are read halfway through each low/high interval;
+    ``min``/``max`` are over all samples and include edge overshoot.
+    """
+    rises, falls = measure.clock_edges(t, clk, vdd)
+    xtal = measure.crossings(t, im, 0.0, rising=True)
+    per_xtal = [bisect_left(rises, b) - bisect_left(rises, a) for a, b in zip(xtal, xtal[1:])]
+    duties, low, high = [], [], []
+    bad = 0
+    for ra, rb in zip(rises, rises[1:]):
+        between = falls[bisect_left(falls, ra):bisect_left(falls, rb)]
+        if len(between) != 1:
+            bad += 1
+            continue
+        fall = between[0]
+        duties.append((fall - ra) / (rb - ra))
+        high.append(measure.interpolate(t, clk, (ra + fall) / 2))
+        low.append(measure.interpolate(t, clk, (fall + rb) / 2))
+    irms = [w[2] for w in measure.cycle_rms_windows(t, im)]
+    out = {
+        "window_s": [t[0], t[-1]],
+        "xtal_cycles": len(per_xtal),
+        "clock_cycles": len(duties) + bad,
+        "one_per_cycle": bool(duties) and bad == 0 and all(n == 1 for n in per_xtal),
+        "clk_min_v": min(clk),
+        "clk_max_v": max(clk),
+    }
+    if duties:
+        out.update(
+            duty_mean=sum(duties) / len(duties), duty_min=min(duties), duty_max=max(duties),
+            low_level_max_v=max(low), high_level_min_v=min(high))
+    if len(irms) >= 200:
+        first, last = sum(irms[:100]) / 100, sum(irms[-100:]) / 100
+        out.update(im_rms_a=last, im_rms_change_rel=(last - first) / last)
+    return out
+
+
+def collect_clock(out: Path, group: str) -> dict:
+    points, div, controls = CLOCK[group]
+    rows = []
+    for process, temp, vdd in points:
+        w = read_raw(unit_dir(out, point_id(process, temp, vdd)) / "out.raw")
+        if w["time"][-1] < CLOCK_STOP * (1 - 1e-9):
+            raise ValueError(f"{process} {temp} {vdd}: record ends at {w['time'][-1]}")
+        rows.append({"process": process, "temp_c": temp, "vdd": vdd,
+                     "max_step_periods": f"T/{div}",
+                     **clock_figures(w["time"], w["im"], w["clock"], vdd)})
+    return {"rows": rows,
+            "controls": {name: collect_tran(out, name)["analysis"] for name in controls}}
+
+
 def units(campaign: str, pdk) -> dict[str, tuple[str, list[str], float]]:
     """``{unit id: (deck, outputs, timeout_s)}``."""
     out: dict = {}
@@ -210,6 +307,8 @@ def units(campaign: str, pdk) -> dict[str, tuple[str, list[str], float]]:
                 out[f"head_{flavour}_ss_{temp}"] = (
                     op_deck(pdk, "ss", temp, 1.62, flavour, True), [], 60)
         for process, temp, vdd in POINTS:
+            out[f"on_{process}_{temp}_{vdd}"] = (
+                op_deck(pdk, process, temp, vdd, "01v8", True), [], 60)
             out[f"off_{process}_{temp}_{vdd}"] = (
                 op_deck(pdk, process, temp, vdd, "01v8", False), [], 60)
     elif campaign == "neg":
@@ -217,6 +316,13 @@ def units(campaign: str, pdk) -> dict[str, tuple[str, list[str], float]]:
             for process, temp, vdd in POINTS:
                 out[f"neg_{name}_{process}_{temp}_{vdd}"] = (
                     neg_deck(pdk, process, temp, vdd, name), ["out.txt"], 60)
+    elif campaign.startswith("clk-"):
+        points, div, controls = CLOCK[campaign.removeprefix("clk-")]
+        for process, temp, vdd in points:
+            out[point_id(process, temp, vdd)] = (
+                clock_deck(pdk, process, temp, vdd, div), ["out.raw"], 7000)
+        for name in controls:
+            out[name] = (tran_deck(pdk, name), ["out.raw"], 7000)
     else:
         for name in campaign.removeprefix("tran-").split(","):
             out[name] = (tran_deck(pdk, name), ["out.raw"], 7000)
@@ -242,7 +348,7 @@ def write_decks(campaign: str, directory: Path) -> None:
         "decks": decks,
         "options": {"ngspice_init": spiceinit, "max_workers": min(len(decks), 16)},
     }
-    if campaign.startswith("tran-"):
+    if campaign.startswith(("tran-", "clk-")):
         request["batch"] = {"image_profile": "simlong", "job_timeout_s": 7150,
                             "max_job_seconds": 7200}
     (directory / "request.json").write_text(json.dumps(request, indent=2) + "\n")
@@ -286,8 +392,18 @@ def stdout_of(directory: Path) -> str:
     return (directory / "stdout.bin").read_text(errors="replace")
 
 
+def slack(m: dict) -> float:
+    """``|vds| - |vdsat|`` of one device's operating point."""
+    return abs(m["vds"]) - abs(m["vdsat"])
+
+
+def branch_slack(mos: dict) -> dict[str, float]:
+    """The smaller slack of each branch's two devices."""
+    return {name: min(slack(mos[d]) for d in pair) for name, pair in BRANCHES.items()}
+
+
 def collect_op(out: Path) -> dict:
-    result: dict = {"headroom": {}, "disabled": {}}
+    result: dict = {"headroom": {}, "enabled": {}, "disabled": {}}
     for uid in units("op", find_pdk()):
         values = printed(stdout_of(unit_dir(out, uid)))
         nodes = {k: v for k, v in values.items() if not k.startswith("@")}
@@ -295,11 +411,15 @@ def collect_op(out: Path) -> dict:
             result["disabled"][uid[4:]] = {
                 "i_vdd_a": nodes["-i(vdd)"], "v_xin": nodes["v(xin)"], "v_xout": nodes["v(xout)"]}
             continue
-        _, flavour, process, temp = uid.split("_")
+        flavour = "01v8" if uid.startswith("on_") else uid.split("_")[1]
         mos = {}
         for inst, model in devices(netlist_text(flavour)).items():
             mos[inst] = {k: values[f"@m.x1.{inst}.m{model}[{k}]"] for k in OP_KEYS}
-        result["headroom"][f"{flavour}_{process}_{temp}"] = {"nodes": nodes, "mos": mos}
+        if uid.startswith("on_"):
+            result["enabled"][uid[3:]] = {
+                "nodes": nodes, "mos": mos, "branch_slack_v": branch_slack(mos)}
+        else:
+            result["headroom"][uid[5:]] = {"nodes": nodes, "mos": mos}
     return result
 
 
@@ -412,7 +532,11 @@ def main() -> int:
     parser.add_argument("directory", type=Path)
     parser.add_argument("record", type=Path, nargs="?")
     parser.add_argument("--report", type=Path)
+    parser.add_argument("--netlist", type=Path)
     args = parser.parse_args()
+    if args.netlist:
+        global NETLIST
+        NETLIST = args.netlist.resolve()
     if args.action == "decks":
         write_decks(args.campaign, args.directory)
         return 0
@@ -426,6 +550,8 @@ def main() -> int:
         data = collect_op(out)
     elif args.campaign == "neg":
         data = collect_neg(out)
+    elif args.campaign.startswith("clk-"):
+        data = collect_clock(out, args.campaign.removeprefix("clk-"))
     else:
         data = collect_tran(out, args.campaign.removeprefix("tran-"))
     data["provenance"] = provenance(args.directory, args.report)
