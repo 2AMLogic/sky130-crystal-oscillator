@@ -182,41 +182,7 @@ def write_decks(campaign: str, directory: Path) -> None:
                   {"netlist_sha256": hashlib.sha256(source).hexdigest()})
 
 
-def campaign_inputs(directory: Path, campaign: str, unit_ids, outputs) -> tuple[dict, dict]:
-    """Verify generated decks and bind returned results to their simulated inputs."""
-    manifest = json.loads((directory / "inputs.json").read_text())
-    if manifest["campaign"] != campaign:
-        raise ValueError(f"{directory}: expected {campaign} inputs")
-    netlist = manifest["netlist_sha256"]
-    if not isinstance(netlist, str) or len(netlist) != 64:
-        raise ValueError(f"{directory}: missing generated netlist digest")
-    report = directory / "report.json"
-    info = run.provenance(directory, report, netlist_sha256=netlist)
-    if (set(manifest["deck_sha256"]) != set(unit_ids)
-            or info["deck_sha256"] != manifest["deck_sha256"]):
-        raise ValueError(f"{directory}: decks differ from the generated {campaign} inputs")
-    results = json.loads(report.read_text()).get("units", []) if report.is_file() else []
-    reported = {result["id"]: result.get("deck_sha256") for result in results}
-    units = {}
-    for uid, expected in manifest["deck_sha256"].items():
-        try:
-            unit = run.unit_dir(directory / "out", uid)
-        except FileNotFoundError:
-            continue
-        if not any((unit / name).is_file() for name in outputs):
-            continue
-        # klt reports the worker's deck hash. A local probe may instead
-        # retain the actual deck next to the simulator output.
-        hashes = []
-        if reported.get(uid):
-            hashes.append(reported[uid])
-        staged = unit / f"{uid}.spice"
-        if staged.is_file():
-            hashes.append(hashlib.sha256(staged.read_bytes()).hexdigest())
-        if not hashes or any(h != expected for h in hashes):
-            raise ValueError(f"{uid}: cannot match simulated deck to generated {campaign} inputs")
-        units[uid] = unit
-    return {**manifest, **info}, units
+campaign_inputs = run.campaign_inputs
 
 
 def read_table(path: Path, columns: int, tag_count: int) -> dict[int, list[list[float]]]:

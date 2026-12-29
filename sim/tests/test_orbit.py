@@ -1,11 +1,15 @@
 """Settled values: the periodic-orbit solver and the interval rules. No PDK."""
 
 import cmath
+import hashlib
 import json
 import math
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 SIM = Path(__file__).resolve().parents[1]
@@ -108,10 +112,127 @@ class IntervalGradingTests(unittest.TestCase):
             "drive_w": 24.3e-6, "i_supply_a": 0.9e-3, "vpp_v": 1.4,
             "duty_min": 0.49, "duty_max": 0.51,
         }
-        self.assertEqual(periodic.intervals("N", orbit, orbit)["verdict"]["i_act"], "fail")
-        self.assertEqual(periodic.intervals("H", orbit, orbit)["verdict"]["i_act"], "pass")
-        over = {**orbit, "i_supply_a": 1.3e-3}
-        self.assertEqual(periodic.intervals("H", over, over)["verdict"]["i_act"], "fail")
+        trace = _trace(0.9e-3 / math.sqrt(2.0), 1.4)
+
+        def i_act(name, o):
+            return periodic.intervals(name, o, o, trace)["verdict"]["i_act"]
+
+        self.assertEqual(i_act("N", orbit), "fail")
+        self.assertEqual(i_act("H", orbit), "pass")
+        self.assertEqual(i_act("H", {**orbit, "i_supply_a": 1.3e-3}), "fail")
+
+    def test_orbit_rows_need_a_trace_that_arrives(self):
+        orbit = {
+            "harmonic_fraction": 0.0, "errors": {"x_port_ohm": 0.0},
+            "frequency_hz": F, "x_port_ohm": 600.0, "current_a": 0.9e-3,
+            "drive_w": 24.3e-6, "i_supply_a": 0.2e-3, "vpp_v": 1.4,
+            "duty_min": 0.49, "duty_max": 0.51,
+        }
+        irms = 0.9e-3 / math.sqrt(2.0)
+        near = _trace(irms, 1.4)
+        # Alternate cycles 4 % either side average onto the orbit.
+        ringing = _trace(irms, 1.4)
+        ringing["tail_cycles"].update(irms_a=[irms * 0.96, irms * 1.04],
+                                      vpp_v=[1.4 * 0.96, 1.4 * 1.04])
+        for trace, grade in ((None, "incomplete"), (near, "pass"),
+                             (_trace(irms, 1.3), "incomplete"), (ringing, "incomplete"),
+                             ({**near, "record_ok": False}, "incomplete"),
+                             ({**near, "tail_cycles": None}, "incomplete"),
+                             ({**near, "tail_cycles": {**near["tail_cycles"], "count": 32}},
+                              "incomplete")):
+            verdict = periodic.intervals("H", orbit, orbit, trace)["verdict"]
+            self.assertEqual({verdict[k] for k in ("drive", "duty", "i_act")}, {grade})
+            # FREQ is a CLK_OUT count, which an orbit does not measure.
+            self.assertEqual(verdict["frequency"], "incomplete")
+
+    def test_duty_needs_the_traces_own_clock(self):
+        orbit = {
+            "harmonic_fraction": 0.0, "errors": {"x_port_ohm": 0.0},
+            "frequency_hz": F, "x_port_ohm": 600.0, "current_a": 0.9e-3,
+            "drive_w": 24.3e-6, "i_supply_a": 0.2e-3, "vpp_v": 1.4,
+            "duty_min": 0.49, "duty_max": 0.51,
+        }
+        for clock in (None, {"one_per_cycle": False, "duty": None},
+                      {"one_per_cycle": True, "duty": None},
+                      {"one_per_cycle": True, "duty": [0.3, 0.5]}):
+            trace = _trace(0.9e-3 / math.sqrt(2.0), 1.4)
+            trace["tail_cycles"]["clock"] = clock
+            verdict = periodic.intervals("H", orbit, orbit, trace)["verdict"]
+            self.assertEqual((verdict["duty"], verdict["drive"]), ("incomplete", "pass"))
+
+    def test_tail_values_need_one_common_reference(self):
+        interval = {"irms_a": [467.48e-6, 467.90e-6], "vpp_v": [1.0, 1.0]}
+        trace = _trace(467.7e-6, 1.0)
+        self.assertTrue(periodic.arrives(trace, interval))
+        trace["tail_cycles"]["irms_a"] = [462.832e-6, 472.560e-6]
+        self.assertFalse(periodic.arrives(trace, interval))
+
+    def test_an_oscillation_that_stops_is_not_at_the_end_of_the_record(self):
+        t = [k * T / 32 for k in range(32 * 600 + 1)]
+        alive = 32 * 300
+        im = [math.sin(2 * math.pi * F * x) if k < alive else 0.0
+              for k, x in enumerate(t)]
+        clk = [1.8 if k < alive and (k % 32) < 16 else 0.0 for k in range(len(t))]
+        rows = verdicts.cycles(SimpleNamespace(t=t, vd=im, im=im))
+        tail = run.tail_cycles(rows, t, clk, 1.8)
+        self.assertEqual(tail["count"], run.TAIL_CYCLES)
+        self.assertFalse(tail["reaches_end"])
+        whole = run.tail_cycles(rows, t[:alive], clk[:alive], 1.8)
+        self.assertTrue(whole["reaches_end"] and whole["clock"]["one_per_cycle"])
+        self.assertAlmostEqual(whole["clock"]["duty"][0], 0.5, delta=0.04)
+        low = run.tail_cycles(rows, t[:alive], [0.0] * alive, 1.8)
+        self.assertEqual(low["clock"], {"one_per_cycle": False, "duty": None})
+
+    def test_startup_of_a_dead_or_flat_trace_and_of_s(self):
+        t = [k * T / 32 for k in range(32 * 600 + 1)]
+        sine = [math.sin(2 * math.pi * F * x) if k < 32 * 300 else 0.0
+                for k, x in enumerate(t)]
+        reference = {"vpp_v": [2.0, 2.0], "irms_a": [0.7071, 0.7071]}
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            for name, crystal in (("orbit.json", "N"), ("orbit-s.json", "S")):
+                (tmp / name).write_text(json.dumps({
+                    "provenance": {"netlist_sha256": "abc"},
+                    "crystals": {crystal: {"interval": reference}}}))
+            for uid, im, grade in (("n200", sine, "incomplete"),
+                                   ("n200", [0.0] * len(t), "incomplete"),
+                                   ("s100", sine, "not_applicable")):
+                w = SimpleNamespace(t=t, vd=im, im=im, clk=[0.0] * len(t), charge=None,
+                                    vdd=1.8, t_end=t[-1], tmax=T / 32)
+                with patch.object(run, "waveforms", return_value=w):
+                    data = periodic.start(uid, tmp, tmp, "abc")
+                self.assertEqual(data["verdict"], grade)
+                self.assertIsNone(data["t_settled_s"])
+                self.assertIsNotNone(data["record_problem"])
+
+    def test_a_trace_must_be_of_the_same_netlist_and_crystal_esr(self):
+        data = {"crystal": "H", "tail_irms_a": 1e-3, "tail_vpp_v": 1.0,
+                "provenance": {"netlist_sha256": "abc"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "start.json"
+            path.write_text(json.dumps(data))
+            self.assertEqual(periodic.read_trace(path, "abc")[0], "H")
+            with self.assertRaisesRegex(ValueError, "netlist"):
+                periodic.read_trace(path, "def")
+            path.write_text(json.dumps({**data, "esr_ohm": 400.0}))
+            with self.assertRaisesRegex(ValueError, "ESR"):
+                periodic.read_trace(path, "abc")
+
+    def test_a_short_transient_is_not_evidence_of_a_reached_orbit(self):
+        t = [k * T / 32 for k in range(32 * 400 + 1)]
+        sine = [math.sin(2 * math.pi * F * x) for x in t]
+        w = {"time": t, "vd": sine, "im": sine, "clock": sine, "charge": t}
+        with tempfile.TemporaryDirectory() as tmp, \
+             patch.object(run, "read_raw", return_value=w), \
+             patch.object(run, "unit_dir", return_value=Path(tmp)):
+            data = run.collect_tran(Path(tmp), "n200")  # asks for 1 ms
+            data["provenance"] = {"netlist_sha256": "abc"}
+            path = Path(tmp) / "tran.json"
+            path.write_text(json.dumps(data))
+            trace = periodic.read_trace(path, "abc")[1]
+        self.assertFalse(trace["record_ok"])
+        interval = {"irms_a": [0.0, 10.0], "vpp_v": [0.0, 10.0]}
+        self.assertFalse(periodic.arrives(trace, interval))
 
     def test_uncertain_settling_stays_incomplete_past_the_deadline(self):
         reference = {"vpp_v": [1.0, 1.1], "irms_a": [1.0, 1.1]}
@@ -134,6 +255,100 @@ class IntervalGradingTests(unittest.TestCase):
         rows = [{"t_end": t, "vpp": 0.8, "irms": 0.8} for t in (1e-3, 2e-3, 3e-3)]
         times = periodic.start_times(rows, reference, hold=2)
         self.assertEqual(periodic.grade_start("N", times), "incomplete")
+
+
+def _trace(irms, vpp):
+    return {"record_ok": True, "tail_cycles": {
+        "count": run.TAIL_CYCLES, "irms_a": [irms, irms], "vpp_v": [vpp, vpp],
+        "clock": {"one_per_cycle": True, "duty": [0.5, 0.5]}}}
+
+
+class ProvenanceTests(unittest.TestCase):
+    def test_collection_is_bound_to_the_netlist_the_decks_were_built_from(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            netlist = tmp / "pierce.spice"
+            netlist.write_text("* generated from\n")
+            digest = hashlib.sha256(netlist.read_bytes()).hexdigest()
+            decks, record = tmp / "decks", tmp / "record"
+            pdk = SimpleNamespace(path=tmp / "sky130A")
+            with patch.object(run, "NETLIST", netlist), \
+                 patch.object(run, "find_pdk", return_value=pdk), \
+                 patch.object(run.passives, "model_lines", return_value=[]), \
+                 patch.object(run, "collect_tran", return_value={}):
+                run.write_decks("tran-n200", decks)
+                unit = decks / "out" / "n200"
+                unit.mkdir(parents=True)
+                (unit / "out.raw").write_bytes(b"")
+                shutil.copyfile(decks / "n200.spice", unit / "n200.spice")
+                netlist.write_text("* checkout moved on\n")
+                argv = ["run.py", "collect", "tran-n200", str(decks), str(record)]
+                with patch.object(sys, "argv", argv):
+                    self.assertEqual(run.main(), 0)
+                    data = json.loads((record / "tran-n200.json").read_text())
+                    self.assertEqual(data["provenance"]["netlist_sha256"], digest)
+                    (unit / "n200.spice").write_text("* some other deck\n")
+                    with self.assertRaisesRegex(ValueError, "cannot match"):
+                        run.main()
+
+
+    def test_one_transient_of_a_group_and_no_leftover_decks_or_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            decks, record = tmp / "decks", tmp / "record"
+            decks.mkdir()
+            (decks / "h100.spice").write_text("* left over from an earlier use\n")
+            pdk = SimpleNamespace(path=tmp / "sky130A")
+            with patch.object(run, "find_pdk", return_value=pdk), \
+                 patch.object(run.passives, "model_lines", return_value=[]), \
+                 patch.object(run, "collect_tran", return_value={}) as collected:
+                run.write_decks("tran-n200,n400", decks)
+                manifest = json.loads((decks / "inputs.json").read_text())
+                self.assertEqual(set(manifest["deck_sha256"]), {"n200", "n400"})
+                unit = decks / "out" / "n200"
+                unit.mkdir(parents=True)
+                (unit / "out.raw").write_bytes(b"")
+                shutil.copyfile(decks / "n200.spice", unit / "n200.spice")
+                argv = ["run.py", "collect", "tran-n200", str(decks), str(record)]
+                with patch.object(sys, "argv", argv):
+                    self.assertEqual(run.main(), 0)
+                self.assertEqual(collected.call_args.args[1:], ("n200", unit))
+                # n400 has no output; h100 was never generated here.
+                for name in ("n400", "h100"):
+                    argv[2] = f"tran-{name}"
+                    with patch.object(sys, "argv", argv), self.assertRaises(ValueError):
+                        run.main()
+                argv = ["periodic.py", "start", "h100", str(decks), str(record)]
+                with patch.object(sys, "argv", argv), \
+                     self.assertRaisesRegex(ValueError, "no verified output"):
+                    periodic.main()
+
+
+class ClockTailTests(unittest.TestCase):
+    """Known answer: a 40 % clock at 24 MHz, sampled 200 times a period."""
+
+    def test_frequency_duty_and_cycle_count_over_the_last_periods(self):
+        t = [k * T / 200 for k in range(200 * 300 + 1)]
+        clk = [1.8 if (k % 200) < 80 else 0.0 for k in range(len(t))]
+        # Cycle boundaries a quarter period clear of the clock edges.
+        rows = [{"t_start": (n - 0.25) * T, "period": T} for n in range(300)]
+        tail = periodic.clock_tail(t, clk, rows, 1.8, 200)
+        self.assertTrue(tail["complete"] and tail["toggles_once_per_period"])
+        self.assertAlmostEqual(tail["f_raw_hz"], F, delta=1.0)
+        self.assertAlmostEqual(tail["duty_min"], 0.4, delta=0.006)
+        self.assertAlmostEqual(tail["xtal_cycles"], 256, delta=1e-6)
+        self.assertAlmostEqual(periodic.trap_shift_ppm(200), -82.25, delta=0.01)
+        self.assertTrue(tail["one_per_cycle"])
+        # One pulse moved into the cycle before: same count, frequency and duty.
+        moved = list(clk)
+        base = 200 * 150
+        moved[base:base + 80] = [0.0] * 80
+        moved[base - 100:base - 20] = [1.8] * 80
+        bad = periodic.clock_tail(t, moved, rows, 1.8, 200)
+        self.assertAlmostEqual(bad["f_raw_hz"], F, delta=1.0)
+        self.assertEqual(bad["xtal_cycles"], 256)
+        self.assertFalse(bad["one_per_cycle"])
+        self.assertFalse(periodic.clock_tail(t[:2001], clk[:2001], rows, 1.8, 200)["complete"])
 
 
 class OrbitTests(unittest.TestCase):
@@ -260,17 +475,17 @@ class SensitiveFixtureTests(unittest.TestCase):
                 "vpp_v": 1.4, "duty_min": 0.49, "duty_max": 0.51,
             }
 
-        with patch.object(run, "unit_dir", return_value=Path("mock-unit")), \
-             patch.object(run, "read_raw"), \
+        verified = dict.fromkeys(units, Path("mock-unit"))
+        with patch.object(run, "read_raw"), \
              patch.object(periodic, "measure_unit", side_effect=measure_unit) as measure:
-            entry = periodic.collect("s", Path("."))["crystals"]["S"]
+            entry = periodic.collect("s", verified)["crystals"]["S"]
             missing = next(iter(units))
             measure.side_effect = [ValueError("window is outside the record")] + [
                 measure_unit(None, *args[:3]) for uid, args in units.items() if uid != missing
             ]
-            short = periodic.collect("s", Path("."))
+            short = periodic.collect("s", verified)
         self.assertTrue(entry["pair"]["agrees"])
-        self.assertEqual(entry["verdict"], {"frequency": "pass"})
+        self.assertEqual(entry["verdict"], {"frequency": "incomplete"})
         self.assertIn("frequency_hz", entry["interval"])
         self.assertIn("outside the record", short["units"][missing]["error"])
         orbit = short["crystals"]["S"]["orbit"]

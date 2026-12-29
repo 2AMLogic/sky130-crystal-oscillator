@@ -4,12 +4,19 @@ times measured against them (method: ``harness/orbit.py``).
 
     periodic.py decks   GRID DIR              forced-branch decks + request.json
     klt sim DIR/request.json -o DIR/out --wait-for-capacity 600 --report-out DIR/report.json
-    periodic.py collect GRID DIR RECORD_DIR --report DIR/report.json
+    periodic.py collect GRID DIR RECORD_DIR --report DIR/report.json [--trace JSON]...
     periodic.py start   UNIT DIR RECORD_DIR   times of one run.py transient
 
 GRID is a key of ``GRIDS``. ``collect`` writes ``orbit.json`` for N/H and
 ``orbit-s.json`` for S; ``start`` reads the corresponding reference and writes
 ``start-UNIT.json``. All at tt, 25 C, 1.80 V, nominal pads.
+
+An orbit alone does not show that it is the one reached after enable. ``--trace``
+names a real-Q transient (``tran-*.json`` or ``start-*.json``) of one crystal on
+the same netlist; unless it covers its whole record and each of its last cycles
+is near the orbit up to the final sample, that crystal's DRIVE, I-ACT and DUTY
+are ``incomplete``. DUTY also needs that trace's ``CLK_OUT`` to follow the
+crystal inside the limits. FREQ is never graded from an orbit.
 """
 
 from __future__ import annotations
@@ -18,6 +25,7 @@ import argparse
 import json
 import math
 import sys
+from bisect import bisect_left, bisect_right
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -49,6 +57,8 @@ GRIDS: dict = {
         "H": (24_000_900.0, [902e-6, 911e-6, 920e-6], list(DIVS)),
     },
 }
+#: Settled ``CLK_OUT`` periods FREQ is read from (spec section 5).
+FREQ_PERIODS = 256
 #: Harmonics of the port voltage used to bound the neglected branch current.
 ORDERS = range(2, 6)
 #: Samples per period that run.py's transients export (linear interpolation
@@ -97,6 +107,7 @@ def write_decks(grid: str, directory: Path) -> None:
         if line and not line.startswith("*")
     ]
     spiceinit.append("set num_threads=1")
+    netlist = run.NETLIST.read_bytes()
     decks = []
     for uid, (name, current, f, div) in unit_ids(grid).items():
         (directory / f"{uid}.spice").write_text(forced_deck(pdk, name, current, f, div))
@@ -110,6 +121,7 @@ def write_decks(grid: str, directory: Path) -> None:
         "batch": {"image_profile": "simlong", "job_timeout_s": 7150, "max_job_seconds": 7200},
     }
     (directory / "request.json").write_text(json.dumps(request, indent=2) + "\n")
+    run.write_inputs(directory, f"orbit-{grid}", netlist)
 
 
 def measure_unit(w: dict, name: str, current: float, f: float) -> dict:
@@ -175,9 +187,68 @@ def solve(name: str, units: list[dict]) -> dict:
     return out
 
 
-def intervals(name: str, coarse: dict, fine: dict) -> dict:
-    """Settled-value intervals from the halved-step pair of orbits, and the
-    pair's agreement against spec section 4."""
+#: DUTY limits.
+DUTY_LIMITS = (0.45, 0.55)
+
+
+def read_trace(path: Path, netlist_sha256: str) -> tuple[str, dict]:
+    """``(crystal, end of trace)`` of a real-Q transient on the same netlist.
+
+    ``record_ok`` says the trace covers the time its deck asked for;
+    ``tail_cycles`` is ``None`` when the file does not keep the extremes of the
+    individual cycles at its end."""
+    data = json.loads(path.read_text())
+    if data["provenance"]["netlist_sha256"] != netlist_sha256:
+        raise ValueError(f"{path}: trace is of a different netlist")
+    if data.get("esr_ohm") or data.get("esr_override_ohm"):
+        raise ValueError(f"{path}: trace is of a high-ESR crystal")
+    if "analysis" in data:  # run.collect_tran(): raw per-cycle RMS
+        record_ok, bias = data["analysis"]["status"] == "ok", RMS_BIAS
+    else:  # start(): already corrected for RMS_BIAS
+        record_ok, bias = data.get("record_problem", "not checked") is None, 1.0
+    tail = data.get("tail_cycles")
+    if tail is not None and tail["count"] and tail.get("reaches_end"):
+        tail = {"count": tail["count"], "irms_a": [v / bias for v in tail["irms"]],
+                "vpp_v": tail["vpp"], "clock": tail.get("clock")}
+    else:
+        tail = None
+    path = path.resolve()
+    root = HERE.parents[1]
+    source = path.relative_to(root) if path.is_relative_to(root) else path
+    return data["crystal"], {"source": source.as_posix(), "record_ok": record_ok,
+                             "tail_cycles": tail}
+
+
+def arrives(trace: dict, interval: dict, band: float = 0.01) -> bool:
+    """Whether every one of the last ``run.TAIL_CYCLES`` cycles of a complete
+    trace is within ``band`` of every value in the orbit intervals (the
+    guaranteed case of ``verdicts.settled_time_bounds``). Missing or
+    unresolved evidence is no."""
+    tail = trace["tail_cycles"]
+    if not trace["record_ok"] or tail is None or tail["count"] < run.TAIL_CYCLES:
+        return False
+    return all(interval[key][1] * (1.0 - band) <= tail[key][0]
+               and tail[key][1] <= interval[key][0] * (1.0 + band)
+               for key in ("irms_a", "vpp_v"))
+
+
+def clock_follows(trace: dict) -> bool:
+    """Whether the trace's own ``CLK_OUT`` rises once per crystal cycle with
+    every single-period duty inside the limits. No evidence is no."""
+    clock = (trace["tail_cycles"] or {}).get("clock")
+    if not clock or not clock["one_per_cycle"] or clock["duty"] is None:
+        return False
+    lo, hi = clock["duty"]
+    return DUTY_LIMITS[0] <= lo and hi <= DUTY_LIMITS[1]
+
+
+def intervals(name: str, coarse: dict, fine: dict, trace: dict | None = None) -> dict:
+    """Settled-value intervals from the halved-step pair of orbits, the pair's
+    agreement against spec section 4, and the rows they can grade.
+
+    ``trace`` (from ``read_trace``) is the evidence that this orbit is the one
+    reached. FREQ is ``f_out`` counted on ``CLK_OUT`` (spec section 5), which
+    a forced run does not measure, so it stays ``incomplete`` here."""
     fixture = fixtures.FIXTURES[name]
     h = fine["harmonic_fraction"]
     dfdx = 1.0 / (4.0 * math.pi * fixture.l_m)  # d f / d X near series resonance
@@ -211,27 +282,32 @@ def intervals(name: str, coarse: dict, fine: dict) -> dict:
         pair[k] <= 0.05 for k in ("current_rel", "drive_rel", "i_supply_rel"))
     duty = [out["duty_min"][0], out["duty_max"][1]]
     verdict = {
-        "frequency": verdicts.grade_interval(
-            out["frequency_error_ppm"], floor=-100.0, ceiling=100.0),
         "drive": verdicts.grade_interval(out["drive_w"], ceiling=100e-6),
-        "duty": verdicts.grade_interval(duty, floor=0.45, ceiling=0.55),
+        "duty": verdicts.grade_interval(duty, floor=DUTY_LIMITS[0], ceiling=DUTY_LIMITS[1]),
     }
     if name == "S":  # spec section 2: S is used for FREQ only
-        verdict = {"frequency": verdict["frequency"]}
+        verdict = {}
     else:
         verdict["i_act"] = verdicts.grade_interval(
             out["i_supply_a"], ceiling=600e-6 if name == "N" else 1.2e-3)
-    if not pair["agrees"]:
+    reached = None if trace is None else {**trace, "arrives": arrives(trace, out)}
+    if not (pair["agrees"] and reached and reached["arrives"]):
         verdict = dict.fromkeys(verdict, "incomplete")
-    return {"interval": out, "pair": pair, "verdict": verdict}
+    elif "duty" in verdict and not clock_follows(reached):
+        verdict["duty"] = "incomplete"
+    verdict["frequency"] = "incomplete"
+    return {"interval": out, "pair": pair, "reached": reached, "verdict": verdict}
 
 
-def collect(grid: str, directory: Path) -> dict:
+def collect(grid: str, verified: dict[str, Path], traces: dict | None = None) -> dict:
+    """``verified`` is the unit directories ``run.campaign_inputs`` accepted."""
     units = {}
     ids = unit_ids(grid)
     for uid, (name, current, f, _) in ids.items():
         try:
-            raw = run.read_raw(run.unit_dir(directory / "out", uid) / "out.raw")
+            if uid not in verified:
+                raise FileNotFoundError(f"no verified output for unit {uid}")
+            raw = run.read_raw(verified[uid] / "out.raw")
             units[uid] = measure_unit(raw, name, current, f)
         except (FileNotFoundError, ValueError) as exc:
             units[uid] = {"error": str(exc)}
@@ -252,7 +328,8 @@ def collect(grid: str, directory: Path) -> dict:
         entry: dict = {"orbit": solved}
         keys = [f"T/{d}" for d in DIVS]
         if all(k in solved and "error" not in solved[k] for k in keys):
-            entry.update(intervals(name, solved[keys[0]], solved[keys[1]]))
+            entry.update(intervals(name, solved[keys[0]], solved[keys[1]],
+                                   (traces or {}).get(name)))
         result["crystals"][name] = entry
     return result
 
@@ -263,6 +340,10 @@ def start_times(rows: list[dict], reference: dict, hold: int = 32) -> dict:
     lo, hi = (verdicts.first_hold(rows, "vpp", 0.9 * v, hold) for v in refs["vpp"])
     earliest, latest = verdicts.settled_time_bounds(rows, refs, 0.01)
     last = rows[-hold:]
+    if not rows:  # no complete cycle: nothing was observed
+        return {"t90_s": [None, None], "t90_observed_through_s": 0.0,
+                "t_settled_s": None, "t_settled_earliest_s": None,
+                "record_end_s": 0.0, "tail_vpp_v": None, "tail_irms_a": None}
     return {
         "t90_s": [lo, hi],
         "t90_observed_through_s": rows[-hold - 1]["t_end"] if len(rows) > hold else 0.0,
@@ -289,9 +370,46 @@ def grade_start(name: str, times: dict) -> str:
     return "incomplete"
 
 
-def start(uid: str, directory: Path, record: Path) -> dict:
+def trap_shift_ppm(div: int) -> float:
+    """Frequency shift of trapezoidal integration at a step of T/``div``."""
+    return -((2.0 * math.pi / div) ** 2) / 12.0 * 1e6
+
+
+def clock_tail(t: list[float], clk: list[float], rows: list[dict], vdd: float,
+               div: int, periods: int = FREQ_PERIODS) -> dict:
+    """``CLK_OUT`` over its last ``periods`` whole periods (spec section 5,
+    FREQ): raw frequency, the same with the known step shift removed, the duty
+    range and the number of motional-current cycles in the same span."""
+    rises, falls = measure.clock_edges(t, clk, vdd)
+    if len(rises) <= periods:
+        return {"periods": max(0, len(rises) - 1), "complete": False}
+    used = rises[-periods - 1:]
+    duties = []
+    for a, b in zip(used, used[1:]):
+        between = falls[bisect_right(falls, a):bisect_left(falls, b)]
+        duties.append((between[0] - a) / (b - a) if len(between) == 1 else None)
+    span = used[-1] - used[0]
+    f = periods / span
+    inside = [r for r in rows if used[0] <= r["t_start"] + 0.5 * r["period"] < used[-1]]
+    cycles = len(inside)
+    # A skipped pulse next to an extra one keeps the count, frequency and duty.
+    one_per_cycle = cycles == periods and all(
+        bisect_left(rises, r["t_start"] + r["period"]) - bisect_left(rises, r["t_start"]) == 1
+        for r in inside)
+    good = [d for d in duties if d is not None]
+    return {
+        "periods": periods, "complete": True, "window_s": [used[0], used[-1]],
+        "f_raw_hz": f, "f_step_corrected_hz": f / (1.0 + trap_shift_ppm(div) * 1e-6),
+        "xtal_cycles": cycles, "one_per_cycle": one_per_cycle,
+        "toggles_once_per_period": len(good) == periods,
+        "duty_min": min(good, default=None), "duty_max": max(good, default=None),
+    }
+
+
+def start(uid: str, unit: Path, record: Path, netlist_sha256: str) -> dict:
+    """``unit`` is the verified output directory of transient ``uid``."""
     name, esr, div, _, _ = run.TRANSIENTS[uid]
-    w = run.waveforms(directory / "out", uid)
+    w = run.waveforms(unit, uid)
     rows = verdicts.cycles(w)
     for row in rows:
         row["irms"] /= RMS_BIAS
@@ -308,9 +426,29 @@ def start(uid: str, directory: Path, record: Path) -> dict:
             tail_clk_swing_v=clk_high - clk_low)
         return result
     orbit_path = record / ("orbit-s.json" if name == "S" else "orbit.json")
-    reference = json.loads(orbit_path.read_text())["crystals"][name]["interval"]
+    orbit = json.loads(orbit_path.read_text())
+    if orbit["provenance"]["netlist_sha256"] != netlist_sha256:
+        raise ValueError(f"{orbit_path}: orbit is of a different netlist")
+    reference = orbit["crystals"][name]["interval"]
     result.update(start_times(rows, reference))
-    result["verdict"] = grade_start(name, result)
+    result["record_problem"] = verdicts.record_problem(
+        w.t, [w.vd, w.im, w.clk] + ([] if w.charge is None else [w.charge]), w.t_end)
+    result["tail_cycles"] = run.tail_cycles(rows, w.t, w.clk, w.vdd)
+    if not result["record_problem"] and not result["tail_cycles"]["reaches_end"]:
+        result["record_problem"] = "the whole cycles stop before the end of the record"
+        # Times and tail figures of cycles that did not last are not settled values.
+        result.update(t_settled_s=None, t_settled_earliest_s=None,
+                      tail_vpp_v=None, tail_irms_a=None)
+    if name == "S":  # spec section 2: S is used for FREQ only
+        result["verdict"] = "not_applicable"
+    elif result["record_problem"]:
+        result["verdict"] = "incomplete"
+    else:
+        result["verdict"] = grade_start(name, result)
+    result["clock_tail"] = clock_tail(w.t, w.clk, rows, w.vdd, div)
+    settled = result["t_settled_s"]
+    result["clock_periods_after_settled"] = None if settled is None else max(
+        0, sum(r >= settled for r in measure.clock_edges(w.t, w.clk, w.vdd)[0]) - 1)
     return result
 
 
@@ -321,17 +459,28 @@ def main() -> int:
     parser.add_argument("directory", type=Path)
     parser.add_argument("record", type=Path, nargs="?")
     parser.add_argument("--report", type=Path)
+    parser.add_argument("--trace", type=Path, action="append", default=[])
     args = parser.parse_args()
     if args.action == "decks":
         write_decks(args.name, args.directory)
         return 0
+    # Provenance is that of the simulated decks, not of the checkout now.
+    manifest = json.loads((args.directory / "inputs.json").read_text())
+    campaign = f"orbit-{args.name}" if args.action == "collect" else manifest["campaign"]
+    ids = unit_ids(args.name) if args.action == "collect" else manifest["deck_sha256"]
+    info, verified = run.campaign_inputs(
+        args.directory, campaign, ids, ("out.raw",), args.report)
+    netlist = info["netlist_sha256"]
     if args.action == "collect":
-        data = collect(args.name, args.directory)
+        data = collect(args.name, verified,
+                       dict(read_trace(p, netlist) for p in args.trace))
         path = args.record / ("orbit.json" if args.name == "nh" else f"orbit-{args.name}.json")
     else:
-        data = start(args.name, args.directory, args.record)
+        if args.name not in verified:
+            raise ValueError(f"{args.directory}: no verified output for transient {args.name}")
+        data = start(args.name, verified[args.name], args.record, netlist)
         path = args.record / f"start-{args.name}.json"
-    data["provenance"] = run.provenance(args.directory, args.report)
+    data["provenance"] = info
     run.dump(path, data)
     if args.action == "collect" and any("error" in unit for unit in data["units"].values()):
         print(f"Some orbit units could not be measured. See {path}.", file=sys.stderr)
