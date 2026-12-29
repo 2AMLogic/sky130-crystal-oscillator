@@ -6,6 +6,7 @@ times measured against them (method: ``harness/orbit.py``).
     klt sim DIR/request.json -o DIR/out --wait-for-capacity 600 --report-out DIR/report.json
     periodic.py collect GRID DIR RECORD_DIR --report DIR/report.json [--trace JSON]...
     periodic.py start   UNIT DIR RECORD_DIR   times of one run.py transient
+    periodic.py freq    UNIT DIR RECORD_DIR   CLK_OUT of one run.py freq run
 
 GRID is a key of ``GRIDS``. ``collect`` writes ``orbit.json`` for N/H and
 ``orbit-s.json`` for S; ``start`` reads the corresponding reference and writes
@@ -406,6 +407,67 @@ def clock_tail(t: list[float], clk: list[float], rows: list[dict], vdd: float,
     }
 
 
+def freq_reading(t: list[float], im: list[float], clk: list[float], vdd: float,
+                 div: int, periods: int = FREQ_PERIODS) -> dict:
+    """FREQ and DUTY from a ``freq`` trace, which keeps the solver's own time
+    points.
+
+    A crossing lies between the two samples that bracket it, so the bracket
+    widths bound its uncertainty: ``f_uncertainty_ppm`` from the first and last
+    edge of the span, ``duty_uncertainty`` from the three edges of one cycle.
+    ``half_difference_ppm`` compares the two halves of the span."""
+    out = clock_tail(t, clk, run_rows(t, im), vdd, div, periods)
+    if not out["complete"]:
+        return out
+    rises, falls = measure.clock_edges(t, clk, vdd)
+    used = rises[-periods - 1:]
+
+    def bracket(x: float) -> float:
+        i = min(max(bisect_right(t, x), 1), len(t) - 1)
+        return t[i] - t[i - 1]
+
+    span = used[-1] - used[0]
+    out["f_uncertainty_ppm"] = (bracket(used[0]) + bracket(used[-1])) / span * 1e6
+    half = periods // 2
+    first = half / (used[half] - used[0])
+    second = (periods - half) / (used[-1] - used[half])
+    out["half_difference_ppm"] = (second - first) / out["f_raw_hz"] * 1e6
+    worst = 0.0
+    for a, b in zip(used, used[1:]):
+        inside = falls[bisect_right(falls, a):bisect_left(falls, b)]
+        worst = max(worst, (bracket(a) + bracket(b) + sum(map(bracket, inside))) / (b - a))
+    out["duty_uncertainty"] = worst
+    levels = run.clock_figures(t, im, clk, vdd)
+    for key in ("low_level_max_v", "high_level_min_v", "clk_min_v", "clk_max_v"):
+        out[key] = levels.get(key)
+    out["window_one_per_cycle"] = levels["one_per_cycle"]
+    return out
+
+
+def run_rows(t: list[float], im: list[float]) -> list[dict]:
+    """Whole crystal cycles of a tail trace, as ``clock_tail`` reads them."""
+    edges = measure.crossings(t, im, 0.0, rising=True)
+    return [{"t_start": a, "period": b - a} for a, b in zip(edges, edges[1:])]
+
+
+def freq(uid: str, unit: Path) -> dict:
+    name, _, div, tstop, kind = run.TRANSIENTS[uid]
+    if kind != "freq":
+        raise ValueError(f"{uid} is not a freq unit")
+    w = run.read_raw(unit / "out.raw")
+    problem = None
+    if w["time"][-1] < tstop * (1.0 - 1e-9):
+        problem = f"record ends at {w['time'][-1]}"
+    f_mark = fixtures.FIXTURES[name].f_mark
+    out = {"unit": uid, "crystal": name, "max_step_periods": f"T/{div}",
+           "record_problem": problem,
+           **freq_reading(w["time"], w["im"], w["clock"], 1.8, div)}
+    if out["complete"]:
+        out["raw_error_ppm"] = (out["f_raw_hz"] / f_mark - 1.0) * 1e6
+        out["corrected_error_ppm"] = (out["f_step_corrected_hz"] / f_mark - 1.0) * 1e6
+    return out
+
+
 def start(uid: str, unit: Path, record: Path, netlist_sha256: str) -> dict:
     """``unit`` is the verified output directory of transient ``uid``."""
     name, esr, div, _, _ = run.TRANSIENTS[uid]
@@ -454,7 +516,7 @@ def start(uid: str, unit: Path, record: Path, netlist_sha256: str) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("decks", "collect", "start"))
+    parser.add_argument("action", choices=("decks", "collect", "start", "freq"))
     parser.add_argument("name")
     parser.add_argument("directory", type=Path)
     parser.add_argument("record", type=Path, nargs="?")
@@ -478,6 +540,11 @@ def main() -> int:
     else:
         if args.name not in verified:
             raise ValueError(f"{args.directory}: no verified output for transient {args.name}")
+        if args.action == "freq":
+            data = freq(args.name, verified[args.name])
+            data["provenance"] = info
+            run.dump(args.record / f"freq-{args.name}.json", data)
+            return 0
         data = start(args.name, verified[args.name], args.record, netlist)
         path = args.record / f"start-{args.name}.json"
     data["provenance"] = info

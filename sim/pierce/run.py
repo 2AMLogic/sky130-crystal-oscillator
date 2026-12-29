@@ -75,6 +75,11 @@ TRANSIENTS = {
     "nfail": ("N", ESR_CONTROL["N"], 200, 0.3e-3, "start"),
     "hfail": ("H", ESR_CONTROL["H"], 200, 0.3e-3, "start"),
     "sfail": ("S", ESR_CONTROL["S"], 200, 0.3e-3, "start"),
+    # The same trajectory as the start run named by dropping the "f", keeping
+    # only its end at the solver's own time points, for CLK_OUT readings.
+    **{f"f{name}": (name[0].upper(), None, int(name[1:]), stop, "freq")
+       for name, stop in (("n200", 1.0e-3), ("n400", 1.0e-3), ("h100", 3.5e-3),
+                          ("h200", 3.5e-3), ("s100", 1.5e-3), ("s200", 1.5e-3))},
     "noff": ("N", None, 50, 2.0e-3, "standby"),
     "hoff": ("H", None, 50, 1.5e-3, "standby"),
 }
@@ -94,6 +99,8 @@ CLOCK_SAVE = 50e-6
 CLOCK_EXPORT = 200
 #: Halved-step pairs: (base run, run at half its maximum step).
 PAIRS = {"n": ("n200", "n400"), "h": ("h100", "h200"), "s": ("s100", "s200")}
+#: Span a ``freq`` run keeps: 256 periods at 24 MHz and a margin.
+FREQ_SAVE = 14e-6
 #: Motional current a standby run starts its ring-down from, A (above the
 #: settled amplitude the start-up runs reach).
 I_RINGDOWN = 2e-3
@@ -211,7 +218,8 @@ def tran_deck(pdk, name: str) -> str:
     fixture = fixtures.FIXTURES[fx]
     if esr:
         fixture = fixture.with_esr(esr)
-    start = kind == "start"
+    start = kind in ("start", "freq")
+    tail = kind == "freq"
     tstep, tmax = PERIOD / EXPORT_PER_PERIOD, PERIOD / div
     return "\n".join([
         *head(f"transient {name}", pdk, "tt", 25, 1.8, "01v8"),
@@ -221,10 +229,11 @@ def tran_deck(pdk, name: str) -> str:
         *(seeded_crystal(fixture) if start else [fixture.crystal().subckt()]),
         "Xx xin xout xtal" + ("" if start else f" i0={I_RINGDOWN!r}"),
         *verdicts.charge_integrator_lines("Vdd"),
-        ".options method=trap interp",
+        ".options method=trap" + ("" if tail else " interp"),
         ".save v(xin) v(xout) i(l.xx.lm) v(clk) v(qsupply)",
         ".control",
-        f"tran {tstep!r} {tstop!r} 0 {tmax!r}" + ("" if start else " uic"),
+        f"tran {tstep!r} {tstop!r} {tstop - FREQ_SAVE if tail else 0!r} {tmax!r}"
+        + ("" if start else " uic"),
         "let vd = v(xin)-v(xout)",
         "let im = i(l.xx.lm)",
         "let clock = v(clk)",

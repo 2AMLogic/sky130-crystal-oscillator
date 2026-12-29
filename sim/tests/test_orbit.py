@@ -392,6 +392,40 @@ class OrbitTests(unittest.TestCase):
         self.assertEqual(hb.interval(10.0, 12.0, 0.5), [7.5, 12.5])
 
 
+class FreqReadingTests(unittest.TestCase):
+    """Known answer: a 40 % clock at 24 MHz with a sinusoidal crystal current."""
+
+    def trace(self, n: int = 200):
+        t = [k * T / n for k in range(n * 300 + 1)]
+        clk = [1.8 if (k % n) < 2 * n // 5 else 0.0 for k in range(len(t))]
+        # Current crosses zero a quarter period clear of the clock edges.
+        im = [math.sin(2.0 * math.pi * (k / n + 0.25)) for k in range(len(t))]
+        return t, im, clk
+
+    def test_frequency_and_its_bounds(self):
+        out = periodic.freq_reading(*self.trace(), 1.8, 200)
+        self.assertTrue(out["complete"] and out["one_per_cycle"] and out["window_one_per_cycle"])
+        self.assertAlmostEqual(out["f_raw_hz"], F, delta=1.0)
+        self.assertAlmostEqual(out["half_difference_ppm"], 0.0, delta=1e-3)
+        # One sample spacing at each end of 256 periods; three in one period.
+        self.assertAlmostEqual(out["f_uncertainty_ppm"], 2 / (200 * 256) * 1e6, delta=1e-3)
+        self.assertAlmostEqual(out["duty_uncertainty"], 3 / 200, delta=1e-9)
+
+    def test_a_clock_offset_by_200_ppm_is_read_as_such(self):
+        t, im, clk = self.trace()
+        out = periodic.freq_reading([x / 1.0002 for x in t], im, clk, 1.8, 200)
+        self.assertAlmostEqual((out["f_raw_hz"] / F - 1.0) * 1e6, 200.0, delta=0.01)
+
+    def test_a_tail_deck_differs_only_in_what_it_keeps(self):
+        pdk = DeckTests.pdk
+        for name in ("n200", "n400", "h100", "h200", "s100", "s200"):
+            full = run.tran_deck(pdk, name).splitlines()[1:]
+            tail = run.tran_deck(pdk, f"f{name}").splitlines()[1:]
+            changed = [a for a, b in zip(full, tail) if a != b]
+            self.assertEqual(len(full), len(tail))
+            self.assertEqual([line.split()[0] for line in changed], [".options", "tran"])
+
+
 class DeckTests(unittest.TestCase):
     pdk = Pdk("sky130", Path("/pdk/sky130A"), "sky130A", "test", "models.spice")
 
