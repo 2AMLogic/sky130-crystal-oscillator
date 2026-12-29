@@ -11,6 +11,10 @@ when the oscillator is shown to be oscillating, both runs cover their whole
 window and pass the settling check, the halved-step run exists, is really
 halved and agrees within the row's bound. Anything else is ``incomplete``.
 
+:func:`evaluate` grades point values behind a settling *screen*; it does not
+meet spec section 4 "Settled values". Settled figures are graded as intervals
+(:func:`grade_interval`), solved by ``orbit.py``.
+
 **Settling** (:func:`settling`) compares four consecutive sub-windows of the
 final record. Two adjacent windows that agree are not enough: a slow
 exponential changes very little per window while still having far to go, so
@@ -393,3 +397,63 @@ def evaluate(
                 row["verdict"] = "incomplete"
                 row["reason"] = "the two steps fall on different sides of the limit"
     return result
+
+
+# -- Settled values as intervals (spec section 4) --------------------------
+#
+# ``settling`` above is a screen, not a bound: it extrapolates the drift it can
+# see, so a small slow mode under a fast one is reported as almost nothing
+# left. It does not qualify as section 4's "justified bound on the remaining
+# change". The functions below take the interval as given (from
+# ``orbit.py``), or derive one from a stated slowest time constant.
+
+
+def grade_interval(value: list[float], floor: float | None = None,
+                   ceiling: float | None = None) -> str:
+    """Section 4: passes only if the whole interval meets the limits, fails
+    only if the whole interval misses one, otherwise ``incomplete``."""
+    lo, hi = value
+    if (floor is not None and hi < floor) or (ceiling is not None and lo > ceiling):
+        return "fail"
+    if (floor is None or lo >= floor) and (ceiling is None or hi <= ceiling):
+        return "pass"
+    return "incomplete"
+
+
+def frequency_error_ppm(f: list[float], f_target: float) -> list[float]:
+    """Signed interval of the frequency error, ppm."""
+    return [(x / f_target - 1.0) * 1e6 for x in f]
+
+
+def tail_interval(t: list[float], y: list[float], tau_max: float,
+                  span: float) -> list[float]:
+    """Interval holding the settled value of a trace whose remaining approach
+    is a sum of same-sign exponentials, none slower than ``tau_max``.
+
+    For such a sum the change over the last ``span`` seconds is at least
+    ``exp(span/tau_max) - 1`` times what is still to come, so the settled
+    value lies between the last sample and that bound beyond it. The bound is
+    only as good as the two assumptions, which the trace cannot prove."""
+    if not (tau_max > 0 and 0 < span <= t[-1] - t[0]):
+        raise ValueError("need tau_max > 0 and a span inside the record")
+    k = max(0, bisect_right(t, t[-1] - span) - 1)
+    change = y[-1] - y[k]
+    beyond = change / math.expm1((t[-1] - t[k]) / tau_max)
+    return sorted([y[-1], y[-1] + beyond])
+
+
+def settled_time(rows: list[dict], references: dict, band: float) -> float | None:
+    """End of the first cycle from which every later cycle is within ``band``
+    of every value in its reference interval (``{key: [lo, hi]}``); ``None``
+    if the record does not end inside the band."""
+    first = None
+    for row in rows:
+        inside = all(
+            hi * (1.0 - band) <= row[key] <= lo * (1.0 + band)
+            for key, (lo, hi) in references.items()
+        )
+        if not inside:
+            first = None
+        elif first is None:
+            first = row["t_end"]
+    return first

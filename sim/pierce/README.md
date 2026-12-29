@@ -5,16 +5,28 @@ Results are in [`records/`](records/) (append-only).
 
 ```sh
 python3 sim/pierce/run.py decks op  /tmp/op          # headroom, EN-low current
-python3 sim/pierce/run.py decks neg /tmp/neg         # 25 points, crystals N and H
-python3 sim/pierce/run.py decks tran-n200,n400,nfail,hfail,noff,hoff /tmp/short
+python3 sim/pierce/run.py decks neg /tmp/neg         # N and H at 25 points, S at typical
+python3 sim/pierce/run.py decks tran-n200,n400,nfail,hfail,sfail,s100,s200 /tmp/short
 python3 sim/pierce/run.py decks tran-h100 /tmp/h100
 python3 sim/pierce/run.py decks tran-h200 /tmp/h200
+python3 sim/pierce/periodic.py decks nh /tmp/nh      # settled values (grids: scan, nh, s)
 
-klt sim /tmp/op/request.json -o /tmp/op/out --wait-for-capacity 600 --report-out /tmp/op/report.json
-python3 sim/pierce/run.py collect op /tmp/op sim/pierce/records/<id> --report /tmp/op/report.json
-python3 sim/pierce/run.py grade n /tmp/short /tmp/short     # halved-step verdicts
-python3 sim/pierce/tables.py sim/pierce/records/<id>
+klt sim /tmp/nh/request.json -o /tmp/nh/out --wait-for-capacity 600 --report-out /tmp/nh/report.json
+python3 sim/pierce/periodic.py collect nh /tmp/nh sim/pierce/records/<id> --report /tmp/nh/report.json
+python3 sim/pierce/periodic.py start h100 /tmp/h100 sim/pierce/records/<id>   # needs orbit.json
+python3 sim/pierce/run.py collect tran-h100 /tmp/h100 sim/pierce/records/<id>
 ```
+
+## Method
+
+Settled frequency, amplitude, drive, supply current and duty come from a
+periodic orbit solved independently of start-up
+([`periodic.py`](periodic.py), [`harness/orbit.py`](../harness/orbit.py)):
+the series branch is replaced by a sinusoidal current whose amplitude and
+frequency are solved for. Real-Q transients from enable, with the 0.5 nA seed,
+give the start-up times and show that the orbit is the one reached. Their
+frequency is not used: trapezoidal integration moves it by about
+`-(2*pi*step/period)^2/12`, -82 ppm at T/200.
 
 `decks` needs the PDK; the requests run on the batch fleet. `collect` takes one
 transient at a time (`collect tran-n200 /tmp/short …`). A single unit run with

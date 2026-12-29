@@ -64,7 +64,9 @@ class Fixture:
 #: Nominal and worst-case crystals.
 NOMINAL = Fixture("N", c_load_rated=10e-12, r_m=20.0, c_0=1.2e-12, c_m=3.4e-15)
 WORST = Fixture("H", c_load_rated=12e-12, r_m=60.0, c_0=5.0e-12, c_m=3.4e-15)
-FIXTURES = {f.name: f for f in (NOMINAL, WORST)}
+#: Pulling-sensitive crystal, used for frequency only.
+SENSITIVE = Fixture("S", c_load_rated=8e-12, r_m=20.0, c_0=3.0e-12, c_m=10e-15)
+FIXTURES = {f.name: f for f in (NOMINAL, WORST, SENSITIVE)}
 
 
 def motional_port_netlist(fixture, active: list[str]) -> list[str]:

@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""Settled values from an independently solved periodic orbit, and start-up
+times measured against them (method: ``harness/orbit.py``).
+
+    periodic.py decks   GRID DIR              forced-branch decks + request.json
+    klt sim DIR/request.json -o DIR/out --wait-for-capacity 600 --report-out DIR/report.json
+    periodic.py collect GRID DIR RECORD_DIR --report DIR/report.json
+    periodic.py start   UNIT DIR RECORD_DIR   times of one run.py transient
+
+GRID is a key of ``GRIDS``. ``collect`` writes ``orbit.json``; ``start`` reads
+it and writes ``start-UNIT.json``. All at tt, 25 C, 1.80 V, nominal pads.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE))
+
+import run  # noqa: E402
+
+from harness import fixtures, measure, verdicts  # noqa: E402
+from harness import orbit as hb  # noqa: E402
+from harness.pdk import find_pdk  # noqa: E402
+
+#: Forced run: whole source periods simulated; the last ``WINDOW`` of them are
+#: measured and the ``WINDOW`` before those show what is still changing.
+CYCLES, WINDOW = 2400, 512
+#: Halved-step pair of the orbit, as T/div of the source period.
+DIVS = (200, 400)
+#: name: {crystal: (source frequency Hz, [current amplitudes A], [divs])}.
+#: The source frequency only sets where the port impedance is sampled; the
+#: orbit frequency is solved from the measured reactance.
+GRIDS: dict = {
+    # S has no earlier transient to start from: a wide scan first.
+    "scan": {"S": (24.0e6, [0.6e-3, 0.8e-3, 1.0e-3, 1.2e-3], [200])},
+    # N and H: +/-1 % about the amplitude of record 2026-12-28-01's transients.
+    "nh": {
+        "N": (24_001_450.0, [656e-6, 663e-6, 670e-6], list(DIVS)),
+        "H": (24_000_900.0, [902e-6, 911e-6, 920e-6], list(DIVS)),
+    },
+}
+#: Harmonics of the port voltage used to bound the neglected branch current.
+ORDERS = range(2, 6)
+#: Samples per period that run.py's transients export (linear interpolation
+#: makes a per-cycle RMS read low by a known factor).
+RMS_BIAS = math.sqrt((2.0 + math.cos(2.0 * math.pi / run.EXPORT_PER_PERIOD)) / 3.0)
+
+
+def unit_ids(grid: str) -> dict[str, tuple[str, float, float, int]]:
+    """``{unit id: (crystal, current, frequency, div)}``."""
+    return {
+        f"{name}_i{round(current * 1e7)}_t{div}": (name, current, f, div)
+        for name, (f, currents, divs) in GRIDS[grid].items()
+        for current in currents for div in divs
+    }
+
+
+def forced_deck(pdk, name: str, current: float, f: float, div: int) -> str:
+    fixture = fixtures.FIXTURES[name]
+    period = 1.0 / f
+    tmax = period / div
+    return "\n".join([
+        *run.head(f"forced orbit {name}", pdk, "tt", 25, 1.8, "01v8"),
+        "Ven en 0 pwl(0 0 10n 1.8)",
+        "X1 vdd 0 xin xout en clk pierce_osc",
+        *run.pins(name),
+        f"C0 xin xout {fixture.c_0!r}",
+        f"Im xin xout sin(0 {current!r} {f!r})",
+        *verdicts.charge_integrator_lines("Vdd"),
+        ".options method=trap",
+        ".save v(xin) v(xout) v(clk) v(qsupply)",
+        ".control",
+        f"tran {tmax!r} {CYCLES * period!r} {(CYCLES - 2 * WINDOW - 8) * period!r} {tmax!r}",
+        "let vd = v(xin)-v(xout)",
+        "let clock = v(clk)",
+        "let charge = v(qsupply)",
+        "write out.raw vd clock charge",
+        ".endc", ".end", "",
+    ])
+
+
+def write_decks(grid: str, directory: Path) -> None:
+    pdk = find_pdk()
+    directory.mkdir(parents=True, exist_ok=True)
+    spiceinit = [
+        line for line in (run.SIM / "spiceinit").read_text().splitlines()
+        if line and not line.startswith("*")
+    ]
+    spiceinit.append("set num_threads=1")
+    decks = []
+    for uid, (name, current, f, div) in unit_ids(grid).items():
+        (directory / f"{uid}.spice").write_text(forced_deck(pdk, name, current, f, div))
+        decks.append({"id": uid, "deck": f"{uid}.spice", "outputs": ["out.raw"],
+                      "timeout_s": 3500})
+    request = {
+        "backend": "batch",
+        "models": {"pdk": "sky130A"},
+        "decks": decks,
+        "options": {"ngspice_init": spiceinit, "max_workers": min(len(decks), 16)},
+        "batch": {"image_profile": "simlong", "job_timeout_s": 7150, "max_job_seconds": 7200},
+    }
+    (directory / "request.json").write_text(json.dumps(request, indent=2) + "\n")
+
+
+def measure_unit(w: dict, name: str, current: float, f: float) -> dict:
+    """Figures of one forced run over its last window, and how much the
+    window before it differs."""
+    fixture = fixtures.FIXTURES[name]
+    t, period = w["time"], 1.0 / f
+    end = CYCLES * period
+    out: dict = {"crystal": name, "current_a": current, "f_source_hz": f}
+    for label, stop in (("", end), ("_before", end - WINDOW * period)):
+        v1 = hb.harmonic(t, w["vd"], f, stop, WINDOW)
+        z = hb.port_impedance(v1, current)
+        _, q = hb.window(t, w["charge"], stop - WINDOW * period, stop)
+        out[f"r_port_ohm{label}"], out[f"x_port_ohm{label}"] = z.real, z.imag
+        out[f"i_supply_a{label}"] = (q[-1] - q[0]) / (WINDOW * period)
+    out["harmonic_fraction"] = hb.harmonic_fraction(
+        [hb.harmonic(t, w["vd"], f, end, WINDOW, k) for k in ORDERS], current, f, fixture)
+    im = [current * math.sin(2.0 * math.pi * f * x) for x in t]
+    rows = verdicts.cycles(verdicts.Waveforms(
+        t=t, vd=w["vd"], im=im, clk=w["clock"], charge=w["charge"], vdd=1.8,
+        t_end=end, tmax=period))[-WINDOW:]
+    out["vpp_v"] = math.fsum(r["vpp"] for r in rows) / len(rows)
+    rises, falls = measure.clock_edges(t, w["clock"], 1.8)
+    rises = [r for r in rises if r >= end - WINDOW * period]
+    duties = []
+    for a, b in zip(rises, rises[1:]):
+        between = [x for x in falls if a < x < b]
+        if len(between) != 1:
+            raise ValueError("the clock does not toggle once per source period")
+        duties.append((between[0] - a) / (b - a))
+    if len(duties) < WINDOW - 2:
+        raise ValueError(f"only {len(duties)} clock cycles in the window")
+    out["duty_min"], out["duty_max"] = min(duties), max(duties)
+    tail = t.index(next(x for x in t if x >= end - WINDOW * period))
+    out["clk_low_v"], out["clk_high_v"] = min(w["clock"][tail:]), max(w["clock"][tail:])
+    return out
+
+
+def solve(name: str, units: list[dict]) -> dict:
+    """The orbit of one crystal at one step from its current grid."""
+    fixture = fixtures.FIXTURES[name]
+    currents = [u["current_a"] for u in units]
+    root = hb.solve_current(currents, [u["r_port_ohm"] for u in units], fixture.r_m)
+    i = root["current"]
+    out: dict = {"current_a": i, "r_slope_ohm_per_a": root["slope"]}
+    errors = {"current_a": root["error"]}
+    for key in ("x_port_ohm", "i_supply_a", "vpp_v", "duty_min", "duty_max"):
+        out[key], errors[key] = hb.at_current(currents, [u[key] for u in units], i)
+    out["frequency_hz"] = hb.motional_frequency(out["x_port_ohm"], fixture.l_m, fixture.c_m)
+    out["drive_w"] = measure.drive_power(i / math.sqrt(2.0), fixture.r_m)
+    out["irms_a"] = i / math.sqrt(2.0)
+    # What the forced circuit was still doing, largest over the grid.
+    change = {
+        key: max(abs(u[key] - u[f"{key}_before"]) for u in units)
+        for key in ("r_port_ohm", "x_port_ohm", "i_supply_a")
+    }
+    errors["current_a"] += change["r_port_ohm"] / abs(root["slope"])
+    errors["x_port_ohm"] += change["x_port_ohm"]
+    errors["i_supply_a"] += change["i_supply_a"]
+    out["harmonic_fraction"] = max(u["harmonic_fraction"] for u in units)
+    out["window_change"] = change
+    out["errors"] = errors
+    return out
+
+
+def intervals(name: str, coarse: dict, fine: dict) -> dict:
+    """Settled-value intervals from the halved-step pair of orbits, and the
+    pair's agreement against spec section 4."""
+    fixture = fixtures.FIXTURES[name]
+    h = fine["harmonic_fraction"]
+    dfdx = 1.0 / (4.0 * math.pi * fixture.l_m)  # d f / d X near series resonance
+
+    def span(key: str, extra: float) -> list[float]:
+        return hb.interval(fine[key], coarse[key], fine["errors"].get(key, 0.0) + extra)
+
+    f = hb.interval(
+        fine["frequency_hz"], coarse["frequency_hz"],
+        dfdx * (fine["errors"]["x_port_ohm"] + h * abs(fine["x_port_ohm"])))
+    current = span("current_a", h * fine["current_a"])
+    out = {
+        "frequency_hz": f,
+        "frequency_error_ppm": verdicts.frequency_error_ppm(f, fixture.f_mark),
+        "motional_current_peak_a": current,
+        "irms_a": [c / math.sqrt(2.0) for c in current],
+        "drive_w": [measure.drive_power(c / math.sqrt(2.0), fixture.r_m) for c in current],
+        "i_supply_a": span("i_supply_a", h * fine["i_supply_a"]),
+        "vpp_v": span("vpp_v", h * fine["vpp_v"]),
+        "duty_min": span("duty_min", 1.0 / DIVS[1]),
+        "duty_max": span("duty_max", 1.0 / DIVS[1]),
+    }
+    pair = {
+        "frequency_ppm": abs(coarse["frequency_hz"] / fine["frequency_hz"] - 1.0) * 1e6,
+        "current_rel": abs(coarse["current_a"] / fine["current_a"] - 1.0),
+        "drive_rel": abs(coarse["drive_w"] / fine["drive_w"] - 1.0),
+        "i_supply_rel": abs(coarse["i_supply_a"] / fine["i_supply_a"] - 1.0),
+        "duty_abs": max(abs(coarse[k] - fine[k]) for k in ("duty_min", "duty_max")),
+    }
+    pair["agrees"] = pair["frequency_ppm"] <= 10.0 and all(
+        pair[k] <= 0.05 for k in ("current_rel", "drive_rel", "i_supply_rel"))
+    duty = [out["duty_min"][0], out["duty_max"][1]]
+    verdict = {
+        "frequency": verdicts.grade_interval(
+            out["frequency_error_ppm"], floor=-100.0, ceiling=100.0),
+        "drive": verdicts.grade_interval(out["drive_w"], ceiling=100e-6),
+        "duty": verdicts.grade_interval(duty, floor=0.45, ceiling=0.55),
+    }
+    if name == "N":
+        verdict["i_act"] = verdicts.grade_interval(out["i_supply_a"], ceiling=600e-6)
+    if name == "S":  # spec section 2: S is used for FREQ only
+        verdict = {"frequency": verdict["frequency"]}
+    if not pair["agrees"]:
+        verdict = dict.fromkeys(verdict, "incomplete")
+    return {"interval": out, "pair": pair, "verdict": verdict}
+
+
+def collect(grid: str, directory: Path) -> dict:
+    units = {}
+    for uid, (name, current, f, _) in unit_ids(grid).items():
+        raw = run.read_raw(run.unit_dir(directory / "out", uid) / "out.raw")
+        units[uid] = measure_unit(raw, name, current, f)
+    result: dict = {"grid": grid, "units": units, "crystals": {}}
+    for name, (_, _, divs) in GRIDS[grid].items():
+        solved = {}
+        for div in divs:
+            mine = [units[u] for u, v in unit_ids(grid).items() if v[0] == name and v[3] == div]
+            try:
+                solved[f"T/{div}"] = solve(name, mine)
+            except ValueError as exc:
+                solved[f"T/{div}"] = {"error": str(exc)}
+        entry: dict = {"orbit": solved}
+        keys = [f"T/{d}" for d in DIVS]
+        if all(k in solved and "error" not in solved[k] for k in keys):
+            entry.update(intervals(name, solved[keys[0]], solved[keys[1]]))
+        result["crystals"][name] = entry
+    return result
+
+
+def start_times(rows: list[dict], reference: dict, hold: int = 32) -> dict:
+    """Spec section 4 "Startup" against the settled-value intervals."""
+    refs = {"vpp": reference["vpp_v"], "irms": reference["irms_a"]}
+    lo, hi = (verdicts.first_hold(rows, "vpp", 0.9 * v, hold) for v in refs["vpp"])
+    settled = verdicts.settled_time(rows, refs, 0.01)
+    last = rows[-hold:]
+    return {
+        "t90_s": [lo, hi],
+        "t_settled_s": settled,
+        "record_end_s": rows[-1]["t_end"],
+        "tail_vpp_v": math.fsum(r["vpp"] for r in last) / len(last),
+        "tail_irms_a": math.fsum(r["irms"] for r in last) / len(last),
+    }
+
+
+def grade_start(name: str, times: dict) -> str:
+    """START: N needs 90 % swing by 2 ms, the others settled by 10 ms."""
+    value = times["t90_s"][1] if name == "N" else times["t_settled_s"]
+    limit = 2e-3 if name == "N" else 10e-3
+    if value is None:
+        return "fail" if times["record_end_s"] > limit else "incomplete"
+    return "pass" if value <= limit else "fail"
+
+
+def start(uid: str, directory: Path, record: Path) -> dict:
+    name, esr, div, _, _ = run.TRANSIENTS[uid]
+    fixture = fixtures.FIXTURES[name]
+    w = run.waveforms(directory / "out", uid)
+    rows = verdicts.cycles(w)
+    for row in rows:
+        row["irms"] /= RMS_BIAS
+    result: dict = {"unit": uid, "crystal": name, "max_step_periods": f"T/{div}",
+                    "seed_a": run.I_SEED,
+                    "first_samples_im_a": [w.im[0], w.im[min(len(w.im) - 1, 8)]]}
+    if esr:
+        fixture = fixture.with_esr(esr)
+        tail = w.t.index(next(x for x in w.t if x >= w.t_end * 0.9))
+        result.update(
+            esr_ohm=esr, state=verdicts.oscillation_state(rows, run.SETTINGS),
+            tail_im_peak_a=max(map(abs, w.im[tail:])),
+            tail_clk_swing_v=max(w.clk[tail:]) - min(w.clk[tail:]))
+        return result
+    reference = json.loads((record / "orbit.json").read_text())["crystals"][name]["interval"]
+    result.update(start_times(rows, reference))
+    result["verdict"] = grade_start(name, result)
+    return result
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("decks", "collect", "start"))
+    parser.add_argument("name")
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("record", type=Path, nargs="?")
+    parser.add_argument("--report", type=Path)
+    args = parser.parse_args()
+    if args.action == "decks":
+        write_decks(args.name, args.directory)
+        return 0
+    if args.action == "collect":
+        data = collect(args.name, args.directory)
+        path = args.record / ("orbit.json" if args.name != "scan" else "orbit-scan.json")
+    else:
+        data = start(args.name, args.directory, args.record)
+        path = args.record / f"start-{args.name}.json"
+    data["provenance"] = run.provenance(args.directory, args.report)
+    run.dump(path, data)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

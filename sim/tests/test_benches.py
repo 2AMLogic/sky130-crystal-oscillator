@@ -47,7 +47,7 @@ class MotionalPlaneBench(BenchCase):
                 amp = bvd.PierceStage(g_m, c, c, r_f=1e9, r_o=1e9).netlist()
                 freqs, zs = spice.sweep_impedance(
                     fixtures.motional_port_netlist(fixture, amp),
-                    fixture.f_s, fixture.f_s + 12e3, 2401, self.work + "/" + fixture.name,
+                    fixture.f_s, fixture.f_s + 21e3, 4201, self.work + "/" + fixture.name,
                 )
                 root = fixtures.motional_root(freqs, zs, fixture)
                 self.assertIsNotNone(root)

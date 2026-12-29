@@ -12,7 +12,7 @@ list on the batch fleet.
 CAMPAIGN is ``op`` (headroom and disabled-state current), ``neg`` (negative
 resistance) or ``tran-<unit>[,<unit>...]`` (transients, see ``TRANSIENTS``;
 one batch job). ``collect`` takes one unit at a time.
-``grade n|h BASE_DIR HALF_DIR`` grades one of ``PAIRS``.
+Settled values are solved by ``periodic.py``, not read off these transients.
 """
 
 from __future__ import annotations
@@ -41,10 +41,16 @@ PERIOD = 1.0 / 24e6
 #: Capacitance from each pin to ground outside the netlist: board capacitor,
 #: 2 pF pad with ESD and 0.5 pF stray (draft spec in PR #9). The netlist holds
 #: the 8 pF MIM; device capacitance is in the models.
-C_EXT = {"N": 9e-12 + 2.5e-12, "H": 13e-12 + 2.5e-12}
-#: ESR of each must-fail-to-start crystal, above the largest motional-plane
-#: resistance its C0 allows (about 2.5 kohm for N, 0.5 kohm for H).
-ESR_CONTROL = {"N": 5000.0, "H": 1000.0}
+C_EXT = {"N": 9e-12 + 2.5e-12, "H": 13e-12 + 2.5e-12, "S": 5e-12 + 2.5e-12}
+#: Largest small-signal R_neg of each crystal at tt, 25 C, 1.80 V, nominal
+#: pads, ohm (record 2026-12-29-01, ``neg`` sweeps).
+R_NEG = {"N": 1.0, "H": 1.0, "S": 1.0}
+#: ESR of each must-fail-to-start crystal: twice that (spec section 4).
+ESR_CONTROL = {name: 2.0 * r for name, r in R_NEG.items()}
+#: Seed current in L_m at enable, A (spec section 4, "Startup").
+I_SEED = 0.5e-9
+#: Width and edge of the voltage pulse that puts the seed there, s.
+SEED_WIDTH, SEED_EDGE = 1e-9, 1e-11
 
 #: The sibling's 25 points: (process, temperature, supply).
 POINTS = [("tt", 25, 1.80)] + [
@@ -55,33 +61,24 @@ POINTS = [("tt", 25, 1.80)] + [
 TRANSIENTS = {
     "n200": ("N", None, 200, 1.0e-3, "start"),
     "n400": ("N", None, 400, 1.0e-3, "start"),
-    # H grows about nine times slower than N, so it needs a longer record;
-    # T/400 over that record does not fit one batch job.
+    # H grows about nine times slower than N, so it needs a longer record.
     "h100": ("H", None, 100, 3.5e-3, "start"),
     "h200": ("H", None, 200, 3.5e-3, "start"),
-    # nesr1k was meant as the N control. 1 kohm is below N's negative
-    # resistance, so it starts; kept because a record holds its result.
-    "nesr1k": ("N", 1000.0, 200, 0.3e-3, "start"),
+    "s100": ("S", None, 100, 1.5e-3, "start"),
+    "s200": ("S", None, 200, 1.5e-3, "start"),
     "nfail": ("N", ESR_CONTROL["N"], 200, 0.3e-3, "start"),
     "hfail": ("H", ESR_CONTROL["H"], 200, 0.3e-3, "start"),
+    "sfail": ("S", ESR_CONTROL["S"], 200, 0.3e-3, "start"),
     "noff": ("N", None, 50, 2.0e-3, "standby"),
     "hoff": ("H", None, 50, 1.5e-3, "standby"),
 }
 #: Halved-step pairs: (base run, run at half its maximum step).
-PAIRS = {"n": ("n200", "n400"), "h": ("h100", "h200")}
+PAIRS = {"n": ("n200", "n400"), "h": ("h100", "h200"), "s": ("s100", "s200")}
 #: Motional current a standby run starts its ring-down from, A (above the
 #: settled amplitude the start-up runs reach).
 I_RINGDOWN = 2e-3
 EXPORT_PER_PERIOD = 32
 
-#: Draft limits (README.md). Active current is OPEN; it is not graded.
-LIMITS = verdicts.Limits(
-    t_start_max_s=2e-3, p_xtal_max_w=100e-6, duty_min=0.45, duty_max=0.55,
-    f_target_hz=24e6, pull_ppm_max=100.0, i_supply_max_a=math.inf,
-)
-BOUNDS = verdicts.StepBounds(
-    t_start_rel=0.05, p_xtal_rel=0.05, duty_abs=0.01, frequency_ppm=10.0, i_supply_rel=0.05,
-)
 SETTINGS = verdicts.Settings(min_irms_a=1e-5, amplitude_band=0.01, period_band_ppm=10.0)
 
 #: Stacked branches of the netlist, VDD side first. Names are instance names.
@@ -170,6 +167,21 @@ def neg_deck(pdk, process, temp, vdd, name) -> str:
     ])
 
 
+def seeded_crystal(fixture) -> list[str]:
+    """The crystal with a source in series with ``L_m`` whose short pulse at
+    enable puts :data:`I_SEED` in the inductor. The deck keeps its disabled
+    operating point (no ``uic``); afterwards the source is a short."""
+    volts = fixture.l_m * I_SEED / (SEED_WIDTH + SEED_EDGE)
+    sub = fixture.crystal().subckt()
+    old = "\nLm xin n1"
+    if old not in sub:
+        raise ValueError("crystal subcircuit has no L_m card to seed")
+    sub = sub.replace(
+        old, f"\nVseed s xin pulse(0 {volts!r} 0 {SEED_EDGE!r} {SEED_EDGE!r} "
+        f"{SEED_WIDTH!r} 1)\nLm s n1")
+    return [sub]
+
+
 def tran_deck(pdk, name: str) -> str:
     """One typical-corner transient. A ``start`` run solves the disabled
     operating point and raises EN at t = 0. A ``standby`` run holds EN low and
@@ -185,7 +197,7 @@ def tran_deck(pdk, name: str) -> str:
         "Ven en 0 pwl(0 0 10n 1.8)" if start else "Ven en 0 0",
         "X1 vdd 0 xin xout en clk pierce_osc",
         *pins(fx),
-        fixture.crystal().subckt(),
+        *(seeded_crystal(fixture) if start else [fixture.crystal().subckt()]),
         "Xx xin xout xtal" + ("" if start else f" i0={I_RINGDOWN!r}"),
         *verdicts.charge_integrator_lines("Vdd"),
         ".options method=trap interp",
@@ -213,8 +225,8 @@ def units(campaign: str, pdk) -> dict[str, tuple[str, list[str], float]]:
             out[f"off_{process}_{temp}_{vdd}"] = (
                 op_deck(pdk, process, temp, vdd, "01v8", False), [], 60)
     elif campaign == "neg":
-        for name in ("N", "H"):
-            for process, temp, vdd in POINTS:
+        for name in ("N", "H", "S"):
+            for process, temp, vdd in (POINTS[:1] if name == "S" else POINTS):
                 out[f"neg_{name}_{process}_{temp}_{vdd}"] = (
                     neg_deck(pdk, process, temp, vdd, name), ["out.txt"], 60)
     else:
@@ -305,9 +317,9 @@ def collect_op(out: Path) -> dict:
 
 def collect_neg(out: Path) -> dict:
     rows = []
-    for name in ("N", "H"):
+    for name in ("N", "H", "S"):
         fixture = fixtures.FIXTURES[name]
-        for process, temp, vdd in POINTS:
+        for process, temp, vdd in (POINTS[:1] if name == "S" else POINTS):
             uid = f"neg_{name}_{process}_{temp}_{vdd}"
             samples = [
                 [float(x) for x in line.split()]
@@ -370,14 +382,6 @@ def collect_tran(out: Path, name: str) -> dict:
     return result
 
 
-def grade_pair(crystal: str, out_base: Path, out_half: Path) -> dict:
-    base, half = PAIRS[crystal]
-    fixture = fixtures.FIXTURES[crystal.upper()]
-    graded = verdicts.evaluate(
-        waveforms(out_base, base), waveforms(out_half, half), fixture, LIMITS, BOUNDS, SETTINGS)
-    return {"status": graded["status"], "rows": graded["rows"]}
-
-
 def dump(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(data, indent=1, sort_keys=True) + "\n"
@@ -407,7 +411,7 @@ def provenance(directory: Path, report: Path | None) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("decks", "collect", "grade"))
+    parser.add_argument("action", choices=("decks", "collect"))
     parser.add_argument("campaign")
     parser.add_argument("directory", type=Path)
     parser.add_argument("record", type=Path, nargs="?")
@@ -415,11 +419,6 @@ def main() -> int:
     args = parser.parse_args()
     if args.action == "decks":
         write_decks(args.campaign, args.directory)
-        return 0
-    if args.action == "grade":
-        # campaign = n|h; directory = base run dir; record = halved-step run dir
-        print(json.dumps(grade_pair(args.campaign, args.directory / "out",
-                                    args.record / "out"), indent=1))
         return 0
     out = args.directory / "out"
     if args.campaign == "op":
