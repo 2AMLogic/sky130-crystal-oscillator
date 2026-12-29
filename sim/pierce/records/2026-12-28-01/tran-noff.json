@@ -1,0 +1,34 @@
+{
+ "crystal": "N",
+ "esr_override_ohm": null,
+ "kind": "standby",
+ "max_step_periods": "T/50",
+ "name": "noff",
+ "provenance": {
+  "deck_sha256": {
+   "hfail": "fa023bfbb43a1f51692597c3de3d79d02004e2689eedb82540d1d82ac1ecdc94",
+   "hoff": "ff1692cb60150968c59e0a40762e30652fedb3c4407f58fe4c8cf8eefa6ac92b",
+   "n200": "a5a3e5078addc8255c3a490d5cf83ec5309ca99766784418b3efb72efb627eeb",
+   "n400": "acda9507333f03c34d63efcb2f3d0b6b428424f9703d23ba9b0cb391536cefd5",
+   "nfail": "ef48bd07d72309597902cb9376f950ad706efd3664cecaf205aec15fd061080d",
+   "noff": "6c348f9f5aae9d110cae2c27c9ffe93d2a9989739e50bf3f63d3cbb91aae6ba6"
+  },
+  "engine_version": "47",
+  "instance_type": "m6i.4xlarge",
+  "job_id": "klt-sim-03e6dd48c500",
+  "klt_version": "0.10.0",
+  "netlist_sha256": "f6ab1b692365614ee08c81582f0b11848334332ddc6d46c4afd30b1529261911",
+  "pdk_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+ },
+ "standby": {
+  "clk_max_v": 1.6728919395329362e-07,
+  "i_vdd_a": 1.2780984231413182e-09,
+  "im_peak_a": 1.9411237754433047e-06,
+  "vd_peak_v": 0.00014520100710351154,
+  "window_s": [
+   0.0019000013020487126,
+   0.002
+  ]
+ },
+ "stop_s": 0.002
+}

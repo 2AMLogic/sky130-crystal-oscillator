@@ -1,0 +1,40 @@
+{
+ "status": "ok",
+ "rows": {
+  "startup": {
+   "verdict": "incomplete",
+   "value": 0.00028485020116570135,
+   "half_value": 0.00028516638292252133,
+   "change": null,
+   "reason": "not settled: irms: drift that is not decaying; vpp: drift that is not decaying; irms: drift that is not decaying"
+  },
+  "drive": {
+   "verdict": "incomplete",
+   "value": 4.365974388680831e-06,
+   "half_value": 4.370245929529197e-06,
+   "change": null,
+   "reason": "not settled: irms: drift that is not decaying; vpp: drift that is not decaying; irms: drift that is not decaying"
+  },
+  "duty": {
+   "verdict": "incomplete",
+   "value": 0.470003569667715,
+   "half_value": 0.4702330058784755,
+   "change": null,
+   "reason": "not settled: irms: drift that is not decaying; vpp: drift that is not decaying; irms: drift that is not decaying"
+  },
+  "frequency": {
+   "verdict": "incomplete",
+   "value": 23999462.24196578,
+   "half_value": 24001464.150218535,
+   "change": null,
+   "reason": "not settled: irms: drift that is not decaying; vpp: drift that is not decaying; irms: drift that is not decaying"
+  },
+  "supply_current": {
+   "verdict": "incomplete",
+   "value": 8.747667081052971e-05,
+   "half_value": 8.731734765577406e-05,
+   "change": null,
+   "reason": "not settled: irms: drift that is not decaying; vpp: drift that is not decaying; irms: drift that is not decaying"
+  }
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "status": "ok",
+ "rows": {
+  "startup": {
+   "verdict": "incomplete",
+   "value": 0.0011155145081812143,
+   "half_value": 0.0011147447875840405,
+   "change": null,
+   "reason": "not settled: vpp: drift that is not decaying"
+  },
+  "drive": {
+   "verdict": "incomplete",
+   "value": 2.472514309191546e-05,
+   "half_value": 2.4733343442235143e-05,
+   "change": null,
+   "reason": "not settled: vpp: drift that is not decaying"
+  },
+  "duty": {
+   "verdict": "incomplete",
+   "value": 0.4652535455792518,
+   "half_value": 0.4647806678047315,
+   "change": null,
+   "reason": "not settled: vpp: drift that is not decaying"
+  },
+  "frequency": {
+   "verdict": "incomplete",
+   "value": 23994097.615895785,
+   "half_value": 23998939.862197366,
+   "change": null,
+   "reason": "not settled: vpp: drift that is not decaying"
+  },
+  "supply_current": {
+   "verdict": "incomplete",
+   "value": 0.0002062283769724782,
+   "half_value": 0.00020604638710878859,
+   "change": null,
+   "reason": "not settled: vpp: drift that is not decaying"
+  }
+ }
+}

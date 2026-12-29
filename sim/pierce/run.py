@@ -1,0 +1,437 @@
+#!/usr/bin/env python3
+"""Pierce candidate v1: headroom, negative-resistance and transient campaigns.
+
+One deck per unit, composed here on the harness's PDK, passive and fixture
+modules and run either locally (one unit, a probe) or as a ``klt sim`` deck
+list on the batch fleet.
+
+    run.py decks   CAMPAIGN DIR     write the decks and request.json
+    klt sim DIR/request.json -o DIR/out --wait-for-capacity 600
+    run.py collect CAMPAIGN DIR RECORD_DIR [--report DIR/out/report.json]
+
+CAMPAIGN is ``op`` (headroom and disabled-state current), ``neg`` (negative
+resistance) or ``tran-<unit>[,<unit>...]`` (transients, see ``TRANSIENTS``;
+one batch job). ``collect`` takes one unit at a time.
+``grade n|h BASE_DIR HALF_DIR`` grades one of ``PAIRS``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import gzip
+import hashlib
+import json
+import math
+import sys
+from array import array
+from bisect import bisect_left
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SIM = HERE.parent
+REPO = SIM.parent
+sys.path.insert(0, str(SIM))
+
+from harness import fixtures, measure, passives, verdicts  # noqa: E402
+from harness.pdk import find_pdk  # noqa: E402
+
+NETLIST = REPO / "design" / "netlist" / "pierce_osc.spice"
+PERIOD = 1.0 / 24e6
+
+#: Capacitance from each pin to ground outside the netlist: board capacitor,
+#: 2 pF pad with ESD and 0.5 pF stray (draft spec in PR #9). The netlist holds
+#: the 8 pF MIM; device capacitance is in the models.
+C_EXT = {"N": 9e-12 + 2.5e-12, "H": 13e-12 + 2.5e-12}
+#: ESR of each must-fail-to-start crystal, above the largest motional-plane
+#: resistance its C0 allows (about 2.5 kohm for N, 0.5 kohm for H).
+ESR_CONTROL = {"N": 5000.0, "H": 1000.0}
+
+#: The sibling's 25 points: (process, temperature, supply).
+POINTS = [("tt", 25, 1.80)] + [
+    (p, t, v) for p in ("ss", "ff", "sf", "fs") for t in (-40, 25, 125) for v in (1.62, 1.98)
+]
+
+#: name: (fixture, ESR override, max step = T/div, stop time s, kind)
+TRANSIENTS = {
+    "n200": ("N", None, 200, 1.0e-3, "start"),
+    "n400": ("N", None, 400, 1.0e-3, "start"),
+    # H grows about nine times slower than N, so it needs a longer record;
+    # T/400 over that record does not fit one batch job.
+    "h100": ("H", None, 100, 3.5e-3, "start"),
+    "h200": ("H", None, 200, 3.5e-3, "start"),
+    # nesr1k was meant as the N control. 1 kohm is below N's negative
+    # resistance, so it starts; kept because a record holds its result.
+    "nesr1k": ("N", 1000.0, 200, 0.3e-3, "start"),
+    "nfail": ("N", ESR_CONTROL["N"], 200, 0.3e-3, "start"),
+    "hfail": ("H", ESR_CONTROL["H"], 200, 0.3e-3, "start"),
+    "noff": ("N", None, 50, 2.0e-3, "standby"),
+    "hoff": ("H", None, 50, 1.5e-3, "standby"),
+}
+#: Halved-step pairs: (base run, run at half its maximum step).
+PAIRS = {"n": ("n200", "n400"), "h": ("h100", "h200")}
+#: Motional current a standby run starts its ring-down from, A (above the
+#: settled amplitude the start-up runs reach).
+I_RINGDOWN = 2e-3
+EXPORT_PER_PERIOD = 32
+
+#: Draft limits (README.md). Active current is OPEN; it is not graded.
+LIMITS = verdicts.Limits(
+    t_start_max_s=2e-3, p_xtal_max_w=100e-6, duty_min=0.45, duty_max=0.55,
+    f_target_hz=24e6, pull_ppm_max=100.0, i_supply_max_a=math.inf,
+)
+BOUNDS = verdicts.StepBounds(
+    t_start_rel=0.05, p_xtal_rel=0.05, duty_abs=0.01, frequency_ppm=10.0, i_supply_rel=0.05,
+)
+SETTINGS = verdicts.Settings(min_irms_a=1e-5, amplitude_band=0.01, period_band_ppm=10.0)
+
+#: Stacked branches of the netlist, VDD side first. Names are instance names.
+BRANCHES = {
+    "reference, output leg (n1)": ("xmp1", "xmn1"),
+    "reference, diode leg (pg)": ("xmp2", "xmn2"),
+    "detector source (q)": ("xmpf", "xmn4"),
+    "detector sink (q)": ("xmpf", "xmdet"),
+    "regulator mirror (pgg)": ("xmpg", "xmn5"),
+    "gain stage (XOUT)": ("xmgainp", "xmgainn"),
+    "sense bias (nb)": ("xmpb3", "xmnb"),
+    "clock sense (sense)": ("xmsensp", "xmsensn"),
+}
+OP_KEYS = ("id", "vgs", "vds", "vdsat", "vth")
+OP_NODES = ("n1", "pg", "ns", "q", "gq", "pgg", "gd", "nb", "sn", "sp", "sense")
+
+
+def netlist_text(flavour: str = "01v8") -> str:
+    """The committed netlist; ``lvt`` swaps every core PMOS for
+    ``pfet_01v8_lvt`` at the same size (its shortest channel is 0.35 um)."""
+    text = NETLIST.read_text()
+    if flavour == "01v8":
+        return text
+    lines = []
+    for line in text.splitlines():
+        if "sky130_fd_pr__pfet_01v8 " in line:
+            line = line.replace("pfet_01v8 ", "pfet_01v8_lvt ").replace("l=0.15", "l=0.35")
+        lines.append(line)
+    return "\n".join(lines) + "\n"
+
+
+def devices(text: str) -> dict[str, str]:
+    """``{instance: model}`` of the netlist's MOS devices."""
+    out = {}
+    for line in text.splitlines():
+        words = line.split()
+        if words and words[0].lower().startswith("xm"):
+            model = next(w for w in words if w.startswith("sky130_fd_pr__"))
+            out[words[0].lower()] = model
+    return out
+
+
+def head(title: str, pdk, process: str, temp: float, vdd: float, flavour: str) -> list[str]:
+    root = str(pdk.path.parent)
+    models = [s.replace(root, "$PDK_ROOT") for s in passives.model_lines(pdk, process)]
+    return [
+        f"* {title} -- GENERATED by sim/pierce/run.py, do not edit",
+        *models,
+        f".temp {temp}",
+        netlist_text(flavour),
+        f"Vdd vdd 0 {vdd}",
+        "Cl clk 0 50f",
+    ]
+
+
+def pins(name: str) -> list[str]:
+    return [f"Ce1 xin 0 {C_EXT[name]!r}", f"Ce2 xout 0 {C_EXT[name]!r}"]
+
+
+def op_deck(pdk, process, temp, vdd, flavour, enabled) -> str:
+    """Operating point with the series branch of crystal N removed."""
+    text = netlist_text(flavour)
+    prints = ["print -i(vdd) v(xin) v(xout)"]
+    prints += [f"print v(x1.{n})" for n in OP_NODES]
+    if enabled:
+        for inst, model in devices(text).items():
+            prints += [f"print @m.x1.{inst}.m{model}[{k}]" for k in OP_KEYS]
+    return "\n".join([
+        *head("operating point", pdk, process, temp, vdd, flavour),
+        f"Ven en 0 {vdd if enabled else 0}",
+        "X1 vdd 0 xin xout en clk pierce_osc",
+        *pins("N"),
+        f"C0 xin xout {fixtures.NOMINAL.c_0!r}",
+        ".control", "set numdgt=8", "op", *prints, ".endc", ".end", "",
+    ])
+
+
+def neg_deck(pdk, process, temp, vdd, name) -> str:
+    fixture = fixtures.FIXTURES[name]
+    active = [f"Ven en 0 {vdd}", "X1 vdd 0 xin xout en clk pierce_osc", *pins(name)]
+    return "\n".join([
+        *head("negative resistance", pdk, process, temp, vdd, "01v8"),
+        *fixtures.motional_port_netlist(fixture, active),
+        ".control", "set numdgt=10", "ac lin 1601 23.95meg 24.11meg",
+        "wrdata out.txt re(v(xin,xout)) im(v(xin,xout))", ".endc", ".end", "",
+    ])
+
+
+def tran_deck(pdk, name: str) -> str:
+    """One typical-corner transient. A ``start`` run solves the disabled
+    operating point and raises EN at t = 0. A ``standby`` run holds EN low and
+    lets an initial motional current ring down through the clamps."""
+    fx, esr, div, tstop, kind = TRANSIENTS[name]
+    fixture = fixtures.FIXTURES[fx]
+    if esr:
+        fixture = fixture.with_esr(esr)
+    start = kind == "start"
+    tstep, tmax = PERIOD / EXPORT_PER_PERIOD, PERIOD / div
+    return "\n".join([
+        *head(f"transient {name}", pdk, "tt", 25, 1.8, "01v8"),
+        "Ven en 0 pwl(0 0 10n 1.8)" if start else "Ven en 0 0",
+        "X1 vdd 0 xin xout en clk pierce_osc",
+        *pins(fx),
+        fixture.crystal().subckt(),
+        "Xx xin xout xtal" + ("" if start else f" i0={I_RINGDOWN!r}"),
+        *verdicts.charge_integrator_lines("Vdd"),
+        ".options method=trap interp",
+        ".save v(xin) v(xout) i(l.xx.lm) v(clk) v(qsupply)",
+        ".control",
+        f"tran {tstep!r} {tstop!r} 0 {tmax!r}" + ("" if start else " uic"),
+        "let vd = v(xin)-v(xout)",
+        "let im = i(l.xx.lm)",
+        "let clock = v(clk)",
+        "let charge = v(qsupply)",
+        "write out.raw vd im clock charge",
+        ".endc", ".end", "",
+    ])
+
+
+def units(campaign: str, pdk) -> dict[str, tuple[str, list[str], float]]:
+    """``{unit id: (deck, outputs, timeout_s)}``."""
+    out: dict = {}
+    if campaign == "op":
+        for flavour in ("01v8", "lvt"):
+            for temp in (-40, 125):
+                out[f"head_{flavour}_ss_{temp}"] = (
+                    op_deck(pdk, "ss", temp, 1.62, flavour, True), [], 60)
+        for process, temp, vdd in POINTS:
+            out[f"off_{process}_{temp}_{vdd}"] = (
+                op_deck(pdk, process, temp, vdd, "01v8", False), [], 60)
+    elif campaign == "neg":
+        for name in ("N", "H"):
+            for process, temp, vdd in POINTS:
+                out[f"neg_{name}_{process}_{temp}_{vdd}"] = (
+                    neg_deck(pdk, process, temp, vdd, name), ["out.txt"], 60)
+    else:
+        for name in campaign.removeprefix("tran-").split(","):
+            out[name] = (tran_deck(pdk, name), ["out.raw"], 7000)
+    return out
+
+
+def write_decks(campaign: str, directory: Path) -> None:
+    pdk = find_pdk()
+    directory.mkdir(parents=True, exist_ok=True)
+    spiceinit = [
+        line for line in (SIM / "spiceinit").read_text().splitlines()
+        if line and not line.startswith("*")
+    ]
+    spiceinit.append("set num_threads=1")
+    decks = []
+    for uid, (deck, outputs, timeout) in units(campaign, pdk).items():
+        (directory / f"{uid}.spice").write_text(deck)
+        decks.append({"id": uid, "deck": f"{uid}.spice", "outputs": outputs,
+                      "timeout_s": timeout})
+    request = {
+        "backend": "batch",
+        "models": {"pdk": "sky130A"},
+        "decks": decks,
+        "options": {"ngspice_init": spiceinit, "max_workers": min(len(decks), 16)},
+    }
+    if campaign.startswith("tran-"):
+        request["batch"] = {"image_profile": "simlong", "job_timeout_s": 7150,
+                            "max_job_seconds": 7200}
+    (directory / "request.json").write_text(json.dumps(request, indent=2) + "\n")
+
+
+def read_raw(path: Path) -> dict[str, list[float]]:
+    """A binary ngspice rawfile of real vectors."""
+    data = path.read_bytes()
+    header, body = data.split(b"Binary:\n", 1)
+    lines = header.decode().splitlines()
+    n = int(next(x for x in lines if x.startswith("No. Variables:")).split(":")[1])
+    start = next(i for i, x in enumerate(lines) if x.startswith("Variables:")) + 1
+    # ngspice wraps a `let` vector's name by its guessed type: i(im), v(clock).
+    names = [lines[start + i].split()[1].split("(")[-1].rstrip(")") for i in range(n)]
+    values = array("d")
+    values.frombytes(body[: len(body) // (8 * n) * (8 * n)])
+    return {name: values[i::n].tolist() for i, name in enumerate(names)}
+
+
+def unit_dir(out: Path, uid: str) -> Path:
+    found = [p.parent for p in out.rglob("*") if p.parent.name == uid]
+    if not found:
+        raise FileNotFoundError(f"no output directory for unit {uid} under {out}")
+    return found[0]
+
+
+def printed(log: str) -> dict[str, float]:
+    out = {}
+    for line in log.splitlines():
+        parts = line.split(" = ")
+        if len(parts) == 2:
+            try:
+                out[parts[0].strip()] = float(parts[1])
+            except ValueError:
+                pass
+    return out
+
+
+def stdout_of(directory: Path) -> str:
+    """The unit's ngspice stdout, as the batch deck runner keeps it."""
+    return (directory / "stdout.bin").read_text(errors="replace")
+
+
+def collect_op(out: Path) -> dict:
+    result: dict = {"headroom": {}, "disabled": {}}
+    for uid in units("op", find_pdk()):
+        values = printed(stdout_of(unit_dir(out, uid)))
+        nodes = {k: v for k, v in values.items() if not k.startswith("@")}
+        if uid.startswith("off_"):
+            result["disabled"][uid[4:]] = {
+                "i_vdd_a": nodes["-i(vdd)"], "v_xin": nodes["v(xin)"], "v_xout": nodes["v(xout)"]}
+            continue
+        _, flavour, process, temp = uid.split("_")
+        mos = {}
+        for inst, model in devices(netlist_text(flavour)).items():
+            mos[inst] = {k: values[f"@m.x1.{inst}.m{model}[{k}]"] for k in OP_KEYS}
+        result["headroom"][f"{flavour}_{process}_{temp}"] = {"nodes": nodes, "mos": mos}
+    return result
+
+
+def collect_neg(out: Path) -> dict:
+    rows = []
+    for name in ("N", "H"):
+        fixture = fixtures.FIXTURES[name]
+        for process, temp, vdd in POINTS:
+            uid = f"neg_{name}_{process}_{temp}_{vdd}"
+            samples = [
+                [float(x) for x in line.split()]
+                for line in (unit_dir(out, uid) / "out.txt").read_text().splitlines()
+            ]
+            freqs = [s[0] for s in samples]
+            zs = [complex(s[1], s[3]) for s in samples]
+            grade = fixtures.negative_resistance(freqs, zs, fixture.crystal(), 3.0)
+            control = fixtures.negative_resistance(
+                freqs, zs, fixture.with_esr(ESR_CONTROL[name]).crystal(), 1.0)
+            rows.append({"crystal": name, "process": process, "temp_c": temp, "vdd": vdd,
+                         **grade, "control_verdict": control["verdict"]})
+    return {"rows": rows}
+
+
+def ringdown(w: dict, tstop: float) -> dict:
+    """Standby figures over the last 100 us."""
+    t = w["time"]
+    a = bisect_left(t, tstop - 100e-6)
+    span = t[-1] - t[a]
+    return {
+        "window_s": [t[a], t[-1]],
+        "i_vdd_a": (w["charge"][-1] - w["charge"][a]) / span,
+        "im_peak_a": max(map(abs, w["im"][a:])),
+        "vd_peak_v": max(map(abs, w["vd"][a:])),
+        "clk_max_v": max(map(abs, w["clock"][a:])),
+    }
+
+
+def waveforms(out: Path, name: str) -> verdicts.Waveforms:
+    _, _, div, tstop, _ = TRANSIENTS[name]
+    w = read_raw(unit_dir(out, name) / "out.raw")
+    return verdicts.Waveforms(
+        t=w["time"], vd=w["vd"], im=w["im"], clk=w["clock"], charge=w["charge"],
+        vdd=1.8, t_end=tstop, tmax=PERIOD / div)
+
+
+def envelope(w: verdicts.Waveforms, points: int = 50) -> list[list[float]]:
+    """``[t, motional RMS, swing]`` at evenly spaced cycles."""
+    rows = verdicts.cycles(w)
+    if not rows:
+        return []
+    step = max(1, len(rows) // points)
+    return [[r["t_end"], r["irms"], r["vpp"]] for r in rows[::step] + rows[-1:]]
+
+
+def collect_tran(out: Path, name: str) -> dict:
+    fx, esr, div, tstop, kind = TRANSIENTS[name]
+    result: dict = {"name": name, "crystal": fx, "esr_override_ohm": esr,
+                    "max_step_periods": f"T/{div}", "stop_s": tstop, "kind": kind}
+    if kind == "standby":
+        result["standby"] = ringdown(read_raw(unit_dir(out, name) / "out.raw"), tstop)
+        return result
+    fixture = fixtures.FIXTURES[fx]
+    if esr:
+        fixture = fixture.with_esr(esr)
+    w = waveforms(out, name)
+    result["analysis"] = verdicts.analyze(w, fixture, SETTINGS)
+    result["envelope_t_irms_vpp"] = envelope(w)
+    return result
+
+
+def grade_pair(crystal: str, out_base: Path, out_half: Path) -> dict:
+    base, half = PAIRS[crystal]
+    fixture = fixtures.FIXTURES[crystal.upper()]
+    graded = verdicts.evaluate(
+        waveforms(out_base, base), waveforms(out_half, half), fixture, LIMITS, BOUNDS, SETTINGS)
+    return {"status": graded["status"], "rows": graded["rows"]}
+
+
+def dump(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(data, indent=1, sort_keys=True) + "\n"
+    if path.suffix == ".gz":
+        path.write_bytes(gzip.compress(text.encode(), mtime=0))
+    else:
+        path.write_text(text)
+
+
+def provenance(directory: Path, report: Path | None) -> dict:
+    info: dict = {
+        "netlist_sha256": hashlib.sha256(NETLIST.read_bytes()).hexdigest(),
+        "deck_sha256": {p.stem: hashlib.sha256(p.read_bytes()).hexdigest()
+                        for p in sorted(directory.glob("*.spice"))},
+    }
+    if report and report.is_file():
+        env = json.loads(report.read_text()).get("environment", {})
+        remote = env.get("remote") or {}
+        worker = remote.get("worker_environment") or env.get("worker_environment") or {}
+        info["job_id"] = remote.get("job_id")
+        info["instance_type"] = remote.get("instance_type")
+        info["engine_version"] = env.get("engine_version")
+        info["klt_version"] = env.get("klt_version")
+        info["pdk_stamp"] = (worker.get("pdk") or {}).get("stamp_text")
+    return info
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("decks", "collect", "grade"))
+    parser.add_argument("campaign")
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("record", type=Path, nargs="?")
+    parser.add_argument("--report", type=Path)
+    args = parser.parse_args()
+    if args.action == "decks":
+        write_decks(args.campaign, args.directory)
+        return 0
+    if args.action == "grade":
+        # campaign = n|h; directory = base run dir; record = halved-step run dir
+        print(json.dumps(grade_pair(args.campaign, args.directory / "out",
+                                    args.record / "out"), indent=1))
+        return 0
+    out = args.directory / "out"
+    if args.campaign == "op":
+        data = collect_op(out)
+    elif args.campaign == "neg":
+        data = collect_neg(out)
+    else:
+        data = collect_tran(out, args.campaign.removeprefix("tran-"))
+    data["provenance"] = provenance(args.directory, args.report)
+    dump(args.record / f"{args.campaign}.json", data)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
