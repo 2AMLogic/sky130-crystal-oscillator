@@ -7,10 +7,11 @@ Testbenches and PVT corner results (ngspice). harness/ carries the generic sim-h
 | Module | Holds |
 |---|---|
 | `harness/bvd.py` | BVD crystal, ideal Pierce stage, closed-form and exact references |
-| `harness/fixtures.py` | The nominal (`N`) and worst-case (`H`) crystals; motional-plane negative resistance |
+| `harness/fixtures.py` | The nominal (`N`), worst-case (`H`) and pulling-sensitive (`S`) crystals; motional-plane negative resistance |
 | `harness/measure.py` | Waveform and sweep extractors |
 | `harness/spice.py` | PDK-free behavioural decks and runner |
-| `harness/verdicts.py` | Settling, halved-step and supply-current rules; graded transient rows |
+| `harness/verdicts.py` | Settling screen, halved-step and supply-current rules; interval grading and start-up times |
+| `harness/orbit.py` | Periodic orbit by harmonic balance on the crystal branch: settled-value intervals |
 | `harness/noise.py` | Held noise source, noise decks and spectrum, phase-noise and jitter estimators |
 
 A transient deck for `verdicts.py` must export the solver-integrated feed

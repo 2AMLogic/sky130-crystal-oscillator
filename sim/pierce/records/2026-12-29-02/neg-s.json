@@ -1,0 +1,27 @@
+{
+ "provenance": {
+  "deck_sha256": {
+   "neg_S_tt_25_1.8": "f226f2cb8b4d0759b57985d6e74bca135ac75ba618cc728f842854c9c72f1288"
+  },
+  "engine_version": "47",
+  "instance_type": null,
+  "job_id": null,
+  "klt_version": "0.9.2.dev111+g978f7464fae1",
+  "netlist_sha256": "5833a7298699c690a4d52d706f23e436402a86796a50426db2daa8fd8ecb653d",
+  "pdk_stamp": null
+ },
+ "rows": [
+  {
+   "control_verdict": "fail",
+   "crystal": "S",
+   "f_root_hz": 24018090.77761821,
+   "process": "tt",
+   "r_neg_ohm": 486.74111178863143,
+   "ratio": 24.33705558943157,
+   "reason": "",
+   "temp_c": 25,
+   "vdd": 1.8,
+   "verdict": "pass"
+  }
+ ]
+}

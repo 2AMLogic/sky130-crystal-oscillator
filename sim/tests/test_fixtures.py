@@ -50,7 +50,7 @@ class CrystalFixtureTests(unittest.TestCase):
 class MotionalPlaneTests(unittest.TestCase):
     def sweep(self, fixture, g_m):
         stage = bvd.PierceStage(g_m, 2 * fixture.c_load_rated, 2 * fixture.c_load_rated)
-        freqs = [fixture.f_s + 6.0 * k for k in range(2001)]
+        freqs = [fixture.f_s + 6.0 * k for k in range(3501)]
         zs = [1.0 / (1.0 / stage.impedance(1j * bvd.TAU * f) + 1j * bvd.TAU * f * fixture.c_0)
               for f in freqs]
         return stage, freqs, zs

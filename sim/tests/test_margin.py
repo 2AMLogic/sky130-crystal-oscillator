@@ -1,8 +1,10 @@
 """Pure parts of ``sim/pierce/margin.py``: the run 1 grading rules. No PDK."""
 
+import json
 import math
 import sys
 import unittest
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pierce"))
@@ -53,6 +55,16 @@ class CampaignTests(unittest.TestCase):
     def test_condition_count(self):
         units = len(margin.PROCESSES) * len(margin.PASSIVES)
         self.assertEqual(units * len(margin.CIRCUITS) * len(margin.FREQS_MHZ), 33750)
+
+    def test_archived_sweep_matches_its_summary(self):
+        record = Path(margin.__file__).parent / "records" / "2026-12-29-03"
+        summary = json.loads((record / "summary.json").read_text())
+        for campaign, filename in (("margin", "margin.csv.gz"), ("gain_removed", "removed.csv.gz")):
+            with self.subTest(campaign=campaign):
+                rows = margin.read_csv(record / filename)
+                counts = Counter(row["status"] for row in rows)
+                self.assertEqual(len(rows), 33750)
+                self.assertEqual(counts, Counter(summary[campaign]["counts"]))
 
     def test_omitted_condition_is_incomplete_and_a_miss_wins(self):
         row = dict.fromkeys(margin.CONDITION_KEYS, 0) | {"status": "pass"}
