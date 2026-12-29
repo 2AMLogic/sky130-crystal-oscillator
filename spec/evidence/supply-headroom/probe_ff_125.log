@@ -1,0 +1,26 @@
+
+Note: Compatibility modes selected: hs a
+
+
+Circuit: * sky130 op-point probe: diode |vgs| at 1 ua and 10 ua, off leakage. ff 125 c, vddmax 1.98 v
+
+option SCALE: Scale is set to 1e-06 for instance and model parameters
+option SCALE: Scale is set to 1e-06 for instance and model parameters
+option SCALE: Scale is set to 1e-06 for instance and model parameters
+option SCALE: Scale is set to 1e-06 for instance and model parameters
+Doing analysis at TEMP = 125.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+ Reference value :  0.00000e+00
+No. of Data Rows : 1
+nfet_01v8      vgs_1u= 0.47972 vgs_10u= 0.621123
+nfet_01v8      ioff_A= 1.18721E-10
+pfet_01v8 vgs_1u= 0.750597 vgs_10u= 0.945904
+pfet_01v8 ioff_A= 2.81113E-12
+pfet_01v8_lvt vgs_1u= 0.145421 vgs_10u= 0.356679
+pfet_01v8_lvt ioff_A= 4.10795E-07
+nfet_g5v0d10v5 vgs_1u= 0.551672 vgs_10u= 0.724457
+nfet_g5v0d10v5 ioff_A= 1.33736E-09
+pfet_g5v0d10v5 vgs_1u= 0.702484 vgs_10u= 0.904739
+pfet_g5v0d10v5 ioff_A= 3.49938E-11
+Note: Simulation executed from .control section 
