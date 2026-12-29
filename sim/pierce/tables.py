@@ -130,6 +130,93 @@ def clock(data: list[dict]) -> str:
     return "\n".join(out)
 
 
+def _span(value, scale: float, digits: int) -> str:
+    """An interval as ``lo to hi``; ``—`` for a missing bound."""
+    return " to ".join("—" if v is None else f"{v * scale:.{digits}f}" for v in value)
+
+
+def orbit_pairs(data: list[dict]) -> str:
+    """Both timesteps of every orbit and how far apart they are."""
+    out = ["| Crystal | Quantity | T/200 | T/400 | Difference |", "|---|---|---:|---:|---:|"]
+    for name, entry in (item for d in data for item in d["crystals"].items()):
+        steps = [entry["orbit"].get(k, {"error": "not run"}) for k in ("T/200", "T/400")]
+        if any("error" in s for s in steps):
+            out.append(f"| {name} | **incomplete** | "
+                       + " | ".join(s.get("error", "solved") for s in steps) + " | — |")
+            continue
+        coarse, fine = steps
+        pair = entry["pair"]
+        for label, key, scale, fmt, delta in (
+                ("Frequency (Hz)", "frequency_hz", 1.0, ".2f", f"{pair['frequency_ppm']:.3f} ppm"),
+                ("Motional current, peak (µA)", "current_a", 1e6, ".2f",
+                 f"{pair['current_rel'] * 100:.3f} %"),
+                ("Drive power (µW)", "drive_w", 1e6, ".4f", f"{pair['drive_rel'] * 100:.3f} %"),
+                ("Supply current (µA)", "i_supply_a", 1e6, ".2f",
+                 f"{pair['i_supply_rel'] * 100:.3f} %")):
+            out.append(f"| {name} | {label} | {coarse[key] * scale:{fmt}} "
+                       f"| {fine[key] * scale:{fmt}} | {delta} |")
+    return "\n".join(out)
+
+
+def orbit_intervals(data: list[dict]) -> str:
+    out = ["| Crystal | Quantity | Settled interval | Verdict |", "|---|---|---:|---|"]
+    for name, entry in (item for d in data for item in d["crystals"].items()):
+        if "interval" not in entry:
+            out.append(f"| {name} | all | — | incomplete |")
+            continue
+        for label, key, scale, digits, row in (
+                ("Frequency (Hz)", "frequency_hz", 1.0, 1, None),
+                ("Frequency error (ppm)", "frequency_error_ppm", 1.0, 2, "frequency"),
+                ("Motional current, peak (µA)", "motional_current_peak_a", 1e6, 2, None),
+                ("Drive power (µW)", "drive_w", 1e6, 4, "drive"),
+                ("Supply current (µA)", "i_supply_a", 1e6, 2, "i_act"),
+                ("Differential swing (V p-p)", "vpp_v", 1.0, 4, None),
+                ("Duty, shortest cycle (%)", "duty_min", 100.0, 2, "duty"),
+                ("Duty, longest cycle (%)", "duty_max", 100.0, 2, "duty")):
+            out.append(f"| {name} | {label} | {_span(entry['interval'][key], scale, digits)} "
+                       f"| {entry['verdict'].get(row, '—')} |")
+    return "\n".join(out)
+
+
+def startup(data: list[dict]) -> str:
+    """Nominal start-up transients against the orbit intervals."""
+    out = ["| Unit | Max step | 90 % swing (ms) | Settled within 1 % (ms) | Record (ms) "
+           "| Tail swing (V p-p) | Tail I_m rms (µA) | START |",
+           "|---|---|---:|---:|---:|---:|---:|---|"]
+    for r in data:
+        out.append(
+            f"| `{r['unit']}` | {r['max_step_periods']} | {_span(r['t90_s'], 1e3, 3)} "
+            f"| {_span([r['t_settled_earliest_s'], r['t_settled_s']], 1e3, 3)} "
+            f"| {r['record_end_s'] * 1e3:.2f} | {r['tail_vpp_v']:.4f} "
+            f"| {r['tail_irms_a'] * 1e6:.2f} "
+            f"| {r['verdict'] if r['crystal'] != 'S' else '— (FREQ only)'} |")
+    out += ["", "| Unit | `CLK_OUT` periods / crystal cycles | Periods after settled "
+            "| f raw (Hz) | f, step shift removed (Hz) | Duty, single cycles (%) |",
+            "|---|---:|---:|---:|---:|---:|"]
+    for r in data:
+        tail = r["clock_tail"]
+        if not tail["complete"]:
+            out.append(f"| `{r['unit']}` | {tail['periods']} (incomplete) | — | — | — | — |")
+            continue
+        after = r["clock_periods_after_settled"]
+        out.append(
+            f"| `{r['unit']}` | {tail['periods']} / {tail['xtal_cycles']} "
+            f"| {'—' if after is None else after} | {tail['f_raw_hz']:.1f} "
+            f"| {tail['f_step_corrected_hz']:.1f} "
+            f"| {_span([tail['duty_min'], tail['duty_max']], 100.0, 2)} |")
+    return "\n".join(out)
+
+
+def high_esr(data: list[dict]) -> str:
+    out = ["| Unit | ESR (Ω) | State | Record (ms) | Tail I_m peak (A) | Tail CLK swing (V) |",
+           "|---|---:|---|---:|---:|---:|"]
+    for r in data:
+        out.append(f"| `{r['unit']}` | {r['esr_ohm']:.2f} | {r['state']} "
+                   f"| {r['record_end_s'] * 1e3:.2f} | {r['tail_im_peak_a']:.3g} "
+                   f"| {r['tail_clk_swing_v']:.3g} |")
+    return "\n".join(out)
+
+
 def main() -> int:
     record = Path(sys.argv[1])
     op = record / "op.json"
@@ -149,6 +236,18 @@ def main() -> int:
     if clocks:
         print()
         print(clock(clocks))
+    orbits = [json.loads(p.read_text()) for p in sorted(record.glob("orbit*.json"))]
+    if orbits:
+        print()
+        print(orbit_pairs(orbits), orbit_intervals(orbits), sep="\n\n")
+    starts = [json.loads(p.read_text()) for p in sorted(record.glob("start-*.json"))]
+    nominal = [s for s in starts if "esr_ohm" not in s]
+    if nominal:
+        print()
+        print(startup(nominal))
+    if len(starts) > len(nominal):
+        print()
+        print(high_esr([s for s in starts if "esr_ohm" in s]))
     return 0
 
 
