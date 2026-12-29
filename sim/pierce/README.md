@@ -16,7 +16,8 @@ python3 sim/pierce/periodic.py decks nh /tmp/nh      # paired steps for N and H
 python3 sim/pierce/periodic.py decks s /tmp/s        # paired steps for S
 
 klt sim /tmp/nh/request.json -o /tmp/nh/out --wait-for-capacity 600 --report-out /tmp/nh/report.json
-python3 sim/pierce/periodic.py collect nh /tmp/nh sim/pierce/records/<id> --report /tmp/nh/report.json
+python3 sim/pierce/periodic.py collect nh /tmp/nh sim/pierce/records/<id> --report /tmp/nh/report.json \
+    --trace TRACE.json   # once per crystal: a real-Q tran-*.json or start-*.json
 python3 sim/pierce/periodic.py start h100 /tmp/h100 sim/pierce/records/<id>   # needs orbit.json
 python3 sim/pierce/run.py collect tran-h100 /tmp/h100 sim/pierce/records/<id>
 ```
@@ -28,7 +29,8 @@ periodic orbit solved independently of start-up
 ([`periodic.py`](periodic.py), [`harness/orbit.py`](../harness/orbit.py)):
 the series branch is replaced by a sinusoidal current whose amplitude and
 frequency are solved for. Real-Q transients from enable, with the 0.5 nA seed,
-give the start-up times and show that the orbit is the one reached. Their
+give the start-up times and show that the orbit is the one reached; without
+such a trace `collect` grades DRIVE, I-ACT and DUTY `incomplete`. Their
 frequency is not used: trapezoidal integration moves it by about
 `-(2*pi*step/period)^2/12`, -82 ppm at T/200.
 

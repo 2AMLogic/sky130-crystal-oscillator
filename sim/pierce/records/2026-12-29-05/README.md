@@ -22,8 +22,12 @@ have no decay run at the section 4 ESR.
 | START, seeded from enable | **incomplete** | **incomplete** | **incomplete** |
 | High-ESR decay at 2 × `R_neg` | **incomplete** | **incomplete** | decays ([record 02](../2026-12-29-02/README.md)) |
 
-The verdict column in `tables.md` is what the interval alone gives. The table
-above is the grade: it also needs the orbit to be the one reached after enable.
+The verdicts in `orbit.json` and `tables.md` follow this table. DRIVE, I-ACT
+and DUTY need a real-Q trace on this netlist that ends within 1 % of the orbit's
+current and swing (`orbit.json`, `reached`): N's is
+[`tran-n200`](../2026-12-29-01/tran-n200.json), and H has none. FREQ is
+`incomplete` from any orbit. The verdicts were recomputed from the stored orbit
+values with `periodic.intervals()`; the intervals did not change.
 
 ## Paired step (section 4 "Halved step")
 
@@ -113,12 +117,12 @@ Orbit units are measured; transient units on the fleet are not.
   T/200) and paired steps (20 units, the `nh` and `s` grids). 45 corners give
   1440 units, about 69 unit-hours at 173 s, or 4.3 job-hours at 16 units per
   job. S timing is assumed equal to N and H.
-- **Start-up and high-ESR transients.** Per corner about 5.6 ms of simulated
-  time at T/200 (N 1.0, H 2.2, S 1.5, three controls of 0.3). The only rates
+- **Start-up and high-ESR transients.** Per corner about 6.9 ms of simulated
+  time at T/200 (N 1.0, H 3.5, S 1.5, three controls of 0.3). The only rates
   available are from single local units, 0.38 s/µs (record 02) to 1.2 s/µs
-  (a probe on a loaded host). That is 27 to 84 unit-hours over 45 corners. No
-  single unit exceeds about 45 minutes, inside the 7000 s unit limit.
-- **Total** about 100 to 150 unit-hours, 6 to 10 job-hours. With four jobs at
+  (a probe on a loaded host). That is 33 to 104 unit-hours over 45 corners. No
+  single unit exceeds about 70 minutes, inside the 7000 s unit limit.
+- **Total** about 100 to 170 unit-hours, 6 to 11 job-hours. With four jobs at
   once that is 2 to 3 hours of running. The shortfall seen here is admission,
   not run time: one admission in about 2.4 hours. A campaign should use few,
   large requests and be able to resume.
@@ -131,6 +135,7 @@ and mismatch runs (#19, #20) are not in these figures.
 ```sh
 python3 sim/pierce/periodic.py decks nh /tmp/nh
 klt sim /tmp/nh/request.json -o /tmp/nh/out --wait-for-capacity 600 --report-out /tmp/nh/report.json
-python3 sim/pierce/periodic.py collect nh /tmp/nh sim/pierce/records/<id> --report /tmp/nh/report.json
+python3 sim/pierce/periodic.py collect nh /tmp/nh sim/pierce/records/<id> --report /tmp/nh/report.json \
+    --trace sim/pierce/records/2026-12-29-01/tran-n200.json
 python3 sim/pierce/tables.py sim/pierce/records/<id>
 ```

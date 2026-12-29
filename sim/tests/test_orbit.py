@@ -4,6 +4,7 @@ import cmath
 import json
 import math
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -108,10 +109,42 @@ class IntervalGradingTests(unittest.TestCase):
             "drive_w": 24.3e-6, "i_supply_a": 0.9e-3, "vpp_v": 1.4,
             "duty_min": 0.49, "duty_max": 0.51,
         }
-        self.assertEqual(periodic.intervals("N", orbit, orbit)["verdict"]["i_act"], "fail")
-        self.assertEqual(periodic.intervals("H", orbit, orbit)["verdict"]["i_act"], "pass")
-        over = {**orbit, "i_supply_a": 1.3e-3}
-        self.assertEqual(periodic.intervals("H", over, over)["verdict"]["i_act"], "fail")
+        trace = {"irms_a": 0.9e-3 / math.sqrt(2.0), "vpp_v": 1.4}
+
+        def i_act(name, o):
+            return periodic.intervals(name, o, o, trace)["verdict"]["i_act"]
+
+        self.assertEqual(i_act("N", orbit), "fail")
+        self.assertEqual(i_act("H", orbit), "pass")
+        self.assertEqual(i_act("H", {**orbit, "i_supply_a": 1.3e-3}), "fail")
+
+    def test_orbit_rows_need_a_trace_that_arrives(self):
+        orbit = {
+            "harmonic_fraction": 0.0, "errors": {"x_port_ohm": 0.0},
+            "frequency_hz": F, "x_port_ohm": 600.0, "current_a": 0.9e-3,
+            "drive_w": 24.3e-6, "i_supply_a": 0.2e-3, "vpp_v": 1.4,
+            "duty_min": 0.49, "duty_max": 0.51,
+        }
+        near = {"irms_a": 0.9e-3 / math.sqrt(2.0), "vpp_v": 1.4}
+        for trace, grade in ((None, "incomplete"), (near, "pass"),
+                             ({**near, "vpp_v": 1.3}, "incomplete")):
+            verdict = periodic.intervals("H", orbit, orbit, trace)["verdict"]
+            self.assertEqual({verdict[k] for k in ("drive", "duty", "i_act")}, {grade})
+            # FREQ is a CLK_OUT count, which an orbit does not measure.
+            self.assertEqual(verdict["frequency"], "incomplete")
+
+    def test_a_trace_must_be_of_the_same_netlist_and_crystal_esr(self):
+        data = {"crystal": "H", "tail_irms_a": 1e-3, "tail_vpp_v": 1.0,
+                "provenance": {"netlist_sha256": "abc"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "start.json"
+            path.write_text(json.dumps(data))
+            self.assertEqual(periodic.read_trace(path, "abc")[0], "H")
+            with self.assertRaisesRegex(ValueError, "netlist"):
+                periodic.read_trace(path, "def")
+            path.write_text(json.dumps({**data, "esr_ohm": 400.0}))
+            with self.assertRaisesRegex(ValueError, "ESR"):
+                periodic.read_trace(path, "abc")
 
     def test_uncertain_settling_stays_incomplete_past_the_deadline(self):
         reference = {"vpp_v": [1.0, 1.1], "irms_a": [1.0, 1.1]}
@@ -286,7 +319,7 @@ class SensitiveFixtureTests(unittest.TestCase):
             ]
             short = periodic.collect("s", Path("."))
         self.assertTrue(entry["pair"]["agrees"])
-        self.assertEqual(entry["verdict"], {"frequency": "pass"})
+        self.assertEqual(entry["verdict"], {"frequency": "incomplete"})
         self.assertIn("frequency_hz", entry["interval"])
         self.assertIn("outside the record", short["units"][missing]["error"])
         orbit = short["crystals"]["S"]["orbit"]

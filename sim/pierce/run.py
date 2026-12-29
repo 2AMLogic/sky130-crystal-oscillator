@@ -64,10 +64,9 @@ NEG_FIXTURES = {"neg": ("N", "H", "S"), "neg-s": ("S",)}
 TRANSIENTS = {
     "n200": ("N", None, 200, 1.0e-3, "start"),
     "n400": ("N", None, 400, 1.0e-3, "start"),
-    # H grows more slowly than N, so it needs a longer record. In record
-    # 2026-12-28-01 its envelope is within 1 % by about 1.3 ms.
-    "h100": ("H", None, 100, 2.2e-3, "start"),
-    "h200": ("H", None, 200, 2.2e-3, "start"),
+    # H grows about nine times slower than N, so it needs a longer record.
+    "h100": ("H", None, 100, 3.5e-3, "start"),
+    "h200": ("H", None, 200, 3.5e-3, "start"),
     "s100": ("S", None, 100, 1.5e-3, "start"),
     "s200": ("S", None, 200, 1.5e-3, "start"),
     "nfail": ("N", ESR_CONTROL["N"], 200, 0.3e-3, "start"),

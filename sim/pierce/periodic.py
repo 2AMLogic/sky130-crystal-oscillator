@@ -4,12 +4,17 @@ times measured against them (method: ``harness/orbit.py``).
 
     periodic.py decks   GRID DIR              forced-branch decks + request.json
     klt sim DIR/request.json -o DIR/out --wait-for-capacity 600 --report-out DIR/report.json
-    periodic.py collect GRID DIR RECORD_DIR --report DIR/report.json
+    periodic.py collect GRID DIR RECORD_DIR --report DIR/report.json [--trace JSON]...
     periodic.py start   UNIT DIR RECORD_DIR   times of one run.py transient
 
 GRID is a key of ``GRIDS``. ``collect`` writes ``orbit.json`` for N/H and
 ``orbit-s.json`` for S; ``start`` reads the corresponding reference and writes
 ``start-UNIT.json``. All at tt, 25 C, 1.80 V, nominal pads.
+
+An orbit alone does not show that it is the one reached after enable. ``--trace``
+names a real-Q transient (``tran-*.json`` or ``start-*.json``) of one crystal on
+the same netlist; without one that arrives at the orbit, that crystal's DRIVE,
+I-ACT and DUTY are ``incomplete``. FREQ is never graded from an orbit.
 """
 
 from __future__ import annotations
@@ -178,9 +183,37 @@ def solve(name: str, units: list[dict]) -> dict:
     return out
 
 
-def intervals(name: str, coarse: dict, fine: dict) -> dict:
-    """Settled-value intervals from the halved-step pair of orbits, and the
-    pair's agreement against spec section 4."""
+def read_trace(path: Path, netlist_sha256: str) -> tuple[str, dict]:
+    """``(crystal, end of trace)`` of a real-Q transient on the same netlist."""
+    data = json.loads(path.read_text())
+    if data["provenance"]["netlist_sha256"] != netlist_sha256:
+        raise ValueError(f"{path}: trace is of a different netlist")
+    if data.get("esr_ohm") or data.get("esr_override_ohm"):
+        raise ValueError(f"{path}: trace is of a high-ESR crystal")
+    if "tail_irms_a" in data:  # start(): already corrected for RMS_BIAS
+        irms, vpp = data["tail_irms_a"], data["tail_vpp_v"]
+    else:  # run.collect_tran(): raw per-cycle RMS
+        _, irms, vpp = data["envelope_t_irms_vpp"][-1]
+        irms /= RMS_BIAS
+    path = path.resolve()
+    root = HERE.parents[1]
+    source = path.relative_to(root) if path.is_relative_to(root) else path
+    return data["crystal"], {"source": source.as_posix(), "irms_a": irms, "vpp_v": vpp}
+
+
+def arrives(trace: dict, interval: dict, band: float = 0.01) -> bool:
+    """Whether the end of a trace is within ``band`` of the orbit intervals."""
+    return all(interval[key][0] * (1.0 - band) <= trace[key]
+               <= interval[key][1] * (1.0 + band) for key in ("irms_a", "vpp_v"))
+
+
+def intervals(name: str, coarse: dict, fine: dict, trace: dict | None = None) -> dict:
+    """Settled-value intervals from the halved-step pair of orbits, the pair's
+    agreement against spec section 4, and the rows they can grade.
+
+    ``trace`` (from ``read_trace``) is the evidence that this orbit is the one
+    reached. FREQ is ``f_out`` counted on ``CLK_OUT`` (spec section 5), which
+    a forced run does not measure, so it stays ``incomplete`` here."""
     fixture = fixtures.FIXTURES[name]
     h = fine["harmonic_fraction"]
     dfdx = 1.0 / (4.0 * math.pi * fixture.l_m)  # d f / d X near series resonance
@@ -214,22 +247,22 @@ def intervals(name: str, coarse: dict, fine: dict) -> dict:
         pair[k] <= 0.05 for k in ("current_rel", "drive_rel", "i_supply_rel"))
     duty = [out["duty_min"][0], out["duty_max"][1]]
     verdict = {
-        "frequency": verdicts.grade_interval(
-            out["frequency_error_ppm"], floor=-100.0, ceiling=100.0),
         "drive": verdicts.grade_interval(out["drive_w"], ceiling=100e-6),
         "duty": verdicts.grade_interval(duty, floor=0.45, ceiling=0.55),
     }
     if name == "S":  # spec section 2: S is used for FREQ only
-        verdict = {"frequency": verdict["frequency"]}
+        verdict = {}
     else:
         verdict["i_act"] = verdicts.grade_interval(
             out["i_supply_a"], ceiling=600e-6 if name == "N" else 1.2e-3)
-    if not pair["agrees"]:
+    reached = None if trace is None else {**trace, "arrives": arrives(trace, out)}
+    if not (pair["agrees"] and reached and reached["arrives"]):
         verdict = dict.fromkeys(verdict, "incomplete")
-    return {"interval": out, "pair": pair, "verdict": verdict}
+    verdict["frequency"] = "incomplete"
+    return {"interval": out, "pair": pair, "reached": reached, "verdict": verdict}
 
 
-def collect(grid: str, directory: Path) -> dict:
+def collect(grid: str, directory: Path, traces: dict | None = None) -> dict:
     units = {}
     ids = unit_ids(grid)
     for uid, (name, current, f, _) in ids.items():
@@ -255,7 +288,8 @@ def collect(grid: str, directory: Path) -> dict:
         entry: dict = {"orbit": solved}
         keys = [f"T/{d}" for d in DIVS]
         if all(k in solved and "error" not in solved[k] for k in keys):
-            entry.update(intervals(name, solved[keys[0]], solved[keys[1]]))
+            entry.update(intervals(name, solved[keys[0]], solved[keys[1]],
+                                   (traces or {}).get(name)))
         result["crystals"][name] = entry
     return result
 
@@ -358,12 +392,15 @@ def main() -> int:
     parser.add_argument("directory", type=Path)
     parser.add_argument("record", type=Path, nargs="?")
     parser.add_argument("--report", type=Path)
+    parser.add_argument("--trace", type=Path, action="append", default=[])
     args = parser.parse_args()
     if args.action == "decks":
         write_decks(args.name, args.directory)
         return 0
     if args.action == "collect":
-        data = collect(args.name, args.directory)
+        netlist = run.provenance(args.directory, None)["netlist_sha256"]
+        data = collect(args.name, args.directory,
+                       dict(read_trace(p, netlist) for p in args.trace))
         path = args.record / ("orbit.json" if args.name == "nh" else f"orbit-{args.name}.json")
     else:
         data = start(args.name, args.directory, args.record)

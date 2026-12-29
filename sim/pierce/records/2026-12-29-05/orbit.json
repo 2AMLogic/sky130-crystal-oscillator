@@ -101,11 +101,12 @@
     "frequency_ppm": 0.008496070735830585,
     "i_supply_rel": 0.0008084218452526493
    },
+   "reached": null,
    "verdict": {
-    "drive": "pass",
-    "duty": "pass",
-    "frequency": "pass",
-    "i_act": "pass"
+    "drive": "incomplete",
+    "duty": "incomplete",
+    "frequency": "incomplete",
+    "i_act": "incomplete"
    }
   },
   "N": {
@@ -209,10 +210,16 @@
     "frequency_ppm": 0.014853521190794083,
     "i_supply_rel": 0.002079323019082757
    },
+   "reached": {
+    "arrives": true,
+    "irms_a": 0.00046719313303673064,
+    "source": "sim/pierce/records/2026-12-29-01/tran-n200.json",
+    "vpp_v": 1.0949362135835972
+   },
    "verdict": {
     "drive": "pass",
     "duty": "pass",
-    "frequency": "pass",
+    "frequency": "incomplete",
     "i_act": "pass"
    }
   }

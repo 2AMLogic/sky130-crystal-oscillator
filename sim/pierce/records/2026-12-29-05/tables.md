@@ -13,18 +13,21 @@
 | Crystal | Quantity | Settled interval | Verdict |
 |---|---|---:|---|
 | H | Frequency (Hz) | 24000607.7 to 24000608.7 | — |
-| H | Frequency error (ppm) | 25.32 to 25.36 | pass |
+| H | Frequency error (ppm) | 25.32 to 25.36 | incomplete |
 | H | Motional current, peak (µA) | 907.12 to 907.40 | — |
-| H | Drive power (µW) | 24.6860 to 24.7014 | pass |
-| H | Supply current (µA) | 216.82 to 217.43 | pass |
+| H | Drive power (µW) | 24.6860 to 24.7014 | incomplete |
+| H | Supply current (µA) | 216.82 to 217.43 | incomplete |
 | H | Differential swing (V p-p) | 0.9096 to 0.9098 | — |
-| H | Duty, shortest cycle (%) | 49.02 to 49.52 | pass |
-| H | Duty, longest cycle (%) | 49.03 to 49.53 | pass |
+| H | Duty, shortest cycle (%) | 49.02 to 49.52 | incomplete |
+| H | Duty, longest cycle (%) | 49.03 to 49.53 | incomplete |
 | N | Frequency (Hz) | 24001448.7 to 24001449.4 | — |
-| N | Frequency error (ppm) | 60.36 to 60.39 | pass |
+| N | Frequency error (ppm) | 60.36 to 60.39 | incomplete |
 | N | Motional current, peak (µA) | 661.12 to 661.72 | — |
 | N | Drive power (µW) | 4.3708 to 4.3787 | pass |
 | N | Supply current (µA) | 97.52 to 97.96 | pass |
 | N | Differential swing (V p-p) | 1.0956 to 1.0966 | — |
 | N | Duty, shortest cycle (%) | 48.92 to 49.42 | pass |
 | N | Duty, longest cycle (%) | 48.92 to 49.44 | pass |
+
+- H, orbit reached after enable: no trace given.
+- N, orbit reached after enable: `sim/pierce/records/2026-12-29-01/tran-n200.json` arrives at it.

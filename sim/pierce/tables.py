@@ -175,6 +175,15 @@ def orbit_intervals(data: list[dict]) -> str:
                 ("Duty, longest cycle (%)", "duty_max", 100.0, 2, "duty")):
             out.append(f"| {name} | {label} | {_span(entry['interval'][key], scale, digits)} "
                        f"| {entry['verdict'].get(row, '—')} |")
+    out.append("")
+    for name, entry in (item for d in data for item in d["crystals"].items()):
+        if "interval" not in entry:
+            continue
+        reached = entry["reached"]
+        basis = "no trace given" if reached is None else (
+            f"`{reached['source']}` "
+            f"{'arrives at it' if reached['arrives'] else 'does not arrive at it'}")
+        out.append(f"- {name}, orbit reached after enable: {basis}.")
     return "\n".join(out)
 
 
