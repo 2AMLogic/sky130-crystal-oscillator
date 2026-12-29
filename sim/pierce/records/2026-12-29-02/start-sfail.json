@@ -1,0 +1,28 @@
+{
+ "crystal": "S",
+ "esr_ohm": 973.4822235772629,
+ "first_samples_im_a": [
+  3.944304526105059e-31,
+  7.330341827974958e-11
+ ],
+ "max_step_periods": "T/200",
+ "provenance": {
+  "deck_sha256": {
+   "sfail": "bfbebaaa2d4fdfeda6176478c9c8fc9c980e94e15300ccf173868dd8c772ef1e"
+  },
+  "engine_version": "47",
+  "instance_type": null,
+  "job_id": null,
+  "klt_version": "0.9.2.dev111+g978f7464fae1",
+  "netlist_sha256": "5833a7298699c690a4d52d706f23e436402a86796a50426db2daa8fd8ecb653d",
+  "pdk_stamp": null
+ },
+ "record_end_s": 0.00030000000000000003,
+ "seed_a": 5e-10,
+ "state": "not_oscillating",
+ "tail_clk_max_v": 0.2903722471255434,
+ "tail_clk_min_v": 0.2903722397887782,
+ "tail_clk_swing_v": 7.3367651953759605e-09,
+ "tail_im_peak_a": 3.052021169527118e-14,
+ "unit": "sfail"
+}

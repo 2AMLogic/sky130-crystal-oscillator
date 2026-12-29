@@ -7,8 +7,9 @@ times measured against them (method: ``harness/orbit.py``).
     periodic.py collect GRID DIR RECORD_DIR --report DIR/report.json
     periodic.py start   UNIT DIR RECORD_DIR   times of one run.py transient
 
-GRID is a key of ``GRIDS``. ``collect`` writes ``orbit.json``; ``start`` reads
-it and writes ``start-UNIT.json``. All at tt, 25 C, 1.80 V, nominal pads.
+GRID is a key of ``GRIDS``. ``collect`` writes ``orbit.json`` for N/H and
+``orbit-s.json`` for S; ``start`` reads the corresponding reference and writes
+``start-UNIT.json``. All at tt, 25 C, 1.80 V, nominal pads.
 """
 
 from __future__ import annotations
@@ -34,12 +35,14 @@ from harness.pdk import find_pdk  # noqa: E402
 CYCLES, WINDOW = 2400, 512
 #: Halved-step pair of the orbit, as T/div of the source period.
 DIVS = (200, 400)
+S_CURRENTS = (0.6e-3, 0.8e-3, 1.0e-3, 1.2e-3)
 #: name: {crystal: (source frequency Hz, [current amplitudes A], [divs])}.
 #: The source frequency only sets where the port impedance is sampled; the
 #: orbit frequency is solved from the measured reactance.
 GRIDS: dict = {
     # S has no earlier transient to start from: a wide scan first.
-    "scan": {"S": (24.0e6, [0.6e-3, 0.8e-3, 1.0e-3, 1.2e-3], [200])},
+    "scan": {"S": (24.0e6, S_CURRENTS, (DIVS[0],))},
+    "s": {"S": (24.0e6, S_CURRENTS, DIVS)},
     # N and H: +/-1 % about the amplitude of record 2026-12-28-01's transients.
     "nh": {
         "N": (24_001_450.0, [656e-6, 663e-6, 670e-6], list(DIVS)),
@@ -213,10 +216,11 @@ def intervals(name: str, coarse: dict, fine: dict) -> dict:
         "drive": verdicts.grade_interval(out["drive_w"], ceiling=100e-6),
         "duty": verdicts.grade_interval(duty, floor=0.45, ceiling=0.55),
     }
-    if name == "N":
-        verdict["i_act"] = verdicts.grade_interval(out["i_supply_a"], ceiling=600e-6)
     if name == "S":  # spec section 2: S is used for FREQ only
         verdict = {"frequency": verdict["frequency"]}
+    else:
+        verdict["i_act"] = verdicts.grade_interval(
+            out["i_supply_a"], ceiling=600e-6 if name == "N" else 1.2e-3)
     if not pair["agrees"]:
         verdict = dict.fromkeys(verdict, "incomplete")
     return {"interval": out, "pair": pair, "verdict": verdict}
@@ -224,16 +228,25 @@ def intervals(name: str, coarse: dict, fine: dict) -> dict:
 
 def collect(grid: str, directory: Path) -> dict:
     units = {}
-    for uid, (name, current, f, _) in unit_ids(grid).items():
-        raw = run.read_raw(run.unit_dir(directory / "out", uid) / "out.raw")
-        units[uid] = measure_unit(raw, name, current, f)
+    ids = unit_ids(grid)
+    for uid, (name, current, f, _) in ids.items():
+        try:
+            raw = run.read_raw(run.unit_dir(directory / "out", uid) / "out.raw")
+            units[uid] = measure_unit(raw, name, current, f)
+        except (FileNotFoundError, ValueError) as exc:
+            units[uid] = {"error": str(exc)}
     result: dict = {"grid": grid, "units": units, "crystals": {}}
     for name, (_, _, divs) in GRIDS[grid].items():
         solved = {}
         for div in divs:
-            mine = [units[u] for u, v in unit_ids(grid).items() if v[0] == name and v[3] == div]
+            mine = [uid for uid, (crystal, _, _, step) in ids.items()
+                    if crystal == name and step == div]
+            failed = [uid for uid in mine if "error" in units[uid]]
+            if failed:
+                solved[f"T/{div}"] = {"error": f"could not measure {', '.join(failed)}"}
+                continue
             try:
-                solved[f"T/{div}"] = solve(name, mine)
+                solved[f"T/{div}"] = solve(name, [units[uid] for uid in mine])
             except ValueError as exc:
                 solved[f"T/{div}"] = {"error": str(exc)}
         entry: dict = {"orbit": solved}
@@ -248,11 +261,13 @@ def start_times(rows: list[dict], reference: dict, hold: int = 32) -> dict:
     """Spec section 4 "Startup" against the settled-value intervals."""
     refs = {"vpp": reference["vpp_v"], "irms": reference["irms_a"]}
     lo, hi = (verdicts.first_hold(rows, "vpp", 0.9 * v, hold) for v in refs["vpp"])
-    settled = verdicts.settled_time(rows, refs, 0.01)
+    earliest, latest = verdicts.settled_time_bounds(rows, refs, 0.01)
     last = rows[-hold:]
     return {
         "t90_s": [lo, hi],
-        "t_settled_s": settled,
+        "t90_observed_through_s": rows[-hold - 1]["t_end"] if len(rows) > hold else 0.0,
+        "t_settled_s": latest,
+        "t_settled_earliest_s": earliest,
         "record_end_s": rows[-1]["t_end"],
         "tail_vpp_v": math.fsum(r["vpp"] for r in last) / len(last),
         "tail_irms_a": math.fsum(r["irms"] for r in last) / len(last),
@@ -261,16 +276,21 @@ def start_times(rows: list[dict], reference: dict, hold: int = 32) -> dict:
 
 def grade_start(name: str, times: dict) -> str:
     """START: N needs 90 % swing by 2 ms, the others settled by 10 ms."""
-    value = times["t90_s"][1] if name == "N" else times["t_settled_s"]
-    limit = 2e-3 if name == "N" else 10e-3
-    if value is None:
-        return "fail" if times["record_end_s"] > limit else "incomplete"
-    return "pass" if value <= limit else "fail"
+    if name == "N":
+        lo, hi = times["t90_s"]
+        limit, observed = 2e-3, times["t90_observed_through_s"]
+    else:
+        lo, hi = times["t_settled_earliest_s"], times["t_settled_s"]
+        limit, observed = 10e-3, times["record_end_s"]
+    if hi is not None and hi <= limit:
+        return "pass"
+    if (lo is not None and lo > limit) or (lo is None and observed > limit):
+        return "fail"
+    return "incomplete"
 
 
 def start(uid: str, directory: Path, record: Path) -> dict:
     name, esr, div, _, _ = run.TRANSIENTS[uid]
-    fixture = fixtures.FIXTURES[name]
     w = run.waveforms(directory / "out", uid)
     rows = verdicts.cycles(w)
     for row in rows:
@@ -279,14 +299,16 @@ def start(uid: str, directory: Path, record: Path) -> dict:
                     "seed_a": run.I_SEED,
                     "first_samples_im_a": [w.im[0], w.im[min(len(w.im) - 1, 8)]]}
     if esr:
-        fixture = fixture.with_esr(esr)
         tail = w.t.index(next(x for x in w.t if x >= w.t_end * 0.9))
+        clk_low, clk_high = min(w.clk[tail:]), max(w.clk[tail:])
         result.update(
             esr_ohm=esr, state=verdicts.oscillation_state(rows, run.SETTINGS),
+            record_end_s=w.t[-1], tail_clk_min_v=clk_low, tail_clk_max_v=clk_high,
             tail_im_peak_a=max(map(abs, w.im[tail:])),
-            tail_clk_swing_v=max(w.clk[tail:]) - min(w.clk[tail:]))
+            tail_clk_swing_v=clk_high - clk_low)
         return result
-    reference = json.loads((record / "orbit.json").read_text())["crystals"][name]["interval"]
+    orbit_path = record / ("orbit-s.json" if name == "S" else "orbit.json")
+    reference = json.loads(orbit_path.read_text())["crystals"][name]["interval"]
     result.update(start_times(rows, reference))
     result["verdict"] = grade_start(name, result)
     return result
@@ -305,12 +327,15 @@ def main() -> int:
         return 0
     if args.action == "collect":
         data = collect(args.name, args.directory)
-        path = args.record / ("orbit.json" if args.name != "scan" else "orbit-scan.json")
+        path = args.record / ("orbit.json" if args.name == "nh" else f"orbit-{args.name}.json")
     else:
         data = start(args.name, args.directory, args.record)
         path = args.record / f"start-{args.name}.json"
     data["provenance"] = run.provenance(args.directory, args.report)
     run.dump(path, data)
+    if args.action == "collect" and any("error" in unit for unit in data["units"].values()):
+        print(f"Some orbit units could not be measured. See {path}.", file=sys.stderr)
+        return 1
     return 0
 
 

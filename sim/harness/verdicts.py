@@ -443,17 +443,33 @@ def tail_interval(t: list[float], y: list[float], tau_max: float,
 
 
 def settled_time(rows: list[dict], references: dict, band: float) -> float | None:
-    """End of the first cycle from which every later cycle is within ``band``
-    of every value in its reference interval (``{key: [lo, hi]}``); ``None``
-    if the record does not end inside the band."""
-    first = None
-    for row in rows:
-        inside = all(
-            hi * (1.0 - band) <= row[key] <= lo * (1.0 + band)
-            for key, (lo, hi) in references.items()
-        )
-        if not inside:
-            first = None
-        elif first is None:
-            first = row["t_end"]
-    return first
+    """Earliest cycle after which settling is guaranteed by the references."""
+    return settled_time_bounds(rows, references, band)[1]
+
+
+def settled_time_bounds(rows: list[dict], references: dict,
+                        band: float) -> tuple[float | None, float | None]:
+    """Return the first cycle ends from which settling is possible and guaranteed.
+
+    Each quantity must stay within ``band`` of a single steady value for the
+    whole suffix. A bound is ``None`` when no such suffix exists in the record.
+    """
+    if not 0.0 <= band < 1.0:
+        raise ValueError("settling band must be in [0, 1)")
+    below, above = 1.0 - band, 1.0 + band
+    earliest = latest = None
+    suffix = {key: (math.inf, -math.inf) for key in references}
+    for row in reversed(rows):
+        guaranteed = possible = True
+        for key, (lo, hi) in references.items():
+            low, high = suffix[key]
+            low, high = min(low, row[key]), max(high, row[key])
+            suffix[key] = low, high
+            guaranteed &= hi * below <= low and high <= lo * above
+            possible &= max(lo, high / above) <= min(hi, low / below)
+        if guaranteed:
+            latest = row["t_end"]
+        elif not possible:
+            break
+        earliest = row["t_end"]
+    return earliest, latest

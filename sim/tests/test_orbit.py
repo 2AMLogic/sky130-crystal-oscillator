@@ -6,6 +6,7 @@ import math
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 SIM = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SIM))
@@ -100,6 +101,40 @@ class IntervalGradingTests(unittest.TestCase):
         self.assertEqual(verdicts.grade_interval([1, 2], floor=1, ceiling=2), "pass")
         self.assertEqual(verdicts.grade_interval([3, 4], ceiling=2), "fail")
 
+    def test_active_current_ceiling_at_typical_depends_on_the_fixture(self):
+        orbit = {
+            "harmonic_fraction": 0.0, "errors": {"x_port_ohm": 0.0},
+            "frequency_hz": F, "x_port_ohm": 600.0, "current_a": 0.9e-3,
+            "drive_w": 24.3e-6, "i_supply_a": 0.9e-3, "vpp_v": 1.4,
+            "duty_min": 0.49, "duty_max": 0.51,
+        }
+        self.assertEqual(periodic.intervals("N", orbit, orbit)["verdict"]["i_act"], "fail")
+        self.assertEqual(periodic.intervals("H", orbit, orbit)["verdict"]["i_act"], "pass")
+        over = {**orbit, "i_supply_a": 1.3e-3}
+        self.assertEqual(periodic.intervals("H", over, over)["verdict"]["i_act"], "fail")
+
+    def test_uncertain_settling_stays_incomplete_past_the_deadline(self):
+        reference = {"vpp_v": [1.0, 1.1], "irms_a": [1.0, 1.1]}
+        rows = [{"t_end": t, "vpp": 1.05, "irms": 1.05} for t in (9e-3, 11e-3)]
+        times = periodic.start_times(rows, reference)
+        self.assertEqual(times["t_settled_earliest_s"], 9e-3)
+        self.assertIsNone(times["t_settled_s"])
+        self.assertEqual(periodic.grade_start("H", times), "incomplete")
+
+    def test_possible_settling_requires_one_reference_for_the_suffix(self):
+        reference = {"vpp_v": [1.0, 1.1], "irms_a": [1.0, 1.1]}
+        rows = [{"t_end": 9e-3, "vpp": 1.0, "irms": 1.05},
+                {"t_end": 11e-3, "vpp": 1.1, "irms": 1.05}]
+        times = periodic.start_times(rows, reference)
+        self.assertEqual(times["t_settled_earliest_s"], 11e-3)
+        self.assertEqual(periodic.grade_start("H", times), "fail")
+
+    def test_swing_needs_enough_cycles_after_the_deadline(self):
+        reference = {"vpp_v": [1.0, 1.0], "irms_a": [1.0, 1.0]}
+        rows = [{"t_end": t, "vpp": 0.8, "irms": 0.8} for t in (1e-3, 2e-3, 3e-3)]
+        times = periodic.start_times(rows, reference, hold=2)
+        self.assertEqual(periodic.grade_start("N", times), "incomplete")
+
 
 class OrbitTests(unittest.TestCase):
     """Known answer: a port that is a negative resistance falling with current
@@ -143,6 +178,13 @@ class OrbitTests(unittest.TestCase):
 
 
 class DeckTests(unittest.TestCase):
+    pdk = Pdk("sky130", Path("/pdk/sky130A"), "sky130A", "test", "models.spice")
+
+    @staticmethod
+    def crystal_esr(deck):
+        subckt = next(line for line in deck.splitlines() if line.startswith(".subckt xtal "))
+        return float(next(word[3:] for word in subckt.split() if word.startswith("rm=")))
+
     def test_the_seed_pulse_carries_the_flux_of_0_5_na(self):
         for fixture in fixtures.FIXTURES.values():
             card = run.seeded_crystal(fixture)[0]
@@ -152,29 +194,43 @@ class DeckTests(unittest.TestCase):
             self.assertAlmostEqual(flux / fixture.l_m, 0.5e-9, delta=1e-15)
             self.assertIn("\nLm s n1", card)
 
-    def test_each_high_esr_crystal_has_twice_the_negative_resistance(self):
+    def test_each_high_esr_transient_uses_twice_the_recorded_resistance(self):
+        directory = SIM / "pierce" / "records"
+        records = [directory / "2026-12-29-01" / "neg.json",
+                   directory / "2026-12-29-02" / "neg-s.json"]
+        measured = {
+            row["crystal"]: row["r_neg_ohm"]
+            for record in records for row in json.loads(record.read_text())["rows"]
+            if (row["process"], row["temp_c"], row["vdd"]) == ("tt", 25, 1.8)
+        }
+        decks = run.units("tran-nfail,hfail,sfail", self.pdk)
         for name, fixture in fixtures.FIXTURES.items():
-            self.assertEqual(run.ESR_CONTROL[name], 2 * run.R_NEG[name])
-            unit = run.TRANSIENTS[f"{name.lower()}fail"]
-            self.assertEqual(unit[1], run.ESR_CONTROL[name])
-            self.assertGreater(unit[1], fixture.r_m)
+            with self.subTest(crystal=name):
+                uid = f"{name.lower()}fail"
+                self.assertEqual(run.R_NEG[name], measured[name])
+                self.assertGreater(run.TRANSIENTS[uid][1], fixture.r_m)
+                self.assertAlmostEqual(self.crystal_esr(decks[uid][0]), 2 * measured[name],
+                                       places=5)
+
+    def test_focused_s_sweep_matches_the_full_campaign(self):
+        full = run.units("neg", self.pdk)
+        focused = run.units("neg-s", self.pdk)
+        uid = "neg_S_tt_25_1.8"
+        self.assertEqual(focused, {uid: full[uid]})
 
     def test_clock_decks_use_the_seed_and_measured_tt_controls(self):
-        pdk = Pdk("sky130", Path("/pdk/sky130A"), "sky130A", "test", "models.spice")
         record = SIM / "pierce" / "records" / "2026-12-29-01" / "neg.json"
         tt_rows = {r["crystal"]: r for r in json.loads(record.read_text())["rows"]
                    if (r["process"], r["temp_c"], r["vdd"]) == ("tt", 25, 1.8)}
         for group, (_, _, controls) in run.CLOCK.items():
-            decks = run.units(f"clk-{group}", pdk)
+            decks = run.units(f"clk-{group}", self.pdk)
             for uid, (deck, _, _) in decks.items():
                 with self.subTest(group=group, unit=uid):
                     self.assertIn("\nVseed ", deck)
                     if uid in controls:
                         name = run.TRANSIENTS[uid][0]
-                        subckt = next(line for line in deck.splitlines()
-                                      if line.startswith(".subckt xtal "))
-                        esr = float(next(w[3:] for w in subckt.split() if w.startswith("rm=")))
-                        self.assertAlmostEqual(esr, 2 * tt_rows[name]["r_neg_ohm"], places=5)
+                        self.assertAlmostEqual(self.crystal_esr(deck),
+                                               2 * tt_rows[name]["r_neg_ohm"], places=5)
 
     def test_every_orbit_grid_runs_each_point_at_each_step(self):
         for grid in periodic.GRIDS:
@@ -188,6 +244,39 @@ class SensitiveFixtureTests(unittest.TestCase):
         s = fixtures.SENSITIVE
         self.assertAlmostEqual(s.f_s, 23.989098e6, delta=1.0)
         self.assertAlmostEqual(s.l_m, 4.40162e-3, delta=1e-8)
+
+    def test_s_grid_produces_a_frequency_interval_from_both_steps(self):
+        units = periodic.unit_ids("s")
+        self.assertEqual({(name, step) for name, _, _, step in units.values()},
+                         {("S", 200), ("S", 400)})
+
+        def measure_unit(_wave, name, current, f):
+            return {
+                "current_a": current, "f_source_hz": f, "harmonic_fraction": 0,
+                "r_port_ohm": 20.0 - 1e5 * (current - 0.9e-3),
+                "r_port_ohm_before": 20.0 - 1e5 * (current - 0.9e-3),
+                "x_port_ohm": 600.0, "x_port_ohm_before": 600.0,
+                "i_supply_a": 500e-6, "i_supply_a_before": 500e-6,
+                "vpp_v": 1.4, "duty_min": 0.49, "duty_max": 0.51,
+            }
+
+        with patch.object(run, "unit_dir", return_value=Path("mock-unit")), \
+             patch.object(run, "read_raw"), \
+             patch.object(periodic, "measure_unit", side_effect=measure_unit) as measure:
+            entry = periodic.collect("s", Path("."))["crystals"]["S"]
+            missing = next(iter(units))
+            measure.side_effect = [ValueError("window is outside the record")] + [
+                measure_unit(None, *args[:3]) for uid, args in units.items() if uid != missing
+            ]
+            short = periodic.collect("s", Path("."))
+        self.assertTrue(entry["pair"]["agrees"])
+        self.assertEqual(entry["verdict"], {"frequency": "pass"})
+        self.assertIn("frequency_hz", entry["interval"])
+        self.assertIn("outside the record", short["units"][missing]["error"])
+        orbit = short["crystals"]["S"]["orbit"]
+        self.assertIn(missing, orbit["T/200"]["error"])
+        self.assertIn("frequency_hz", orbit["T/400"])
+        self.assertNotIn("interval", short["crystals"]["S"])
 
 
 if __name__ == "__main__":

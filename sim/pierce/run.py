@@ -10,7 +10,8 @@ list on the batch fleet.
     run.py collect CAMPAIGN DIR RECORD_DIR [--report DIR/out/report.json]
 
 CAMPAIGN is ``op`` (headroom and disabled-state current), ``neg`` (negative
-resistance), ``clk-<group>`` (clock output at the points in ``CLOCK``), or
+resistance), ``neg-s`` (the single typical-corner S sweep),
+``clk-<group>`` (clock output at the points in ``CLOCK``), or
 ``tran-<unit>[,<unit>...]`` (one batch job for the selected ``TRANSIENTS``).
 Collect one transient at a time. Use ``periodic.py`` for settled values.
 Pass ``--netlist FILE`` to run a campaign on a baseline netlist.
@@ -43,9 +44,9 @@ PERIOD = 1.0 / 24e6
 #: the 8 pF MIM; device capacitance is in the models.
 C_EXT = {"N": 9e-12 + 2.5e-12, "H": 13e-12 + 2.5e-12, "S": 5e-12 + 2.5e-12}
 #: Small-signal R_neg in ohms at tt, 25 C, 1.80 V with nominal pads.
-#: N and H are the tt rows of records/2026-12-29-01/neg.json. S uses
-#: neg_S_tt_25_1.8 on the same netlist and PDK (root at 24.018091 MHz).
-R_NEG = {"N": 1236.864401, "H": 337.354884, "S": 486.741112}
+#: N and H are the tt rows of records/2026-12-29-01/neg.json.
+#: S is the row of records/2026-12-29-02/neg-s.json.
+R_NEG = {"N": 1236.8644007768082, "H": 337.35488393984724, "S": 486.74111178863143}
 #: ESR of each must-fail-to-start crystal: twice that (spec section 4).
 ESR_CONTROL = {name: 2.0 * r for name, r in R_NEG.items()}
 #: Seed current in L_m at enable, A (spec section 4, "Startup").
@@ -57,6 +58,7 @@ SEED_WIDTH, SEED_EDGE = 1e-9, 1e-11
 POINTS = [("tt", 25, 1.80)] + [
     (p, t, v) for p in ("ss", "ff", "sf", "fs") for t in (-40, 25, 125) for v in (1.62, 1.98)
 ]
+NEG_FIXTURES = {"neg": ("N", "H", "S"), "neg-s": ("S",)}
 
 #: name: (fixture, ESR override, max step = T/div, stop time s, kind)
 TRANSIENTS = {
@@ -310,6 +312,13 @@ def collect_clock(out: Path, group: str) -> dict:
             "controls": {name: collect_tran(out, name)["analysis"] for name in controls}}
 
 
+def neg_points(campaign: str):
+    """Yield the unit ID, fixture and PVT for each requested AC sweep."""
+    for name in NEG_FIXTURES[campaign]:
+        for process, temp, vdd in (POINTS[:1] if name == "S" else POINTS):
+            yield f"neg_{name}_{process}_{temp}_{vdd}", name, process, temp, vdd
+
+
 def units(campaign: str, pdk) -> dict[str, tuple[str, list[str], float]]:
     """``{unit id: (deck, outputs, timeout_s)}``."""
     out: dict = {}
@@ -323,11 +332,9 @@ def units(campaign: str, pdk) -> dict[str, tuple[str, list[str], float]]:
                 op_deck(pdk, process, temp, vdd, "01v8", True), [], 60)
             out[f"off_{process}_{temp}_{vdd}"] = (
                 op_deck(pdk, process, temp, vdd, "01v8", False), [], 60)
-    elif campaign == "neg":
-        for name in ("N", "H", "S"):
-            for process, temp, vdd in (POINTS[:1] if name == "S" else POINTS):
-                out[f"neg_{name}_{process}_{temp}_{vdd}"] = (
-                    neg_deck(pdk, process, temp, vdd, name), ["out.txt"], 60)
+    elif campaign in NEG_FIXTURES:
+        for uid, name, process, temp, vdd in neg_points(campaign):
+            out[uid] = (neg_deck(pdk, process, temp, vdd, name), ["out.txt"], 60)
     elif campaign.startswith("clk-"):
         points, div, controls = CLOCK[campaign.removeprefix("clk-")]
         for process, temp, vdd in points:
@@ -435,23 +442,21 @@ def collect_op(out: Path) -> dict:
     return result
 
 
-def collect_neg(out: Path) -> dict:
+def collect_neg(out: Path, campaign: str = "neg") -> dict:
     rows = []
-    for name in ("N", "H", "S"):
+    for uid, name, process, temp, vdd in neg_points(campaign):
         fixture = fixtures.FIXTURES[name]
-        for process, temp, vdd in (POINTS[:1] if name == "S" else POINTS):
-            uid = f"neg_{name}_{process}_{temp}_{vdd}"
-            samples = [
-                [float(x) for x in line.split()]
-                for line in (unit_dir(out, uid) / "out.txt").read_text().splitlines()
-            ]
-            freqs = [s[0] for s in samples]
-            zs = [complex(s[1], s[3]) for s in samples]
-            grade = fixtures.negative_resistance(freqs, zs, fixture.crystal(), 3.0)
-            control = fixtures.negative_resistance(
-                freqs, zs, fixture.with_esr(ESR_CONTROL[name]).crystal(), 1.0)
-            rows.append({"crystal": name, "process": process, "temp_c": temp, "vdd": vdd,
-                         **grade, "control_verdict": control["verdict"]})
+        samples = [
+            [float(x) for x in line.split()]
+            for line in (unit_dir(out, uid) / "out.txt").read_text().splitlines()
+        ]
+        freqs = [s[0] for s in samples]
+        zs = [complex(s[1], s[3]) for s in samples]
+        grade = fixtures.negative_resistance(freqs, zs, fixture.crystal(), 3.0)
+        control = fixtures.negative_resistance(
+            freqs, zs, fixture.with_esr(ESR_CONTROL[name]).crystal(), 1.0)
+        rows.append({"crystal": name, "process": process, "temp_c": temp, "vdd": vdd,
+                     **grade, "control_verdict": control["verdict"]})
     return {"rows": rows}
 
 
@@ -547,8 +552,8 @@ def main() -> int:
     out = args.directory / "out"
     if args.campaign == "op":
         data = collect_op(out)
-    elif args.campaign == "neg":
-        data = collect_neg(out)
+    elif args.campaign in NEG_FIXTURES:
+        data = collect_neg(out, args.campaign)
     elif args.campaign.startswith("clk-"):
         data = collect_clock(out, args.campaign.removeprefix("clk-"))
     else:
