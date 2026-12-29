@@ -53,13 +53,25 @@ These are reported values, not row verdicts.
 | Edge undershoot / overshoot, all samples | down to −0.049 V, up to 52 mV above VDD |
 | Motional current, RMS | 0.366 to 0.572 mA |
 
-The motional current changes by at most 0.03 % across the kept window. A cycle
+The motional current changes by at most 0.04 % across the kept window. A cycle
 count one apart between crystal and clock in `tables.md` is the window's edge.
 
 Must fail to start (0.3 ms, `tt`): N with 5 kΩ and H with 1 kΩ are both
 `not_oscillating`.
 
-@@HALF@@
+### Halved step
+
+Three points were run again at T/400 (`clk-half.json`). One cycle per crystal
+cycle holds at both steps.
+
+| Point | Duty mean, T/200 | T/400 | Peak overshoot above VDD, T/200 | T/400 |
+|---|---:|---:|---:|---:|
+| `tt` 25 °C 1.80 V | 49.16 % | 49.17 % | 40 mV | 8 mV |
+| `ss` 125 °C 1.62 V | 49.24 % | 49.26 % | 40 mV | 3 mV |
+| `ff` −40 °C 1.98 V | 49.11 % | 49.10 % | 47 mV | 16 mV |
+
+Duty and the mid-interval levels agree. The overshoot and undershoot shrink with
+the step, so the T/200 extremes in the table above are mostly integration error.
 
 ## Negative resistance, 25 points
 
@@ -75,7 +87,11 @@ All are at least 3.0. The high-ESR controls grade `fail` at all 25 points.
 - The DC supply current with no signal rises, from 550 to 743 µA at `tt` and from
   720 to 1249 µA at `ff` 125 °C 1.98 V: with `sense` mid-supply the output
   inverter conducts until the oscillation builds up.
-@@ACTIVE@@
+- Running supply current at `tt` 25 °C 1.80 V rises from 87.5 to 98.0 µA
+  (`tran-n200.json`, against the baseline's file of the same name). Start-up
+  (0.287 ms, was 0.285) and drive (4.34 µW, was 4.37) barely move. As in the
+  baseline, this 1 ms run fails the settling check, so no row is graded. Its
+  duty, 48.98 %, is read from 32 samples per period. Active current is OPEN.
 - `EN` low: 0.14 nA to 2.16 µA over the 25 points, as before. The ring-down
   runs were not repeated.
 
@@ -93,7 +109,8 @@ All on the batch fleet.
 | `op.json`, `op-base.json`, `neg.json` | `klt-sim-f06f16a9a9af` (one merged request, unit ids prefixed by campaign) |
 | `clk-1.json` | `klt-sim-3fba277c1810` |
 | `clk-2.json` | `klt-sim-e12faa4d744b` |
-@@JOBS@@
+| `clk-half.json` | `klt-sim-365311ad465f` |
+| `tran-n200.json` | `klt-sim-2a094ee51908` |
 
 The fleet runner is klt 0.10.0 and does not record the `ngspice_init` lines
 (`sim/spiceinit` plus `set num_threads=1`) in its report. Raw waveforms are not
