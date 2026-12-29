@@ -30,7 +30,8 @@ issue #6 is open.
 | Transient device sources calibrated against `.noise` at a fixed bias | 10, 22 |
 | Held streams carry their own level at +10 kHz; some had run 5–8 dB low, and denser streams replaced them | 27 |
 | A −120 dBc/Hz plant on the candidate reads −120.12 ± 0.73 dBc/Hz over twenty spectra at `T/800` | 43, 44 |
-| Three source sets add in power to the stage's records over eight realizations; one record's mean scatters about 2.9 dB | 52 |
+| Over eight realizations three source sets add in power to the stage's records in each edge and in the period jitter. The mean-edge sum at the row's band stood +1.94 ± 1.03 dB over the stage (record-by-record scatter 2.9 dB) | 52 |
+| Period jitter of the candidate on the dense streams: 1.820 ps (`T/400`) and 1.889 ps (`T/800`), eight realizations each, 3.62 % apart, inside its 5 % rule. The row stayed `incomplete` | 29 |
 | A measured current-to-edge path predicts several source groups' mean-edge noise to 0.11–1.10 dB; the NMOS bias branch is 2.09 dB short | 53 |
 
 **Not proven there:**
@@ -38,7 +39,8 @@ issue #6 is open.
 | Open item | Section |
 |---|---|
 | Both DUT rows are `incomplete` | 53 |
-| Period jitter of the output chain did not converge with the step through `T/800` | 21 |
+| Period jitter of the output chain, an early control, did not converge with the step through `T/800` (the later dense-stream candidate is in the table above) | 21 |
+| The +1.94 dB mean-edge difference of section 52 | 53 "What remains" |
 | The deck's own +10 kHz reading moves with solver settings (step truncation) | 35 |
 | White noise path, individual-edge residuals, record-to-record scatter | 53 "What remains" |
 | Phase-noise row at its record length at `T/800`; corners, supply, load | 53 "What remains" |
@@ -116,6 +118,13 @@ an unknown spectrum must not). Plant −120 dBc/Hz, limit ±1.5 dB.
 All six readings pass. The halved step moves the mean by 0.02 dB (limit 0.5),
 and the noiseless floor is about 58 dB under the plant.
 
+**Correction (PR #15 review).** `carrier_offset_hz` in
+[`results-crystal.json`](results-crystal.json) has the wrong sign. The offset,
+signal minus the 23.996 MHz mixer reference, is the **negative** of each
+recorded value: about −7.89 kHz at `T/100` and −1.97 kHz at `T/200`. The file
+is kept as written; the estimator is fixed, so a new reading differs from it in
+that field. The phase-noise levels do not depend on the sign.
+
 ### 3.3 Period jitter (no limit was stated; a comparison, not a pass)
 
 10 000 periods of the motional current, stream 0. Closed form for the plant:
@@ -151,8 +160,8 @@ unit ceiling.
    not been run with the crystal. A deck with both needs its own growth-rate and
    plant controls.
 3. The sibling has bias-dependent injection on its own oscillator and still
-   reports both rows `incomplete`, with solver error and step convergence among
-   the open items (section 1 above).
+   reports both rows `incomplete`, with the white noise path, edge residuals and
+   record scatter among the open items (section 1 above).
 4. Jitter is set by wideband noise at the clock buffer's edges. No buffer was
    simulated here.
 
@@ -165,16 +174,28 @@ From the repository root, with the pinned PDK and ngspice 47:
 
 ```sh
 python3 sim/noise/run.py device      # local, one unit at a time
-python3 sim/noise/run.py compose     # 20 decks in two requests
-cd sim/noise/_build/crystal
+python3 sim/noise/run.py compose     # 20 decks in two requests; prints their paths
+cd sim/noise/_build/crystal-<stamp>  # the directory compose printed
 klt sim short.json -o out-short --wait-for-capacity 600 --format json > short.report.json
 klt sim plant.json -o out-plant --wait-for-capacity 1500 --format json > plant.report.json
 cd -
-python3 sim/noise/run.py read-crystal sim/noise/_build/crystal
-python3 sim/noise/run.py read-jitter sim/noise/_build/crystal
+python3 sim/noise/run.py read-crystal sim/noise/_build/crystal-<stamp>
+python3 sim/noise/run.py read-jitter sim/noise/_build/crystal-<stamp>
 ```
+
+Each command writes into a new directory under `_build/` and lists the values
+that differ from the committed `results-*.json`, which it does not write. A new
+record is published under a new file name, beside the old one.
 
 Job ids, instance types, per-unit wall times and deck hashes of the recorded
 runs are in [`fleet.json`](fleet.json). Waveforms are not committed. The
 trapezoidal result is `run.py device` with `"gear"` replaced by `"trap"` in
-`run.py`.
+`run.py`; it is compared with the gear record.
+
+The recorded results were produced by the runner at commit `1023be1`. It was
+hardened afterwards: it refuses a missing or stale export, an ngspice error
+line, a transient that stops early and a jitter record under 10 000 periods,
+and it counts a touch at zero as no edge. The deck generators are unchanged.
+The hardened `device` run, with `set num_threads=1` added to the start-up
+settings on a loaded host, reproduced every value of `results-device.json`
+except the wall times, which are not compared.

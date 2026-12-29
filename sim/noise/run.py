@@ -7,8 +7,10 @@ From the repository root (``sim/noise/README.md`` gives the sequence):
     python3 sim/noise/run.py read-crystal DIR
     python3 sim/noise/run.py read-jitter DIR
 
-Outputs go to ``sim/noise/_build/`` (not committed); the results are written
-to ``sim/noise/results-*.json``.
+Everything a run writes goes to a new ``sim/noise/_build/<kind>-<stamp>/``
+(not committed). The committed ``sim/noise/results-*.json`` are the record and
+are never written here: each new result is compared with them. Publishing a new
+record means copying it in under a new name.
 """
 
 from __future__ import annotations
@@ -16,8 +18,8 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-import subprocess
 import sys
+import tempfile
 import time
 from bisect import bisect_left
 from pathlib import Path
@@ -25,7 +27,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
-from harness import noise, pdk  # noqa: E402
+from harness import noise, pdk, spice  # noqa: E402
 
 BUILD = HERE / "_build"
 # (hold, record, fastest shaped pole, Welch length) of the two device records.
@@ -33,27 +35,60 @@ DEVICE_RUNS = {"coarse": (1e-7, 4e-3, 5e6, 16384), "fine": (2e-9, 40e-6, math.in
 BANDS = ((1e4, 1e5), (1e5, 1e6), (1e6, 1e7), (1e7, 1e8))
 T_PLANT = 30e-3
 T_RATE = 200e-6
+T_JITTER = 520e-6
 UNIT_TIMEOUT_S = 3400
 JOB_TIMEOUT_S = 3500
+JITTER_PERIODS = 10000
 
 
 def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
 
 
-def save(name: str, record: dict) -> None:
-    (HERE / name).write_text(json.dumps(record, indent=1) + "\n")
+def new_run_dir(kind: str) -> Path:
+    """A directory no earlier run has written to."""
+    BUILD.mkdir(parents=True, exist_ok=True)
+    return Path(tempfile.mkdtemp(prefix=f"{kind}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-", dir=BUILD))
 
 
-def ngspice(deck: str, work: Path, name: str) -> float:
+def differences(old, new, path: str = "") -> list[str]:
+    """Leaves of ``new`` that differ from the record ``old``; wall times are
+    a property of the host, not of the result."""
+    if isinstance(old, dict) and isinstance(new, dict):
+        return [line for key in sorted(old.keys() | new.keys()) if not key.endswith("wall_s")
+                for line in differences(old.get(key), new.get(key), f"{path}.{key}" if path else key)]
+    if isinstance(old, list) and isinstance(new, list) and len(old) == len(new):
+        return [line for k, (a, b) in enumerate(zip(old, new)) for line in differences(a, b, f"{path}[{k}]")]
+    return [] if old == new else [f"{path}: recorded {old}, now {new}"]
+
+
+def save(out: Path, name: str, record: dict) -> None:
+    path = out / name
+    with path.open("x") as handle:
+        handle.write(json.dumps(record, indent=1) + "\n")
+    print("wrote", path)
+    reference = HERE / name
+    if reference.is_file():
+        found = differences(json.loads(reference.read_text()), record)
+        print(f"{len(found)} values differ from {reference}")
+        for line in found:
+            print(" ", line)
+
+
+def ngspice(deck: str, work: Path, name: str, outputs: list[str]) -> float:
+    """Run ``deck`` in ``work``. Every export named in ``outputs`` must be new:
+    ngspice exits 0 after a failed ``write``."""
     work.mkdir(parents=True, exist_ok=True)
     (work / ".spiceinit").write_text((HERE.parent / "spiceinit").read_text())
-    (work / f"{name}.spice").write_text(deck)
+    path = work / f"{name}.spice"
+    path.write_text(deck)
+    for output in outputs:
+        (work / output).unlink(missing_ok=True)
     start = time.time()
-    done = subprocess.run(["ngspice", "-b", f"{name}.spice"], cwd=work, capture_output=True, text=True)
-    (work / f"{name}.log").write_text(done.stdout + done.stderr)
-    if done.returncode:
-        raise SystemExit(f"{name}: ngspice exit {done.returncode}, see {work / name}.log")
+    try:
+        spice.run_batch(path, [work / output for output in outputs], UNIT_TIMEOUT_S)
+    except spice.BenchError as exc:
+        raise SystemExit(f"{name}: {exc}") from exc
     return time.time() - start
 
 
@@ -66,7 +101,8 @@ def interp_loglog(xs, ys, x: float) -> float:
 def device() -> None:
     install = pdk.find_pdk(HERE.parent)
     lib = str(install.model_lib)
-    work = BUILD / "device"
+    out = new_run_dir("device")
+    work = out / "op"
 
     # Load-resistor supplies that put |VDS| at VBIAS.
     op = ["* op", f'.lib "{lib}" tt', f".temp {noise.TEMP_C!r}"]
@@ -74,15 +110,19 @@ def device() -> None:
         op += noise.device_circuit(name)[:2]
         op.append(f"Vs{name} d{name} 0 {noise.DEVICES[name]['sign'] * noise.VBIAS!r}")
     op += [".control", "op", *[f"print i(vs{n})" for n in noise.DEVICES], ".endc", ".end", ""]
-    ngspice("\n".join(op), work, "op")
+    ngspice("\n".join(op), work, "op", [])
     currents = {}
     for line in (work / "op.log").read_text().splitlines():
         for name in noise.DEVICES:
             if line.startswith(f"i(vs{name}) ="):
                 currents[name] = -float(line.split("=")[1])
+    if set(currents) != set(noise.DEVICES):
+        raise SystemExit(f"op: currents read for {sorted(currents)} only, see {work / 'op.log'}")
     supplies = {n: noise.DEVICES[n]["sign"] * noise.VBIAS + noise.R_LOAD * currents[n] for n in noise.DEVICES}
 
-    ac_wall = ngspice(noise.device_ac_deck(lib, supplies), work, "ac")
+    work = out / "ac"
+    ac_wall = ngspice(noise.device_ac_deck(lib, supplies), work, "ac",
+                      [f"{kind}_{n}.raw" for n in noise.DEVICES for kind in ("noise", "z")])
     ref, sources = {}, {}
     for name in noise.DEVICES:
         spec = noise.read_raw(work / f"noise_{name}.raw")
@@ -102,8 +142,11 @@ def device() -> None:
               "deck_sha256_16": {"ac": sha(work / "ac.spice")}, "runs": {}, "devices": {}}
     spectra = {}
     for label, (nt, t_end, pole_max, n_seg) in DEVICE_RUNS.items():
-        wall = ngspice(noise.device_tran_deck(lib, supplies, sources, nt, t_end, pole_max, "gear"), work, label)
+        work = out / label
+        wall = ngspice(noise.device_tran_deck(lib, supplies, sources, nt, t_end, pole_max, "gear"), work, label,
+                       ["tran.raw"])
         raw = noise.read_raw(work / "tran.raw")
+        noise.require_stop(raw, t_end, label)
         dt = raw["time"][1] - raw["time"][0]
         skip = int(min(100e-6, t_end / 20) / dt)
         spectra[label] = {n: noise.welch(raw[f"v(d{n})"][skip:], dt, n_seg) for n in noise.DEVICES}
@@ -130,7 +173,7 @@ def device() -> None:
                                    "vds_v": d["sign"] * noise.VBIAS, "id_a": currents[name],
                                    "source": sources[name], "bands": bands}
         print(name, sources[name], [(b["lo_hz"], b["diff_db"]) for b in bands])
-    save("results-device.json", record)
+    save(out, "results-device.json", record)
 
 
 def crystal_units() -> dict[str, tuple[str, int]]:
@@ -146,14 +189,13 @@ def crystal_units() -> dict[str, tuple[str, int]]:
         for label, source in (("quiet", None), ("series", "series")):
             # 10 000 periods of the raw current at the solver's maximum step.
             units[f"jitter_{label}_t{div}"] = noise.crystal_deck(
-                step_div=div, t_end=520e-6, t_start=100e-6, source=source, export="raw",
+                step_div=div, t_end=T_JITTER, t_start=100e-6, source=source, export="raw",
                 tstep=1.0 / (noise.crystal()[0] * div))
     return units
 
 
 def compose() -> None:
-    out = BUILD / "crystal"
-    out.mkdir(parents=True, exist_ok=True)
+    out = new_run_dir("crystal")
     groups: dict[str, list] = {"plant": [], "short": []}
     for name, deck in crystal_units().items():
         (out / f"{name}.spice").write_text(deck)
@@ -180,19 +222,23 @@ def read_crystal(directory: Path) -> None:
         rates = {}
         for label in ("quiet", "dangling", "series", "trnoise"):
             path = raw_of(directory, f"rate_{label}_t{div}")
-            rates[label] = noise.growth_rate(noise.read_raw(path))
+            raw = noise.read_raw(path)
+            noise.require_stop(raw, T_RATE, path.parent.name)
+            rates[label] = noise.growth_rate(raw)
         record["rate"][f"t{div}"] = {
             label: {"rate_per_s": round(r, 2), "diff_pct": round(100 * (r / rates["quiet"] - 1), 3)}
             for label, r in rates.items()}
         for label in ("quiet", "s0", "s1", "s2"):
             unit = f"plant_{label}_t{div}"
             path = raw_of(directory, unit)
-            reading = noise.phase_reading(noise.read_raw(path))
+            raw = noise.read_raw(path)
+            noise.require_stop(raw, T_PLANT, unit)
+            reading = noise.phase_reading(raw)
             reading["raw_sha256_16"] = sha(path)
             record["plant"][unit] = reading
             print(unit, round(reading["l_dbc_hz"], 2), reading["segments"])
     print(json.dumps(record["rate"], indent=1))
-    save("results-crystal.json", record)
+    save(new_run_dir("read-crystal"), "results-crystal.json", record)
 
 
 def read_jitter(directory: Path) -> None:
@@ -206,11 +252,15 @@ def read_jitter(directory: Path) -> None:
         for label in ("quiet", "series"):
             unit = f"jitter_{label}_t{div}"
             raw = noise.read_raw(raw_of(directory, unit))
-            periods = noise.rising_periods(raw["time"], raw["i(vsense)"])[:10000]
+            noise.require_stop(raw, T_JITTER, unit)
+            periods = noise.rising_periods(raw["time"], raw["i(vsense)"])
+            if len(periods) < JITTER_PERIODS:
+                raise SystemExit(f"{unit}: {len(periods)} complete periods, need {JITTER_PERIODS}")
+            periods = periods[:JITTER_PERIODS]
             record[unit] = {"periods": len(periods), "rms_jitter_ps": noise.rms_jitter(periods) * 1e12,
                             "mean_period_ps": sum(periods) / len(periods) * 1e12}
             print(unit, record[unit])
-    save("results-jitter.json", record)
+    save(new_run_dir("read-jitter"), "results-jitter.json", record)
 
 
 if __name__ == "__main__":

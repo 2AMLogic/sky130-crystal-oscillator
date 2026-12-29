@@ -20,6 +20,7 @@ import math
 from pathlib import Path
 
 from . import fixtures
+from .measure import crossings
 
 TAU = 2.0 * math.pi
 
@@ -77,6 +78,15 @@ def read_raw(path: Path | str) -> dict[str, array.array]:
         return {name: values[k::n_var] for k, name in enumerate(names)}
     return {name: [complex(a, b) for a, b in zip(values[2 * k :: 2 * n_var], values[2 * k + 1 :: 2 * n_var])]
             for k, name in enumerate(names)}
+
+
+def require_stop(raw: dict, t_end: float, label: str) -> None:
+    """Refuse a transient whose exported time grid ends before ``t_end``: a run
+    that gave up part way still leaves a well-formed rawfile."""
+    t = raw["time"]
+    if len(t) < 2 or t[-1] < t_end - 1.5 * (t[-1] - t[-2]):
+        last = t[-1] if len(t) else None
+        raise ValueError(f"{label}: record ends at {last} s, requested {t_end} s")
 
 
 # ---------------------------------------------------------------- spectra
@@ -367,7 +377,8 @@ def growth_rate(raw: dict, t_from: float = 20e-6) -> float:
 def phase_reading(raw: dict, offset: float = OFFSET) -> dict:
     """``L(offset)`` of the demodulated current from 1.3 ms Hann segments,
     averaged over the bins of 7..13 kHz after scaling each by
-    ``(f/offset)^2`` (the plant's law)."""
+    ``(f/offset)^2`` (the plant's law). ``carrier_offset_hz`` is the signal
+    frequency minus the mixer's reference frequency."""
     t = raw["time"]
     dt = (t[-1] - t[0]) / (len(t) - 1)
     # Resample the uniform export to ~1 us.
@@ -386,14 +397,13 @@ def phase_reading(raw: dict, offset: float = OFFSET) -> dict:
     scaled = [p * (f / offset) ** 2 for f, p in zip(freqs, psd)]
     s_phi = band_mean(freqs, scaled, 7e3, 13e3)
     return {"l_dbc_hz": 10 * math.log10(s_phi / 2), "s_phi": s_phi, "segments": segments,
-            "bin_hz": freqs[1], "carrier_offset_hz": slope / TAU, "record_s": x[-1],
+            "bin_hz": freqs[1], "carrier_offset_hz": -slope / TAU, "record_s": x[-1],
             "amplitude": sum(math.hypot(a, b) for a, b in zip(i4[::m], q4[::m])) / len(phase)}
 
 
 def rising_periods(t, y) -> list[float]:
     """Periods between linearly interpolated rising zero crossings."""
-    edges = [t[k - 1] - y[k - 1] * (t[k] - t[k - 1]) / (y[k] - y[k - 1])
-             for k in range(1, len(y)) if y[k - 1] < 0.0 <= y[k]]
+    edges = crossings(t, y, 0.0, rising=True)
     return [b - a for a, b in zip(edges, edges[1:])]
 
 
