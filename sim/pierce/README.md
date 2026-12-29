@@ -47,19 +47,39 @@ capacitor (9 pF for N, 13 pF for H, 5 pF for S), a 2 pF pad with ESD and
 
 ## Spec run 1 (`margin.py`)
 
-[`margin.py`](margin.py) covers all 33,750 conditions of the small-signal
-sweep and the high-ESR transients that go with it. Results are in the
-[run 1 record](records/2026-12-29-03/README.md).
+The [AC sweep](records/2026-12-29-03/README.md) covers all 33,750 conditions.
+The [high-ESR correction](records/2026-12-29-04/README.md) identifies two
+unseeded probes and the ten outstanding seeded controls.
+
+To collect a new AC campaign, generate both sets of decks from the same
+oscillator netlist. Keep each generated `inputs.json` with its decks and job
+report so collection can verify the worker's deck hashes.
 
 ```sh
-python3 sim/pierce/margin.py decks margin  /tmp/margin    # 25 decks, one per model set
-python3 sim/pierce/margin.py decks removed /tmp/removed   # sustaining gain removed
-klt sim /tmp/margin/request.json -o /tmp/margin/out --report-out /tmp/margin/report.json \
-    --wait-for-capacity 600                               # likewise /tmp/removed
-python3 sim/pierce/margin.py collect /tmp/margin /tmp/removed sim/pierce/records/<id>
-python3 sim/pierce/margin.py esr-decks   sim/pierce/records/<id> /tmp/esr
-klt sim /tmp/esr/request.json -o /tmp/esr/out --report-out /tmp/esr/report.json \
+work=$(mktemp -d)
+ac_record=sim/pierce/records/YOUR-AC-RECORD
+for campaign in margin removed; do
+    dir="$work/$campaign"
+    python3 sim/pierce/margin.py decks "$campaign" "$dir"
+    klt sim "$dir/request.json" -o "$dir/out" --report-out "$dir/report.json" \
+        --wait-for-capacity 600
+done
+python3 sim/pierce/margin.py collect "$work/margin" "$work/removed" "$ac_record"
+python3 sim/pierce/margin.py checksums "$ac_record"
+```
+
+To resume the ten seeded controls for issue #18, use the archived AC record
+as the input and a new record for the measured waveforms' grades. Generation
+checks the checkout netlist against the AC record. Collection checks the AC
+CSV and the transient deck hashes, so it can run after the checkout moves.
+
+```sh
+ac_record=sim/pierce/records/2026-12-29-03
+result=sim/pierce/records/YOUR-FOLLOW-UP-RECORD
+dir=$(mktemp -d)
+python3 sim/pierce/margin.py esr-decks "$ac_record" "$dir"
+klt sim "$dir/request.json" -o "$dir/out" --report-out "$dir/report.json" \
     --wait-for-capacity 600
-python3 sim/pierce/margin.py esr-collect sim/pierce/records/<id> /tmp/esr
-python3 sim/pierce/margin.py checksums   sim/pierce/records/<id>
+python3 sim/pierce/margin.py esr-collect "$ac_record" "$dir" "$result"
+python3 sim/pierce/margin.py checksums "$result"
 ```

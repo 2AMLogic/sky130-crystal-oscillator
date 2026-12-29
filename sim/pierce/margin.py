@@ -13,7 +13,7 @@ with ``alter``.
     margin.py collect MARGIN_DIR REMOVED_DIR RECORD_DIR
 
     margin.py esr-decks   RECORD_DIR DIR     high-ESR transients of chosen conditions
-    margin.py esr-collect RECORD_DIR DIR     (after ``klt sim`` as above)
+    margin.py esr-collect RECORD_DIR DIR [NEW_RECORD_DIR]  (after ``klt sim``)
 """
 
 from __future__ import annotations
@@ -87,15 +87,12 @@ def unit_id(process: str, res: str, cap: str) -> str:
     return f"{process}_r{res}_c{cap}"
 
 
-def head(title: str, pdk, process, res, cap, temp, vdd, removed: bool) -> list[str]:
-    lines = run.head(title, pdk, passives.section_name(process, res, cap), temp, vdd, "01v8")
-    if removed:
-        netlist = run.netlist_text()
-        kept = [x for x in netlist.splitlines() if not x.startswith(GAIN_DEVICE)]
-        if len(kept) != len(netlist.splitlines()) - 1:
-            raise ValueError("the netlist does not have exactly one gain device line")
-        lines = [("\n".join(kept) + "\n") if x == netlist else x for x in lines]
-    return lines
+def without_gain(netlist: str) -> str:
+    lines = netlist.splitlines(keepends=True)
+    kept = [line for line in lines if not line.startswith(GAIN_DEVICE)]
+    if len(kept) != len(lines) - 1:
+        raise ValueError("the netlist does not have exactly one gain device line")
+    return "".join(kept)
 
 
 def control(circuits) -> list[str]:
@@ -127,7 +124,9 @@ def control(circuits) -> list[str]:
     return [*out, ".endc", ".end", ""]
 
 
-def deck(pdk, process, res, cap, removed=False, circuits=CIRCUITS) -> str:
+def deck(pdk, process, res, cap, removed=False, circuits=CIRCUITS, *, netlist=None) -> str:
+    if netlist is None:
+        netlist = run.netlist_text()
     temp, vdd, crystal, cl, (p1, p2) = circuits[0]
     active = [
         f"Ven en 0 {vdd}",
@@ -136,49 +135,119 @@ def deck(pdk, process, res, cap, removed=False, circuits=CIRCUITS) -> str:
         f"Ce2 xout 0 {pin_capacitance(cl, p2)!r}",
     ]
     return "\n".join([
-        *head("run 1", pdk, process, res, cap, temp, vdd, removed),
+        *run.head("run 1", pdk, passives.section_name(process, res, cap), temp, vdd, "01v8",
+                  netlist=without_gain(netlist) if removed else netlist),
         *fixtures.motional_port_netlist(fixtures.FIXTURES[crystal], active),
         *control(circuits),
     ])
 
 
-def write_request(directory: Path, units: dict, timeout_s: int, long: bool) -> None:
+def write_request(directory: Path, units: dict, campaign: str, inputs: dict) -> None:
     """``units`` is ``{id: (deck text, outputs)}``."""
     directory.mkdir(parents=True, exist_ok=True)
+    if (directory / "out").exists() or (directory / "report.json").exists():
+        raise ValueError(f"{directory}: existing simulation results, use a fresh deck directory")
+    transient = campaign == "high-esr"
     spiceinit = [x for x in (SIM / "spiceinit").read_text().splitlines()
                  if x and not x.startswith("*")] + ["set num_threads=1"]
     decks = []
+    hashes = {}
     for uid, (text, outputs) in units.items():
-        (directory / f"{uid}.spice").write_text(text)
+        content = text.encode()
+        (directory / f"{uid}.spice").write_bytes(content)
+        hashes[uid] = hashlib.sha256(content).hexdigest()
         decks.append({"id": uid, "deck": f"{uid}.spice", "outputs": outputs,
-                      "timeout_s": timeout_s})
+                      "timeout_s": 7000 if transient else 1200})
     request = {
         "backend": "batch", "models": {"pdk": "sky130A"}, "decks": decks,
         "options": {"ngspice_init": spiceinit, "max_workers": min(len(decks), 8)},
     }
     # A deck list states its whole-job bound; transients need the long profile.
     request["batch"] = ({"image_profile": "simlong", "job_timeout_s": 7150,
-                         "max_job_seconds": 7200} if long else {"job_timeout_s": 3500})
+                         "max_job_seconds": 7200} if transient else {"job_timeout_s": 3500})
     (directory / "request.json").write_text(json.dumps(request, indent=2) + "\n")
+    run.dump(directory / "inputs.json", {**inputs, "campaign": campaign, "deck_sha256": hashes})
 
 
 def write_decks(campaign: str, directory: Path) -> None:
     pdk = find_pdk()
+    source = run.NETLIST.read_bytes()
+    netlist = source.decode()
     units = {
-        unit_id(p, r, c): (deck(pdk, p, r, c, campaign == "removed"), ["op.txt", "ac.txt"])
+        unit_id(p, r, c): (deck(pdk, p, r, c, campaign == "removed", netlist=netlist),
+                           ["op.txt", "ac.txt"])
         for p in PROCESSES for r, c in PASSIVES
     }
-    write_request(directory, units, 1200, long=False)
+    write_request(directory, units, campaign,
+                  {"netlist_sha256": hashlib.sha256(source).hexdigest()})
 
 
-def read_table(path: Path) -> dict[int, list[list[float]]]:
-    """``{tag: rows}`` of an appended ``wrdata`` file (scale, tag, values...)."""
+def campaign_inputs(directory: Path, campaign: str, unit_ids, outputs) -> tuple[dict, dict]:
+    """Verify generated decks and bind returned results to their simulated inputs."""
+    manifest = json.loads((directory / "inputs.json").read_text())
+    if manifest["campaign"] != campaign:
+        raise ValueError(f"{directory}: expected {campaign} inputs")
+    netlist = manifest["netlist_sha256"]
+    if not isinstance(netlist, str) or len(netlist) != 64:
+        raise ValueError(f"{directory}: missing generated netlist digest")
+    report = directory / "report.json"
+    info = run.provenance(directory, report, netlist_sha256=netlist)
+    if (set(manifest["deck_sha256"]) != set(unit_ids)
+            or info["deck_sha256"] != manifest["deck_sha256"]):
+        raise ValueError(f"{directory}: decks differ from the generated {campaign} inputs")
+    results = json.loads(report.read_text()).get("units", []) if report.is_file() else []
+    reported = {result["id"]: result.get("deck_sha256") for result in results}
+    units = {}
+    for uid, expected in manifest["deck_sha256"].items():
+        try:
+            unit = run.unit_dir(directory / "out", uid)
+        except FileNotFoundError:
+            continue
+        if not any((unit / name).is_file() for name in outputs):
+            continue
+        # klt reports the worker's deck hash. A local probe may instead
+        # retain the actual deck next to the simulator output.
+        hashes = []
+        if reported.get(uid):
+            hashes.append(reported[uid])
+        staged = unit / f"{uid}.spice"
+        if staged.is_file():
+            hashes.append(hashlib.sha256(staged.read_bytes()).hexdigest())
+        if not hashes or any(h != expected for h in hashes):
+            raise ValueError(f"{uid}: cannot match simulated deck to generated {campaign} inputs")
+        units[uid] = unit
+    return {**manifest, **info}, units
+
+
+def read_table(path: Path, columns: int, tag_count: int) -> dict[int, list[list[float]]]:
+    """Group wrdata rows by exact integer tag. A bad tagged row spoils that tag."""
     out: dict[int, list[list[float]]] = {}
+    invalid = set()
     if not path.is_file():
         return out
-    for line in path.read_text().splitlines():
-        row = [float(x) for x in line.split()]
-        out.setdefault(int(row[1]), []).append([row[0], *row[2:]])
+    with path.open("rb") as table:
+        for line in table:
+            fields = line.split()
+            if len(fields) < 2:
+                continue
+            try:
+                tag = float(fields[1])
+            except ValueError:
+                continue
+            if not tag.is_integer() or not 0 <= tag < tag_count:
+                continue
+            index = int(tag)
+            if index in invalid:
+                continue
+            try:
+                row = [float(x) for x in (fields[0], *fields[2:])]
+            except ValueError:
+                row = []
+            if len(row) != columns - 1 or not all(map(math.isfinite, row)):
+                invalid.add(index)
+                out.pop(index, None)
+            else:
+                out.setdefault(index, []).append(row)
     return out
 
 
@@ -191,10 +260,11 @@ def grade(samples: list[list[float]] | None, f_mhz: int, xtal) -> dict:
     empty = {"status": "incomplete", "f_root_hz": None, "r_neg_ohm": None, "margin": None,
              "sigma_per_s": None}
     lo, hi = window(f_mhz)
+    step = (hi - lo) / (POINTS - 1)
     if (not samples or len(samples) != POINTS
-            or not all(math.isfinite(x) for row in samples for x in row)
-            or not math.isclose(samples[0][0], lo, rel_tol=1e-6)
-            or not math.isclose(samples[-1][0], hi, rel_tol=1e-6)):
+            or any(len(row) != 3 or not all(map(math.isfinite, row))
+                   or not math.isclose(row[0], lo + i * step, rel_tol=1e-8)
+                   for i, row in enumerate(samples))):
         return empty
     freqs = [s[0] for s in samples]
     zs = [complex(s[1], s[2]) for s in samples]
@@ -212,28 +282,34 @@ def grade(samples: list[list[float]] | None, f_mhz: int, xtal) -> dict:
     # slope of its reactance (close to 2 L_m).
     k = max(1, next(i for i, x in enumerate(freqs) if x >= f))
     slope = (reactance(k) - reactance(k - 1)) / (math.tau * (freqs[k] - freqs[k - 1]))
+    if not slope or not math.isfinite(slope):
+        return empty
     margin = r_neg / ESR_CEILING
+    sigma = (r_neg - xtal.r_m) / slope
+    if not all(map(math.isfinite, (f, margin, sigma))):
+        return empty
     return {"status": "pass" if margin >= REQUIRED else "miss", "f_root_hz": f,
-            "r_neg_ohm": r_neg, "margin": margin, "sigma_per_s": (r_neg - xtal.r_m) / slope}
+            "r_neg_ohm": r_neg, "margin": margin, "sigma_per_s": sigma}
 
 
-def unit_rows(directory: Path, process: str, res: str, cap: str,
+def unit_rows(directory: Path | None, process: str, res: str, cap: str,
               circuits=CIRCUITS) -> tuple[list[dict], float]:
     """Every condition of one deck, and the largest ``|Im Z|`` over the
     reactance of the branch at the window edge (below 1: the window brackets)."""
-    ac = read_table(directory / "ac.txt")
-    op = read_table(directory / "op.txt")
+    ac = read_table(directory / "ac.txt", 4, len(circuits) * len(FREQS_MHZ)) if directory else {}
+    op = read_table(directory / "op.txt", 5, len(circuits)) if directory else {}
     xtals = {(c, f, cl): fixture(c, f, cl).crystal()
              for c in CRYSTALS for f in FREQS_MHZ for cl in BOARD_PF}
     rows, bracket = [], 0.0
     for i, (temp, vdd, crystal, cl, (p1, p2)) in enumerate(circuits):
         # Dropping the tag leaves [scale, i(vdd), v(xin), v(xout)].
-        bias = op.get(i)
+        bias_rows = op.get(i, [])
+        bias = bias_rows[0] if len(bias_rows) == 1 else None
         for j, f_mhz in enumerate(FREQS_MHZ):
             xtal = xtals[crystal, f_mhz, cl]
             samples = ac.get(i * len(FREQS_MHZ) + j)
-            graded = grade(samples, f_mhz, xtal) if bias else grade(None, f_mhz, xtal)
-            if samples:
+            graded = grade(samples if bias else None, f_mhz, xtal)
+            if graded["status"] != "incomplete":
                 for edge in window(f_mhz):
                     w = math.tau * edge
                     xm = abs(w * xtal.l_m - 1.0 / (w * xtal.c_m))
@@ -242,28 +318,22 @@ def unit_rows(directory: Path, process: str, res: str, cap: str,
                 "crystal": crystal, "f_mhz": f_mhz, "cl_pf": cl, "process": process,
                 "res": res, "cap": cap, "temp_c": temp, "vdd": vdd,
                 "pad_xin": p1, "pad_xout": p2, **graded,
-                "i_vdd_a": bias[0][1] if bias else None,
-                "v_xin": bias[0][2] if bias else None,
-                "v_xout": bias[0][3] if bias else None,
+                "i_vdd_a": bias[1] if bias else None,
+                "v_xin": bias[2] if bias else None,
+                "v_xout": bias[3] if bias else None,
             })
     return rows, bracket
 
 
-def collect_campaign(directory: Path) -> tuple[list[dict], float, dict]:
+def collect_campaign(units: dict) -> tuple[list[dict], float]:
     rows, bracket = [], 0.0
     for process in PROCESSES:
         for res, cap in PASSIVES:
-            uid = unit_id(process, res, cap)
-            try:
-                unit = run.unit_dir(directory / "out", uid)
-            except FileNotFoundError:
-                unit = directory / "missing"  # every condition of it is incomplete
+            unit = units.get(unit_id(process, res, cap))
             got, b = unit_rows(unit, process, res, cap)
             rows += got
             bracket = max(bracket, b)
-    info = run.provenance(directory, directory / "report.json")
-    info["units"] = len(PROCESSES) * len(PASSIVES)
-    return rows, bracket, info
+    return rows, bracket
 
 
 def write_csv(path: Path, rows: list[dict]) -> None:
@@ -276,23 +346,25 @@ def write_csv(path: Path, rows: list[dict]) -> None:
     path.write_bytes(gzip.compress(text.getvalue().encode(), mtime=0))
 
 
-def read_csv(path: Path) -> list[dict]:
+def read_csv(source: Path | io.BytesIO) -> list[dict]:
     ints = ("f_mhz", "cl_pf", "temp_c", "pad_xin", "pad_xout")
     strings = ("crystal", "process", "res", "cap", "status")
-    with gzip.open(path, "rt", newline="") as handle:
+    with gzip.open(source, "rt", newline="") as handle:
         return [{k: int(v) if k in ints else v if k in strings else float(v) if v else None
                  for k, v in row.items()} for row in csv.DictReader(handle)]
 
 
 def overall(rows: list[dict]) -> str:
-    """A miss is a miss; otherwise anything omitted or unusable is incomplete."""
-    if any(r["status"] == "miss" for r in rows):
-        return "miss"
-    expected = len(PROCESSES) * len(PASSIVES) * len(CIRCUITS) * len(FREQS_MHZ)
-    distinct = {tuple(r[k] for k in CONDITION_KEYS) for r in rows}
-    if len(distinct) != expected or any(r["status"] != "pass" for r in rows):
+    """Grade the campaign only after every required measurement is usable."""
+    if any(r["status"] not in ("pass", "miss") for r in rows):
         return "incomplete"
-    return "pass"
+    expected = {(xtal, f, cl, p, r, c, t, v, pin1, pin2)
+                for p in PROCESSES for r, c in PASSIVES
+                for t, v, xtal, cl, (pin1, pin2) in CIRCUITS for f in FREQS_MHZ}
+    distinct = {tuple(r[k] for k in CONDITION_KEYS) for r in rows}
+    if len(rows) != len(expected) or distinct != expected:
+        return "incomplete"
+    return "miss" if any(r["status"] == "miss" for r in rows) else "pass"
 
 
 def brief(row: dict) -> dict:
@@ -331,13 +403,24 @@ def summarize(rows: list[dict]) -> dict:
 
 
 def collect(margin_dir: Path, removed_dir: Path, record: Path) -> None:
+    unit_ids = [unit_id(p, r, c) for p in PROCESSES for r, c in PASSIVES]
+    outputs = ("op.txt", "ac.txt")
+    ac, ac_units = campaign_inputs(margin_dir, "margin", unit_ids, outputs)
+    removed, removed_units = campaign_inputs(removed_dir, "removed", unit_ids, outputs)
+    if ac["netlist_sha256"] != removed["netlist_sha256"]:
+        raise ValueError("margin and gain-removed campaigns used different netlists")
+    if (record / "SHA256SUMS").exists():
+        raise ValueError(f"{record}: use a new output record for follow-up evidence")
     record.mkdir(parents=True, exist_ok=True)
     summary: dict = {}
-    for name, directory, stem in (("margin", margin_dir, "margin"),
-                                  ("gain_removed", removed_dir, "removed")):
-        rows, bracket, info = collect_campaign(directory)
-        write_csv(record / f"{stem}.csv.gz", rows)
+    for name, stem, info, units in (("margin", "margin", ac, ac_units),
+                                    ("gain_removed", "removed", removed, removed_units)):
+        rows, bracket = collect_campaign(units)
+        archive = record / f"{stem}.csv.gz"
+        write_csv(archive, rows)
         data, below = summarize(rows)
+        data["csv_sha256"] = hashlib.sha256(archive.read_bytes()).hexdigest()
+        info["units"] = len(unit_ids)
         data["window_bracket_ratio_max"] = bracket
         data["provenance"] = info
         graded = [r for r in rows if r["margin"] is not None]
@@ -391,19 +474,19 @@ def esr_cases(rows: list[dict]) -> dict[str, dict]:
     return cases
 
 
-def esr_deck(pdk, case: dict, div: int) -> str:
+def esr_deck(pdk, case: dict, div: int, *, netlist=None) -> str:
     """Start-up at one condition with ``R_m`` = twice that condition's R_neg."""
     xtal = fixture(case["crystal"], case["f_mhz"], case["cl_pf"]).with_esr(2 * case["r_neg_ohm"])
     period = 1.0 / (case["f_mhz"] * 1e6)
     vdd = case["vdd"]
     return "\n".join([
-        *head("high-ESR", pdk, case["process"], case["res"], case["cap"], case["temp_c"], vdd,
-              False),
+        *run.head("high-ESR", pdk, passives.section_name(case["process"], case["res"], case["cap"]),
+                  case["temp_c"], vdd, "01v8", netlist=netlist),
         f"Ven en 0 pwl(0 0 10n {vdd})",
         "X1 vdd 0 xin xout en clk pierce_osc",
         f"Ce1 xin 0 {pin_capacitance(case['cl_pf'], case['pad_xin'])!r}",
         f"Ce2 xout 0 {pin_capacitance(case['cl_pf'], case['pad_xout'])!r}",
-        xtal.crystal().subckt(),
+        *run.seeded_crystal(xtal),
         "Xx xin xout xtal",
         ".options method=trap interp",
         ".save v(xin) v(xout) i(l.xx.lm) v(clk)",
@@ -417,16 +500,25 @@ def esr_deck(pdk, case: dict, div: int) -> str:
     ])
 
 
-def decay(t, im, clk, vdd: float, stop: float) -> dict:
+def decay(t, im, clk, vdd: float, stop: float, *, vd=None, export_step=None) -> dict:
     """``fail`` (no oscillator: the required result) when the whole record is
     there, the motional current only falls over its second half to under a
     tenth of its peak, and the clock does not toggle in the last quarter."""
-    if not t or t[-1] < stop * (1 - 1e-6):
-        return {"verdict": "incomplete", "reason": "record ends early"}
+    signals = (im, clk) if vd is None else (vd, im, clk)
+    problem = verdicts.record_problem(t, signals, stop)
+    if problem:
+        return {"verdict": "incomplete", "reason": problem}
+    if t[0] != 0 or not math.isclose(t[-1], stop, rel_tol=1e-9):
+        return {"verdict": "incomplete", "reason": "record does not span enable through stop"}
+    if export_step is not None and any(b - a > export_step * (1 + 1e-6)
+                                       for a, b in itertools.pairwise(t)):
+        return {"verdict": "incomplete", "reason": "gap in exported waveform"}
     edges = [i * stop / 8 for i in range(9)]
     peaks = []
     for a, b in zip(edges, edges[1:]):
         part = [abs(x) for s, x in zip(t, im) if a <= s <= b]
+        if not part:
+            return {"verdict": "incomplete", "reason": "empty decay window"}
         peaks.append(max(part))
     rises, falls = measure.clock_edges(t, clk, vdd)
     late = sum(x >= 0.75 * stop for x in (*rises, *falls))
@@ -437,40 +529,86 @@ def decay(t, im, clk, vdd: float, stop: float) -> dict:
             len(rises) + len(falls), "clock_edges_last_quarter": late}
 
 
+def esr_inputs(record: Path) -> tuple[dict, dict]:
+    """Select conditions only from the CSV that belongs to the archived AC inputs."""
+    summary_bytes = (record / "summary.json").read_bytes()
+    summary = json.loads(summary_bytes)
+    netlist = summary["margin"]["provenance"]["netlist_sha256"]
+    if summary["gain_removed"]["provenance"]["netlist_sha256"] != netlist:
+        raise ValueError(f"{record}: margin and gain-removed netlists differ")
+    archive = record / "margin.csv.gz"
+    content = archive.read_bytes()
+    digest = hashlib.sha256(content).hexdigest()
+    expected = summary["margin"].get("csv_sha256")
+    sums = record / "SHA256SUMS"
+    if sums.exists():
+        # Older sealed records carry the CSV hash only in SHA256SUMS.
+        checks = {}
+        for line in sums.read_text().splitlines():
+            checksum, name = line.split(maxsplit=1)
+            checks[name] = checksum
+        if (checks.get("summary.json") != hashlib.sha256(summary_bytes).hexdigest()
+                or checks.get(archive.name) != digest):
+            raise ValueError(f"{record}: AC summary or CSV differs from SHA256SUMS")
+        if expected is None:
+            expected = checks[archive.name]
+    if digest != expected:
+        raise ValueError(f"{record}: margin CSV differs from its AC record")
+    inputs = {"netlist_sha256": netlist, "margin_csv_sha256": digest}
+    return inputs, esr_cases(read_csv(io.BytesIO(content)))
+
+
 def esr_decks(record: Path, directory: Path) -> None:
+    inputs, cases = esr_inputs(record)
+    source = run.NETLIST.read_bytes()
+    if hashlib.sha256(source).hexdigest() != inputs["netlist_sha256"]:
+        raise ValueError(f"{record}: checkout netlist differs from the AC netlist")
+    netlist = source.decode()
     pdk = find_pdk()
-    cases = esr_cases(read_csv(record / "margin.csv.gz"))
-    units = {
-        uid: (esr_deck(pdk, case, ESR_DIV * (2 if uid.endswith("_half") else 1)), ["out.raw"])
-        for uid, case in cases.items()
-    }
-    write_request(directory, units, 7000, long=True)
-
-
-def esr_collect(record: Path, directory: Path) -> None:
-    cases = esr_cases(read_csv(record / "margin.csv.gz"))
-    out = {}
+    units = {}
     for uid, case in cases.items():
         div = ESR_DIV * (2 if uid.endswith("_half") else 1)
+        units[uid] = (esr_deck(pdk, case, div, netlist=netlist), ["out.raw"])
+    write_request(directory, units, "high-esr", {
+        **inputs, "cases": cases, "seed_a": run.I_SEED, "stop_s": ESR_STOP,
+        "steps_per_period": ESR_DIV, "exports_per_period": ESR_EXPORT})
+
+
+def esr_collect(record: Path, directory: Path, output_record: Path | None = None) -> None:
+    inputs, cases = esr_inputs(record)
+    info, units = campaign_inputs(directory, "high-esr", cases, ("out.raw",))
+    if any(info[k] != v for k, v in inputs.items()):
+        raise ValueError(f"{directory}: transient inputs differ from the AC record")
+    if info.pop("cases") != cases or info["seed_a"] != run.I_SEED:
+        raise ValueError(f"{directory}: generated conditions or seed differ from the ESR control")
+    destination = output_record or record
+    if (destination / "SHA256SUMS").exists():
+        raise ValueError(f"{destination}: use a new output record for follow-up evidence")
+    out = {}
+    for uid, case in cases.items():
+        div = info["steps_per_period"] * (2 if uid.endswith("_half") else 1)
         result = {**case, "r_m_ohm": 2 * case["r_neg_ohm"], "max_step_periods": f"T/{div}",
-                  "stop_s": ESR_STOP}
+                  "stop_s": info["stop_s"]}
+        if uid not in units:
+            out[uid] = {**result, "verdict": "incomplete", "reason": "no waveform"}
+            continue
         try:
-            w = run.read_raw(run.unit_dir(directory / "out", uid) / "out.raw")
-        except (FileNotFoundError, ValueError):
-            result.update(verdict="incomplete", reason="no waveform")
+            w = run.read_raw(units[uid] / "out.raw")
+            period = 1.0 / (case["f_mhz"] * 1e6)
+            waves = verdicts.Waveforms(
+                t=w["time"], vd=w["vd"], im=w["im"], clk=w["clock"], charge=None,
+                vdd=case["vdd"], t_end=info["stop_s"], tmax=period / div)
+        except (OSError, KeyError, ValueError) as exc:
+            result.update(verdict="incomplete", reason=f"unreadable waveform: {exc}")
         else:
-            result.update(decay(w["time"], w["im"], w["clock"], case["vdd"], ESR_STOP))
+            result.update(decay(waves.t, waves.im, waves.clk, waves.vdd, waves.t_end,
+                                vd=waves.vd, export_step=period / info["exports_per_period"]))
             if result["verdict"] != "incomplete":
-                # The harness's own transient grade, beside the decay rule.
-                waves = verdicts.Waveforms(
-                    t=w["time"], vd=w["vd"], im=w["im"], clk=w["clock"], charge=None,
-                    vdd=case["vdd"], t_end=ESR_STOP,
-                    tmax=1.0 / (case["f_mhz"] * 1e6) / div)
                 result["cycle_state"] = verdicts.oscillation_state(
                     verdicts.cycles(waves), run.SETTINGS)
         out[uid] = result
-    run.dump(record / "high-esr.json", {
-        "cases": out, "provenance": run.provenance(directory, directory / "report.json")})
+    run.dump(destination / "high-esr.json", {
+        "cases": out, "seed_a": info["seed_a"], "ac_record": record.name, "provenance": info})
 
 
 def checksums(record: Path) -> None:
