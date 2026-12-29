@@ -9,7 +9,7 @@ python3 sim/pierce/run.py decks neg /tmp/neg         # N and H at 25 points, S a
 python3 sim/pierce/run.py decks tran-n200,n400,nfail,hfail,sfail,s100,s200 /tmp/short
 python3 sim/pierce/run.py decks tran-h100 /tmp/h100
 python3 sim/pierce/run.py decks tran-h200 /tmp/h200
-python3 sim/pierce/periodic.py decks nh /tmp/nh      # settled values (grids: scan, nh, s)
+python3 sim/pierce/periodic.py decks nh /tmp/nh      # settled values, N and H; grid "scan" locates S
 
 klt sim /tmp/nh/request.json -o /tmp/nh/out --wait-for-capacity 600 --report-out /tmp/nh/report.json
 python3 sim/pierce/periodic.py collect nh /tmp/nh sim/pierce/records/<id> --report /tmp/nh/report.json

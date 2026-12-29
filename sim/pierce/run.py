@@ -43,7 +43,7 @@ PERIOD = 1.0 / 24e6
 #: the 8 pF MIM; device capacitance is in the models.
 C_EXT = {"N": 9e-12 + 2.5e-12, "H": 13e-12 + 2.5e-12, "S": 5e-12 + 2.5e-12}
 #: Largest small-signal R_neg of each crystal at tt, 25 C, 1.80 V, nominal
-#: pads, ohm (record 2026-12-29-01, ``neg`` sweeps).
+#: pads, ohm (``neg`` decks, one local operating point each; no record yet).
 R_NEG = {"N": 1.0, "H": 1.0, "S": 1.0}
 #: ESR of each must-fail-to-start crystal: twice that (spec section 4).
 ESR_CONTROL = {name: 2.0 * r for name, r in R_NEG.items()}
