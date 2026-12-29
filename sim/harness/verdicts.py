@@ -122,16 +122,16 @@ def _mean(values: list[float]) -> float:
     return math.fsum(values) / len(values)
 
 
-def _record_problem(w: Waveforms) -> str | None:
-    columns = [w.t, w.vd, w.im, w.clk] + ([] if w.charge is None else [w.charge])
-    if len(w.t) < 2 or any(len(c) != len(w.t) for c in columns):
+def record_problem(t, signals, t_end: float) -> str | None:
+    """Check that the sampled signals share a finite, increasing, full time axis."""
+    if len(t) < 2 or any(len(c) != len(t) for c in signals):
         return "empty or ragged record"
-    if not all(math.isfinite(v) for c in columns for v in c):
+    if not all(math.isfinite(v) for c in (t, *signals) for v in c):
         return "non-finite sample"
-    if any(b <= a for a, b in pairwise(w.t)):
+    if any(b <= a for a, b in pairwise(t)):
         return "time does not increase"
-    if w.t[-1] < w.t_end * (1.0 - 1e-9):
-        return f"record ends at {w.t[-1]:.6g} s, short of the {w.t_end:.6g} s asked for"
+    if t[-1] < t_end * (1.0 - 1e-9):
+        return f"record ends at {t[-1]:.6g} s, short of the {t_end:.6g} s asked for"
     return None
 
 
@@ -246,7 +246,8 @@ def supply_current(w: Waveforms, t0: float, t1: float) -> dict:
 def analyze(w: Waveforms, fixture, settings: Settings) -> dict:
     """Measure one transient. ``status`` is ``ok``, ``not_oscillating`` or
     ``incomplete``; ``values`` and ``settled`` are present only for ``ok``."""
-    problem = _record_problem(w)
+    signals = [w.vd, w.im, w.clk] + ([] if w.charge is None else [w.charge])
+    problem = record_problem(w.t, signals, w.t_end)
     if problem:
         return {"status": "incomplete", "reason": problem}
     rows = cycles(w)

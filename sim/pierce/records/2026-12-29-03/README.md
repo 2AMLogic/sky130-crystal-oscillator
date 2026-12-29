@@ -1,136 +1,112 @@
-# Record 2026-12-29-03: paired-step periodic orbit of N and H (issue #16, partial)
+# Record 2026-12-29-03: spec run 1, small-signal sweep at every condition (issue #18)
 
-`tt`, 25 °C, 1.80 V, nominal pads, section 2 crystals.
-[Netlist](../../../../design/netlist/pierce_osc.spice) SHA-256
-`5833a7298699c690a4d52d706f23e436402a86796a50426db2daa8fd8ecb653d`, the same as
-records [2026-12-29-01](../2026-12-29-01/README.md) and
-[2026-12-29-02](../2026-12-29-02/README.md), which this one adds to and does not
-replace. Numbers: [`orbit.json`](orbit.json); tables: [`tables.md`](tables.md).
+Netlist [`design/netlist/pierce_osc.spice`](../../../../design/netlist/pierce_osc.spice),
+SHA-256 `5833a7298699c690a4d52d706f23e436402a86796a50426db2daa8fd8ecb653d`.
+ngspice 47, sky130A at open_pdks `f6eeac7`. No layout, no mismatch. Earlier
+records are unchanged.
 
-**This record does not finish issue #16.** The fleet admitted one of the jobs
-it needed. S has no orbit, there are no seeded start-up transients, and N and H
-have no decay run at the section 4 ESR.
+This covers **run 1 only**. It does not show MARGIN (run 3, #20) or CRYSTAL
+(run 2, #19) as met. No spec bound changes.
 
-## Status
+## Verdicts
 
-| Item | N | H | S |
-|---|---|---|---|
-| Orbit at T/200 and T/400 | agrees | agrees | **not run** |
-| Real-Q trace arrives at that orbit | yes, unseeded (below) | **not shown on this netlist** | **not run** |
-| DRIVE, I-ACT, DUTY (orbit intervals) | meet the limits | **incomplete** | not graded |
-| FREQ (256 settled `CLK_OUT` periods) | **incomplete** | **incomplete** | **incomplete** |
-| START, seeded from enable | **incomplete** | **incomplete** | **incomplete** |
-| High-ESR decay at 2 × `R_neg` | **incomplete** | **incomplete** | decays ([record 02](../2026-12-29-02/README.md)) |
+| Item | Result |
+|---|---|
+| MARGIN, AC part (`R_neg` / 60 Ω ≥ 3.0, N and H) | **miss**: 739 of 33,750 conditions below 3.0; 0 incomplete |
+| Sustaining gain removed (`XMGAINN` deleted) | **fails**, as required: 33,750 of 33,750 miss (`R_neg` −150 to −46 Ω) |
+| High-ESR crystal (`R_m` = 2 `R_neg`), time domain | **incomplete**: 2 of 10 cases run (both decay); see below |
 
-The verdict column in `tables.md` is what the interval alone gives. The table
-above is the grade: it also needs the orbit to be the one reached after enable.
+| Crystal | Conditions | `R_neg` / 60 Ω | Below 3.0 |
+|---|---:|---|---:|
+| N | 16,875 | 6.68 to 38.72 | 0 |
+| H | 16,875 | 2.38 to 8.94 | 739 |
 
-## Paired step (section 4 "Halved step")
+**Every miss is crystal H at rated `C_L` = 8 pF**, at all five frequencies.
+At H's own 24 MHz / 12 pF point the smallest margin is 5.01. No sweep lacked a
+root. CRYSTAL asks for 8 to 12 pF, so this is a design gap (or a spec question
+for a decision record), not something this record changes.
 
-| Crystal | Frequency, T/200 to T/400 | Current | Drive | Supply current |
-|---|---:|---:|---:|---:|
-| N | 0.015 ppm | 0.039 % | 0.079 % | 0.208 % |
-| H | 0.008 ppm | 0.005 % | 0.010 % | 0.081 % |
+## Least margin by frequency and rated load
 
-Both are inside 10 ppm and 5 %. Both values of each quantity are in `tables.md`.
-S is missing: none of its units ran.
+Smallest `R_neg` / 60 Ω over all 225 PVT-and-passive conditions and 5 pad pairs.
 
-## What the intervals rest on
+| f (MHz) | H, 8 pF | H, 10 pF | H, 12 pF | N, 8 pF | N, 10 pF | N, 12 pF |
+|--:|--:|--:|--:|--:|--:|--:|
+| 16 | 2.80 (27 miss) | 5.39 | 7.69 | 27.21 | 30.87 | 23.80 |
+| 20 | 2.70 (45 miss) | 4.95 | 6.49 | 24.51 | 21.85 | 16.08 |
+| 24 | 2.59 (85 miss) | 4.53 | 5.01 | 21.68 | 16.11 | 11.52 |
+| 28 | 2.49 (176 miss) | 4.12 | 3.95 | 17.38 | 12.31 | 8.62 |
+| 32 | 2.38 (406 miss) | 3.63 | 3.18 | 14.15 | 9.67 | 6.68 |
 
-The method is in [`harness/orbit.py`](../../../harness/orbit.py). Each
-half-width is the whole T/200 to T/400 difference, plus the curvature of the
-current fit, plus what still changed between the last two 512-period windows.
-The neglected harmonics of the branch current are at most 1.1e-5 of the
-fundamental; that fraction is added to the frequency (through the reactance),
-current, supply and swing terms. The duty half-width has a further 1/400 of a
-period for edge location. At both steps `R_port` falls with current
-(`dR/dI` about −2.8e5 Ω/A for N, −6.9e5 Ω/A for H), so the root found is
-amplitude-stable. Roots outside the sampled currents are not excluded.
+## For run 2
 
-`settling()` is not used as bound evidence: on the section 5 slow trace it
-reports less than 1/1000 of what is left (`sim/tests/test_orbit.py`).
+N and H at 16 and 32 MHz, rated 8 and 12 pF. Growth rate is
+`(R_neg − R_m) / (dX/dω)`, with `X` the motional-loop reactance taken from the
+sweep (close to `2 L_m`). `bvd.growth_rate_form` is not used: it expects the
+resistance at the `XIN`–`XOUT` test plane, and this `R_neg` is in the motional
+plane. In each of these eight groups the two extremes are the same condition.
 
-### N: the trace from enable
+| Crystal | f (MHz) | C_L (pF) | Least margin | at | Slowest growth (1/s) | at | Passive conditions below worst typical |
+|---|--:|--:|--:|---|--:|---|--:|
+| H | 16 | 8 | 2.80 | fs, R low, C low, -40 °C, 1.98 V, pads (1,1) | 1854 | fs, R low, C low, -40 °C, 1.98 V, pads (1,1) | 74 |
+| H | 16 | 12 | 7.69 | ff, R low, C low, -40 °C, 1.98 V, pads (1,1) | 6894 | ff, R low, C low, -40 °C, 1.98 V, pads (1,1) | 87 |
+| H | 32 | 8 | 2.38 | fs, R low, C low, -40 °C, 1.98 V, pads (1,1) | 5707 | fs, R low, C low, -40 °C, 1.98 V, pads (1,1) | 73 |
+| H | 32 | 12 | 3.18 | ff, R high, C high, 125 °C, 1.62 V, pads (3,3) | 8981 | ff, R high, C high, 125 °C, 1.62 V, pads (3,3) | 142 |
+| N | 16 | 8 | 27.21 | ff, R low, C low, 25 °C, 1.98 V, pads (1,1) | 27688 | ff, R low, C low, 25 °C, 1.98 V, pads (1,1) | 74 |
+| N | 16 | 12 | 23.80 | ff, R high, C high, 125 °C, 1.62 V, pads (3,3) | 24179 | ff, R high, C high, 125 °C, 1.62 V, pads (3,3) | 68 |
+| N | 32 | 8 | 14.15 | ff, R high, C high, 125 °C, 1.62 V, pads (3,3) | 56936 | ff, R high, C high, 125 °C, 1.62 V, pads (3,3) | 46 |
+| N | 32 | 12 | 6.68 | sf, R high, C high, -40 °C, 1.62 V, pads (3,3) | 26171 | sf, R high, C high, -40 °C, 1.62 V, pads (3,3) | 96 |
 
-Two committed real-Q runs on this netlist start at the disabled operating point
-and raise `EN` at t = 0. Neither has the 0.5 nA seed. The seed sets when the
-oscillation arrives, not which orbit it arrives at, but that is an argument,
-not a run.
+All 30 groups are in `summary.json`. Every passive (non-typical R or MIM)
+condition whose margin is below the worst typical-passive one of the same
+crystal, frequency and load is listed in `passive-below-typical.csv.gz`
+(2426 rows).
 
-| At about 1 ms, T/200 | Transient | Orbit interval |
-|---|---:|---:|
-| Motional current RMS (µA) | 467.15 ([`clk-1`](../2026-12-29-01/clk-1.json)) | 467.48 to 467.90 |
-| Differential swing (V p-p) | 1.0949 ([`tran-n200`](../2026-12-29-01/tran-n200.json)) | 1.0956 to 1.0966 |
-| Duty, single cycles (%) | 49.10 to 49.24 ([`clk-1`](../2026-12-29-01/clk-1.json)) | 48.92 to 49.44 |
+## High-ESR crystal
 
-Current and swing are within 0.15 % below the orbit and still rising. The duty
-range is read over the last 50 µs, where every crystal cycle gives one clock
-cycle. The graded duty is the orbit's (48.9 to 49.4 %, inside 45 to 55 %).
+An AC grade is automatic here (`R_neg / R_m` = 0.5), so section 4 needs a time
+domain run. `margin.py esr-decks` defines 10: per crystal the nominal
+condition, the largest `R_neg` (most gain), the least margin and slowest growth
+(which include the 16 and 32 MHz worst cases), and a halved-step repeat of
+nominal. **The fleet refused this job for lack of capacity** (the shared vCPU
+budget) on every attempt, so the set is incomplete. What ran is in
+`high-esr.json`, as single-operating-point local probes:
 
-### H: missing
+| Case | `R_m` (Ω) | Motional peak, first → last eighth of 0.4 ms | Clock edges, last quarter | Result |
+|---|---:|---|---:|---|
+| `H_nominal` | 675 | 30.3 → 0.072 nA | 0 | decays, no clock |
+| `N_nominal` | 2474 | 43.2 → 0.000 nA | 0 | decays, no clock |
 
-The only H transients are from
-[record 2026-12-28-01](../2026-12-28-01/README.md), on an earlier netlist. They
-are not used here, so H is incomplete even though its orbit pair agrees.
+Not run: `H_leastmargin`, `H_maxrneg`, `H_nominal_half`, `H_slowest`, `N_leastmargin`, `N_maxrneg`, `N_nominal_half`, `N_slowest`.
 
-## FREQ: an open problem besides capacity
+The crystal is excited by the `EN` step itself; no separate 0.5 nA seed is
+injected. The clock toggles a few times after enable (4 edges) and then stops.
 
-The orbit puts N at +60.4 ppm from `f_L` and H at +25.3 ppm. Its frequency is
-solved from the port reactance; the forced clock runs at the source frequency,
-so it is not an independent count of `CLK_OUT` periods. The committed
-[`tran-n200`](../2026-12-29-01/tran-n200.json) reads 23 999 962.8 Hz (−1.6 ppm)
-from an unsettled window. Removing the theoretical trapezoidal shift at T/200
-(−82 ppm) gives about +81 ppm, 20 ppm away from the orbit. That is more than
-the 10 ppm a pair must agree within. `periodic.py`'s
-`f_step_corrected_hz` uses the same theoretical shift, so it should not be
-taken as qualified until seeded transients at two steps show how large the
-real shift is.
+## Method
 
-## Runs and fleet time
+- One deck per composed model set (5 MOS × 5 passive = 25), each included
+  once; `alter` / `set temp` step temperature, supply, `C0`, board capacitor
+  and pads (270 operating points per deck).
+- Removing the motional branch makes the circuit independent of frequency, so
+  each operating point gets five AC windows, ±0.5 % about 16, 20, 24, 28 and
+  32 MHz, 41 points each. `f_s` and `L_m` are recomputed per frequency and load.
+  The largest `|Im Z|` is 0.19 of the branch reactance at a window edge, so each
+  window brackets the root.
+- Each pin carries the netlist's 8 pF MIM plus board capacitor (5 / 9 / 13 pF),
+  pad (1, 2 or 3 pF) and 0.5 pF stray. The 0.5 pF `C_int` allowance is **not**
+  added: it is left to the device models (no layout parasitics).
+- A missing or short sweep grades incomplete; a complete one with no root
+  grades miss.
+- At the 50 points shared with record 2026-12-29-01, `R_neg` agrees to within
+  1e-8 (relative).
 
-`orbit.json` comes from job `klt-sim-5c3730801d36` (12 units, one
-`m6i.4xlarge` Spot instance, 12 workers, ngspice 47, 249 s job time). It was
-submitted at about 17:10 UTC and started at about 18:01 UTC.
+## Sharding and runs
 
-| Unit wall time (s) | T/200 | T/400 |
+| Data | Shards | Job |
 |---|---|---|
-| N, three currents | 159, 142, 166 | 234, 169, 169 |
-| H, three currents | 167, 103, 160 | 166, 231, 208 |
+| `margin.csv.gz` | 1 job, 25 decks | `klt-sim-0b1e9f2659c7` |
+| `removed.csv.gz` | 1 job, 25 decks | `klt-sim-cd91b1b3e09d` |
+| `high-esr.json` | not sharded on the fleet | local, ngspice 47 |
 
-Mean 173 s per unit, 2073 unit-seconds in all.
-
-Every other request was refused (`batch_no_capacity`,
-`batch_concurrency_cap`) from about 17:10 to 19:35 UTC on 2026-12-29, with the
-S grid and the transients resubmitted in several groupings. The negative
-resistance sweep was cancelled on purpose: records 01 and 02 already hold it.
-Nothing was run on the worker host.
-
-## 45-corner plan: an estimate with a gap
-
-Orbit units are measured; transient units on the fleet are not.
-
-- **Orbit.** Per corner: a current scan for three crystals (about 12 units at
-  T/200) and paired steps (20 units, the `nh` and `s` grids). 45 corners give
-  1440 units, about 69 unit-hours at 173 s, or 4.3 job-hours at 16 units per
-  job. S timing is assumed equal to N and H.
-- **Start-up and high-ESR transients.** Per corner about 5.6 ms of simulated
-  time at T/200 (N 1.0, H 2.2, S 1.5, three controls of 0.3). The only rates
-  available are from single local units, 0.38 s/µs (record 02) to 1.2 s/µs
-  (a probe on a loaded host). That is 27 to 84 unit-hours over 45 corners. No
-  single unit exceeds about 45 minutes, inside the 7000 s unit limit.
-- **Total** about 100 to 150 unit-hours, 6 to 10 job-hours. With four jobs at
-  once that is 2 to 3 hours of running. The shortfall seen here is admission,
-  not run time: one admission in about 2.4 hours. A campaign should use few,
-  large requests and be able to resume.
-
-Halved-step repeats at the worst corner, halved-step transients and the standby
-and mismatch runs (#19, #20) are not in these figures.
-
-## Reproduce
-
-```sh
-python3 sim/pierce/periodic.py decks nh /tmp/nh
-klt sim /tmp/nh/request.json -o /tmp/nh/out --wait-for-capacity 600 --report-out /tmp/nh/report.json
-python3 sim/pierce/periodic.py collect nh /tmp/nh sim/pierce/records/<id> --report /tmp/nh/report.json
-python3 sim/pierce/tables.py sim/pierce/records/<id>
-```
+The fleet runner is klt 0.10.0 and does not record the `ngspice_init` lines.
+Raw sweeps are not committed.
