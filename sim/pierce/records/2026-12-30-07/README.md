@@ -16,26 +16,35 @@ clock windows.
 | Post-#40, 40 gain-current units (commit `5ffab14`) | `75112e8c7b56ef96beeb3322b4f89be14e2d1b5516bfa76a9a93ef15ec79de17` | [`grade.json`](grade.json), units `w*` |
 | Pre-#40 (`1d90986`), a superseded circuit kept to answer #42's numbers | `5833a7298699c690a4d52d706f23e436402a86796a50426db2daa8fd8ecb653d` | [`grade-pre40.json`](grade-pre40.json), units `f*` |
 
+**FREQ is incomplete for every crystal on both netlists**: with a justified
+crossing bound the halved-step repeat is not resolved to ±10 ppm. DUTY passes
+for N and H on both.
+
 ## Verdicts, post-#40 netlist (40 gain-current units)
 
 | Row | N | H | S |
 |---|---|---|---|
-| Halved-step repeat, T/400 − T/200 (ppm, limit ±10) | −1.56 to +1.74 | −1.45 to +1.43 | −1.66 to +1.70 |
-| T/400 clock − independent orbit (ppm) | −0.75 to +0.92 | −0.69 to +0.69 | −1.02 to +1.06 |
-| Settled frequency error (ppm of 24 MHz) | −6.63 to −1.49 | −1.96 to +2.30 | −14.94 to −9.52 |
-| FREQ (±100 ppm) | **pass** | **pass** | **pass** |
-| Settled duty, both steps (%) | 49.00 – 49.28 | 48.99 – 49.40 | not graded |
+| Halved-step repeat, T/400 − T/200 (ppm, limit ±10) | −28.70 to +28.89 | −31.04 to +31.02 | −28.81 to +28.85 |
+| T/400 clock − independent orbit (ppm) | −14.34 to +14.50 | −15.55 to +15.55 | −14.27 to +14.31 |
+| FREQ (±100 ppm) | **incomplete** | **incomplete** | **incomplete** |
+| Duty, both steps, with step-pair widening (%) | 48.38 – 49.88 | 48.32 – 50.08 | not graded |
 | DUTY (45–55 %) | **pass** | **pass** | not graded (S is FREQ only) |
 
 ## Verdicts, pre-#40 netlist
 
 | Row | N | H | S |
 |---|---|---|---|
-| Repeat (ppm) | −1.43 to +1.49 | −1.49 to +1.39 | −1.58 to +1.41 |
-| T/400 clock − orbit (ppm) | −0.66 to +0.67 | −0.81 to +0.68 | −0.95 to +0.73 |
-| Settled frequency error (ppm) | +58.2 to +62.5 | +23.1 to +27.5 | +183.8 to +188.5 |
-| FREQ | pass | pass | **fail** (the #40 defect) |
+| Repeat (ppm) | −28.11 to +28.17 | −30.19 to +30.08 | −27.57 to +27.39 |
+| T/400 clock − orbit (ppm) | −14.30 to +14.31 | −15.18 to +15.05 | −13.74 to +13.53 |
+| FREQ | incomplete | incomplete | incomplete |
 | DUTY | pass | pass | not graded |
+
+The step-corrected T/400 clocks of this netlist are +60.38 (N), +25.28 (H) and
++186.16 ppm (S). The S value is the offset that #40 addresses, but without a
+resolved repeat this record does not grade it.
+
+`grade*.json` also lists `settled_frequency_error_ppm`, the T/400 clock and
+orbit together widened by the unresolved repeat. It is not a verdict.
 
 ## The windows
 
@@ -48,33 +57,33 @@ RMS current.
 
 | Unit | Netlist | Max step | Window (ms) | Swing, min – max (V p-p) | Motional current, min – max (µA rms) | Farthest from orbit (current, swing) | Duty limiting periods (min, max) | Job |
 |---|---|---|---|---|---|---|---|---|
-| `wn200` | post-#40 | T/200 | 1.189324 – 1.199991 | 0.99773 – 0.99777 | 610.877 – 610.897 | 0.110 %, 0.092 % | 251, 255 | `klt-sim-56ffd54a812a` |
-| `wn400` | post-#40 | T/400 | 1.189295 – 1.199962 | 0.99799 – 0.99802 | 611.036 – 611.068 | 0.084 %, 0.066 % | 166, 186 | `klt-sim-56ffd54a812a` |
-| `wh200` | post-#40 | T/200 | 1.989308 – 1.999976 | 0.85612 – 0.85623 | 750.055 – 750.087 | 0.022 %, 0.016 % | 1, 137 | `klt-sim-5e1754a12903` |
-| `wh400` | post-#40 | T/400 | 1.989313 – 1.999980 | 0.85620 – 0.85622 | 750.092 – 750.111 | 0.017 %, 0.006 % | 247, 5 | `klt-sim-5e1754a12903` |
-| `ws200` | post-#40 | T/200 | 0.989331 – 0.999999 | 1.00748 – 1.00753 | 605.406 – 605.408 | 0.065 %, 0.052 % | 223, 93 | `klt-sim-56ffd54a812a` |
+| `wn200` | post-#40 | T/200 | 1.189324 – 1.199991 | 0.99773 – 0.99777 | 610.877 – 610.897 | 0.110 %, 0.092 % | 255, 255 | `klt-sim-56ffd54a812a` |
+| `wn400` | post-#40 | T/400 | 1.189295 – 1.199962 | 0.99799 – 0.99802 | 611.036 – 611.068 | 0.084 %, 0.066 % | 1, 167 | `klt-sim-56ffd54a812a` |
+| `wh200` | post-#40 | T/200 | 1.989308 – 1.999976 | 0.85612 – 0.85623 | 750.055 – 750.087 | 0.022 %, 0.016 % | 219, 142 | `klt-sim-5e1754a12903` |
+| `wh400` | post-#40 | T/400 | 1.989313 – 1.999980 | 0.85620 – 0.85622 | 750.092 – 750.111 | 0.017 %, 0.006 % | 248, 4 | `klt-sim-5e1754a12903` |
+| `ws200` | post-#40 | T/200 | 0.989331 – 0.999999 | 1.00748 – 1.00753 | 605.406 – 605.408 | 0.065 %, 0.052 % | 219, 203 | `klt-sim-56ffd54a812a` |
 | `ws400` | post-#40 | T/400 | 0.989315 – 0.999982 | 1.00775 – 1.00776 | 605.562 – 605.583 | 0.039 %, 0.028 % | 11, 254 | `klt-sim-56ffd54a812a` |
-| `fn200` | pre-#40 | T/200 | 0.989330 – 0.999997 | 1.09492 – 1.09507 | 467.172 – 467.203 | 0.157 %, 0.156 % | 150, 150 | `klt-sim-ae737b725d68` |
-| `fn400` | pre-#40 | T/400 | 0.989313 – 0.999980 | 1.09551 – 1.09555 | 467.402 – 467.422 | 0.107 %, 0.103 % | 219, 219 | `klt-sim-ae737b725d68` |
-| `fh200` | pre-#40 | T/200 | 3.489296 – 3.499963 | 0.90959 – 0.90966 | 641.455 – 641.474 | 0.027 %, 0.020 % | 122, 134 | `klt-sim-ae737b725d68` |
-| `fh400` | pre-#40 | T/400 | 3.489297 – 3.499963 | 0.90964 – 0.90966 | 641.494 – 641.506 | 0.021 %, 0.015 % | 144, 156 | `klt-sim-90ae0d321f8b` |
+| `fn200` | pre-#40 | T/200 | 0.989330 – 0.999997 | 1.09492 – 1.09507 | 467.172 – 467.203 | 0.157 %, 0.156 % | 220, 220 | `klt-sim-ae737b725d68` |
+| `fn400` | pre-#40 | T/400 | 0.989313 – 0.999980 | 1.09551 – 1.09555 | 467.402 – 467.422 | 0.107 %, 0.103 % | 0, 219 | `klt-sim-ae737b725d68` |
+| `fh200` | pre-#40 | T/200 | 3.489296 – 3.499963 | 0.90959 – 0.90966 | 641.455 – 641.474 | 0.027 %, 0.020 % | 227, 204 | `klt-sim-ae737b725d68` |
+| `fh400` | pre-#40 | T/400 | 3.489297 – 3.499963 | 0.90964 – 0.90966 | 641.494 – 641.506 | 0.021 %, 0.015 % | 237, 237 | `klt-sim-90ae0d321f8b` |
 | `fs200` | pre-#40 | T/200 | 1.489306 – 1.499971 | 1.11346 – 1.11356 | 462.389 – 462.401 | 0.088 %, 0.102 % | 147, 124 | `klt-sim-ae737b725d68` |
-| `fs400` | pre-#40 | T/400 | 1.489302 – 1.499967 | 1.11402 – 1.11403 | 462.615 – 462.618 | 0.062 %, 0.052 % | 164, 153 | `klt-sim-90ae0d321f8b` |
+| `fs400` | pre-#40 | T/400 | 1.489302 – 1.499967 | 1.11402 – 1.11403 | 462.615 – 462.618 | 0.062 %, 0.052 % | 113, 57 | `klt-sim-90ae0d321f8b` |
 
-| Unit | Raw error (ppm) | Step shift (ppm) | Corrected (ppm) | Crossing bound (ppm) | Bracket bound (ppm) | Cubic − linear, share of bound | Duty bounds (%) |
-|---|---:|---:|---:|---:|---:|---:|---|
-| `wn200` | -82.934 | -78.783 | -4.151 | 0.83 | 14.4 | 0.17 | 49.106 – 49.177 |
-| `wn400` | -24.251 | -20.190 | -4.061 | 0.82 | 14.4 | 0.22 | 49.055 – 49.228 |
-| `wh200` | -78.754 | -78.933 | +0.180 | 0.75 | 15.5 | 0.22 | 49.067 – 49.343 |
-| `wh400` | -20.031 | -20.201 | +0.170 | 0.68 | 15.5 | 0.22 | 49.140 – 49.290 |
-| `ws200` | -90.984 | -78.731 | -12.254 | 0.68 | 14.6 | 0.11 | 49.111 – 49.187 |
-| `ws400` | -32.415 | -20.182 | -12.233 | 1.00 | 14.2 | 0.22 | 49.068 – 49.239 |
-| `fn200` | -18.490 | -78.837 | +60.352 | 0.81 | 13.8 | 0.22 | 49.067 – 49.272 |
-| `fn400` | +40.210 | -20.173 | +60.384 | 0.65 | 14.3 | 0.12 | 49.109 – 49.245 |
-| `fh200` | -53.526 | -78.852 | +25.327 | 0.72 | 15.0 | 0.22 | 49.142 – 49.398 |
-| `fh400` | +5.069 | -20.206 | +25.276 | 0.73 | 15.1 | 0.22 | 49.203 – 49.354 |
-| `fs200` | +107.414 | -78.818 | +186.246 | 0.72 | 13.9 | 0.22 | 49.076 – 49.311 |
-| `fs400` | +165.947 | -20.209 | +186.160 | 0.78 | 13.6 | 0.16 | 49.157 – 49.248 |
+| Unit | Raw error (ppm) | Step shift (ppm) | Corrected (ppm) | Crossing bound (ppm) | Duty bounds (%) |
+|---|---:|---:|---:|---:|---|
+| `wn200` | -82.934 | -78.783 | -4.151 | 14.39 | 48.591 – 49.696 |
+| `wn400` | -24.251 | -20.190 | -4.061 | 14.40 | 48.490 – 49.786 |
+| `wh200` | -78.754 | -78.933 | +0.180 | 15.49 | 48.446 – 49.969 |
+| `wh400` | -20.031 | -20.201 | +0.170 | 15.54 | 48.570 – 49.858 |
+| `ws200` | -90.984 | -78.731 | -12.254 | 14.57 | 48.583 – 49.720 |
+| `ws400` | -32.415 | -20.182 | -12.233 | 14.25 | 48.507 – 49.802 |
+| `fn200` | -18.490 | -78.837 | +60.352 | 13.85 | 48.532 – 49.817 |
+| `fn400` | +40.210 | -20.173 | +60.384 | 14.29 | 48.587 – 49.771 |
+| `fh200` | -53.526 | -78.852 | +25.327 | 15.04 | 48.563 – 49.982 |
+| `fh400` | +5.069 | -20.206 | +25.276 | 15.09 | 48.630 – 49.919 |
+| `fs200` | +107.414 | -78.818 | +186.246 | 13.90 | 48.550 – 49.841 |
+| `fs400` | +165.947 | -20.209 | +186.160 | 13.57 | 48.624 – 49.786 |
 
 ## Remaining change
 
@@ -90,30 +99,22 @@ current (limit 1 %). The means of the two half windows differ by at most
 
 ## Crossing bound and step correction
 
-These are what differ from earlier records, so they are what to review.
-
 - **Crossing bound** (`crossing_bound` in
-  [`measure.py`](../../../harness/measure.py)): chord error `|y''| h²/8` with
-  `y''` taken as twice the larger second difference at the two bracketing
-  samples, plus solver voltage tolerance, over the least slope. It is an
-  **estimate from the samples, not a proof**. A cubic interpolant of the same
-  samples moves no crossing by more than 0.23 of the bound, and a known-answer
-  test checks it on a clock-like edge. The rigorous bracket bound is in the
-  table too: with it (about 14–16 ppm per run) the repeat would stay
-  **unresolved**, as before. So the FREQ verdicts rest on the estimate.
-  A first version, which also used the triples one sample further out, gave
-  3.7 to 5.9 ppm on the archived pre-#40 runs; it was narrowed to the bracket
-  after seeing those values.
+  [`measure.py`](../../../harness/measure.py)): the width of the solver step
+  that brackets the crossing. It assumes only that the edge is monotonic inside
+  that step. It is about 14–16 ppm of a 256-period window, which is why the
+  repeat is unresolved. A tighter bound estimated from the curvature of
+  neighbouring samples was tried and withdrawn: the second differences can
+  vanish while the edge curves between samples (known-answer test
+  `test_bounds_an_edge_that_curves_only_between_samples`), so it is not a bound.
+- **DUTY** is graded on the envelope of all periods, widened by the step-pair
+  difference. A period whose own interval lies wholly outside 45–55 % fails the
+  row and is listed in `duty_failing_periods`; there is none here.
 - **Step correction.** Earlier records assumed every step was the maximum one.
   The solver takes shorter steps at edges, so the shift is now summed over the
   steps in the window (−78.8 instead of −82.2 ppm at T/200). This removes the
-  steady −3 ppm difference between the two steps. The verdicts do not depend
-  on it: with the old nominal correction the post-#40 repeats lie within
-  −4.80 to −1.35 ppm (`repeat_with_nominal_step_correction_ppm`), still inside
-  ±10 ppm.
-- The settled frequency interval is the T/400 clock with its bound and the
-  orbit interval together, widened on both sides by the largest repeat
-  difference.
+  steady −3 ppm difference between the two steps. No verdict depends on it
+  (`repeat_with_nominal_step_correction_ppm` is unresolved too).
 
 ## Pre-#40 T/400 repeat of `klt-sim-7533f947896b`
 
@@ -126,6 +127,9 @@ differ. `fn200`, `fn400`, `fh200`, `fs200` are re-read from the archive of
 [record 2026-12-30-03](../2026-12-30-03/README.md).
 
 ## Runs
+
+`window.py collect` refuses a unit whose `out.raw` SHA-256 differs from the
+simulator report's `output_sha256`.
 
 N and S records stop at 1.2 and 1.0 ms and H at 2.0 ms (post-#40 netlist); each
 window is shown settled above. [`ns/`](ns/), [`h/`](h/) and

@@ -109,7 +109,7 @@ def period_rows(t, im, vd, clk, periods: int = periodic.FREQ_PERIODS) -> list[di
         raise ValueError(f"no {periods} whole clock periods with one fall each")
     rows = []
     for k, (a, fall, b) in enumerate(pulses):
-        ea, ef, eb = (measure.crossing_bound(t, clk, x) for x in (a, fall, b))
+        ea, ef, eb = (measure.crossing_bound(t, x) for x in (a, fall, b))
         lo, hi = duty_bounds(a, fall, b, ea, ef, eb)
         _, volts = hb.window(t, vd, a, b)
         rows.append({
@@ -121,25 +121,13 @@ def period_rows(t, im, vd, clk, periods: int = periodic.FREQ_PERIODS) -> list[di
     return rows
 
 
-def cubic_ratio(t, clk, rows) -> float:
-    """Largest ``|cubic - linear|`` crossing difference over its bound, on the
-    first and last rise and every fall: a check on the bound that uses a
-    different interpolant of the same samples."""
-    worst = 0.0
-    edges = [(r["fall_s"], r["fall_err_s"]) for r in rows]
-    edges += [(rows[0]["rise_s"], rows[0]["rise_err_s"]),
-              (rows[-1]["next_rise_s"], rows[-1]["next_rise_err_s"])]
-    for x, bound in edges:
-        i = bisect_right(t, x)
-        xs, ys = t[i - 2:i + 2], clk[i - 2:i + 2]
-        lo, hi = t[i - 1], t[i]
-        rising = clk[i] > clk[i - 1]
-        for _ in range(50):
-            mid = 0.5 * (lo + hi)
-            below = hb._interpolate(xs, ys, mid) < VDD / 2
-            lo, hi = (mid, hi) if below == rising else (lo, mid)
-        worst = max(worst, abs(lo - x) / bound)
-    return worst
+def duty_violations(rows: list[dict]) -> list[dict]:
+    """Periods whose own duty interval lies wholly outside the limits."""
+    return [{"period": r["period"], "duty_bounds": [r["duty_lo"], r["duty_hi"]]}
+            for r in rows
+            if verdicts.grade_interval([r["duty_lo"], r["duty_hi"]],
+                                       floor=periodic.DUTY_LIMITS[0],
+                                       ceiling=periodic.DUTY_LIMITS[1]) == "fail"]
 
 
 def reading(w: dict, name: str, div: int) -> tuple[dict, list[dict]]:
@@ -176,11 +164,10 @@ def reading(w: dict, name: str, div: int) -> tuple[dict, list[dict]]:
         "corrected_error_ppm": ppm(f_raw / (1.0 + shift * 1e-6)),
         "nominal_corrected_error_ppm": ppm(f_raw / (1.0 + periodic.trap_shift_ppm(div) * 1e-6)),
         "crossing_uncertainty_ppm": u,
-        "bracket_uncertainty_ppm": base["f_uncertainty_ppm"],
-        "cubic_over_bound_max": cubic_ratio(t, clk, rows),
         "duty_measured": [min(r["duty"] for r in rows), max(r["duty"] for r in rows)],
         "duty_bounds": [low["duty_lo"], high["duty_hi"]],
         "duty_limiting_periods": [low["period"], high["period"]],
+        "duty_violations": duty_violations(rows),
         "vpp_v": [min(r["vpp_v"] for r in rows), max(r["vpp_v"] for r in rows)],
         "irms_a": [min(r["irms_a"] for r in rows), max(r["irms_a"] for r in rows)],
         "half_window_change_rel": {k: v[1] / v[0] - 1.0 for k, v in mean.items()},
@@ -206,6 +193,18 @@ def collect(uid: str, unit: Path, spec: tuple, record: Path, info: dict) -> None
         writer = csv.DictWriter(handle, COLUMNS, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
+
+
+def check_waveforms(report: Path, verified: dict, ids) -> None:
+    """Refuse a rawfile that is not the one the simulator report names."""
+    reported = {u["id"]: (u.get("output_sha256") or {}).get("out.raw")
+                for u in json.loads(report.read_text())["units"]}
+    for uid in ids:
+        if uid not in verified:
+            raise ValueError(f"no verified output for unit {uid}")
+        digest = hashlib.sha256((verified[uid] / "out.raw").read_bytes()).hexdigest()
+        if digest != reported.get(uid):
+            raise ValueError(f"{uid}: out.raw is {digest}, the report has {reported.get(uid)}")
 
 
 def archived_spec(directory: Path, uid: str) -> tuple:
@@ -239,7 +238,6 @@ def grade_crystal(coarse: dict, fine: dict, orbit: dict) -> dict:
         "clock": all(u["periods"] == periodic.FREQ_PERIODS and u["one_per_cycle"]
                      and u["toggles_once_per_period"] and u["window_one_per_cycle"]
                      for u in pair),
-        "crossing_bound": all(u["cubic_over_bound_max"] <= 1.0 for u in pair),
     }
     lo_c, hi_c, lo_f, hi_f = (
         u["corrected_error_ppm"] + s * u["crossing_uncertainty_ppm"]
@@ -272,11 +270,15 @@ def grade_crystal(coarse: dict, fine: dict, orbit: dict) -> dict:
         step = [abs(fine["duty_bounds"][i] - coarse["duty_bounds"][i]) for i in (0, 1)]
         bounds = [min(u["duty_bounds"][0] for u in pair) - step[0],
                   max(u["duty_bounds"][1] for u in pair) + step[1]]
-        usable = all(checks[k] for k in ("settled", "clock", "crossing_bound"))
+        usable = all(checks[k] for k in ("settled", "clock"))
         out["duty_bounds"] = bounds
-        out["duty"] = (verdicts.grade_interval(
-            bounds, floor=periodic.DUTY_LIMITS[0], ceiling=periodic.DUTY_LIMITS[1])
-            if usable else "incomplete")
+        # "Every settled cycle": the envelope of all periods cannot tell one
+        # definitely failing cycle from one uncertain one.
+        failing = [{"unit": u["unit"], **v} for u in pair for v in u["duty_violations"]]
+        out["duty_failing_periods"] = failing
+        out["duty"] = "incomplete" if not usable else "fail" if failing else (
+            verdicts.grade_interval(bounds, floor=periodic.DUTY_LIMITS[0],
+                                    ceiling=periodic.DUTY_LIMITS[1]))
     return out
 
 
@@ -348,10 +350,10 @@ def main() -> int:
             ids = specs
         info, verified = run.campaign_inputs(
             args.directory, campaign, ids, ("out.raw",), args.report)
+        # Every waveform is checked before any evidence is written.
+        check_waveforms(args.report or args.directory / "report.json", verified, specs)
         args.record.mkdir(parents=True, exist_ok=True)
         for uid, spec in specs.items():
-            if uid not in verified:
-                raise ValueError(f"no verified output for unit {uid}")
             collect(uid, verified[uid], spec, args.record, info)
     else:
         result = grade(args.record, args.name, args.units, args.orbit)

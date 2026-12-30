@@ -1,5 +1,7 @@
 """Known answers for the settled clock windows. No PDK, no simulator."""
 
+import hashlib
+import json
 import math
 import random
 import shutil
@@ -40,12 +42,20 @@ class CrossingBoundTests(unittest.TestCase):
                 level = 1.3
                 true = centre + rise * math.atanh(level / 0.9 - 1.0)
                 (x,) = measure.crossings(t, y, level)
-                self.assertLessEqual(abs(x - true), measure.crossing_bound(t, y, x))
+                self.assertLessEqual(abs(x - true), measure.crossing_bound(t, x))
 
-    def test_never_wider_than_the_bracket(self):
-        t = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
-        y = [0.0, 0.0, 0.0, 1.0, 1.0, 1.0]  # a jump the samples do not resolve
-        self.assertEqual(measure.crossing_bound(t, y, 2.5), 0.5)
+    def test_bounds_an_edge_that_curves_only_between_samples(self):
+        def volts(u: float) -> float:  # u in units of 100 ps; strictly rising
+            return 0.45 + 0.30 * u + 0.04 * math.sin(math.pi * u)
+
+        t = [u * 1e-10 for u in range(4)]
+        (x,) = measure.crossings(t, [volts(u) for u in range(4)], 0.9)
+        lo, hi = 1.0, 2.0
+        for _ in range(60):
+            mid = 0.5 * (lo + hi)
+            lo, hi = (mid, hi) if volts(mid) < 0.9 else (lo, mid)
+        self.assertGreater(abs(x - lo * 1e-10), 1.2e-11)  # sampled curvature is zero
+        self.assertLessEqual(abs(x - lo * 1e-10), measure.crossing_bound(t, x))
 
 
 class StepShiftTests(unittest.TestCase):
@@ -69,7 +79,7 @@ def unit(div: int, error: float, **changes) -> dict:
     return {
         "unit": f"wn{div}", "crystal": "N", "max_step_periods": f"T/{div}",
         "periods": 256, "one_per_cycle": True, "toggles_once_per_period": True,
-        "window_one_per_cycle": True, "cubic_over_bound_max": 0.2,
+        "window_one_per_cycle": True, "duty_violations": [],
         "corrected_error_ppm": error, "nominal_corrected_error_ppm": error,
         "crossing_uncertainty_ppm": 1.0, "irms_a": [1.0, 1.001], "vpp_v": [1.0, 1.001],
         "duty_bounds": [0.49, 0.50], **changes,
@@ -106,8 +116,39 @@ class GradeTests(unittest.TestCase):
     def test_a_60_percent_clock_fails_duty(self):
         orbit = {"irms_a": [1.0, 1.001], "vpp_v": [1.0, 1.001],
                  "frequency_error_ppm": [-0.1, 0.1]}
-        pair = [unit(d, 0.0, duty_bounds=[0.595, 0.605]) for d in (200, 400)]
+        bad = [{"period": 0, "duty_bounds": [0.595, 0.605]}]
+        pair = [unit(d, 0.0, duty_bounds=[0.595, 0.605], duty_violations=bad)
+                for d in (200, 400)]
         self.assertEqual(window.grade_crystal(*pair, orbit)["duty"], "fail")
+
+    def test_one_definitely_failing_cycle_among_good_ones_fails_duty(self):
+        rows = [{"period": k, "duty_lo": 0.499, "duty_hi": 0.501} for k in range(256)]
+        rows[165] = {"period": 165, "duty_lo": 0.5982, "duty_hi": 0.6008}
+        rows[7] = {"period": 7, "duty_lo": 0.549, "duty_hi": 0.551}  # only uncertain
+        orbit = {"irms_a": [1.0, 1.001], "vpp_v": [1.0, 1.001],
+                 "frequency_error_ppm": [-0.1, 0.1]}
+        pair = [unit(d, 0.0, duty_bounds=[0.499, 0.6008],
+                     duty_violations=window.duty_violations(rows)) for d in (200, 400)]
+        out = window.grade_crystal(*pair, orbit)
+        self.assertEqual(out["duty"], "fail")
+        self.assertEqual([(v["unit"], v["period"]) for v in out["duty_failing_periods"]],
+                         [("wn200", 165), ("wn400", 165)])
+
+
+class WaveformDigestTests(unittest.TestCase):
+    def test_rejects_a_rawfile_the_report_does_not_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            unit_dir = Path(tmp)
+            (unit_dir / "out.raw").write_bytes(b"simulated")
+            report = unit_dir / "report.json"
+            digest = hashlib.sha256(b"simulated").hexdigest()
+            report.write_text(json.dumps(
+                {"units": [{"id": "wn200", "output_sha256": {"out.raw": digest}}]}))
+            verified = {"wn200": unit_dir}
+            window.check_waveforms(report, verified, ["wn200"])
+            (unit_dir / "out.raw").write_bytes(b"another, equally valid")
+            with self.assertRaisesRegex(ValueError, "wn200: out.raw"):
+                window.check_waveforms(report, verified, ["wn200"])
 
 
 class ArchivedGradeTests(unittest.TestCase):

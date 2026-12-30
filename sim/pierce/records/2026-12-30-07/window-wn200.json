@@ -1,23 +1,22 @@
 {
- "bracket_uncertainty_ppm": 14.38574952513663,
  "clk_max_v": 1.8026519863354022,
  "clk_min_v": -0.000666738733012151,
  "corrected_error_ppm": -4.1510544884770795,
- "crossing_uncertainty_ppm": 0.8293271401489372,
+ "crossing_uncertainty_ppm": 14.38574952513663,
  "crystal": "N",
- "cubic_over_bound_max": 0.17465851830007378,
  "duty_bounds": [
-  0.49105900579422546,
-  0.4917711983419638
+  0.48590912102891315,
+  0.4969611311112755
  ],
  "duty_limiting_periods": [
-  251,
+  255,
   255
  ],
  "duty_measured": [
   0.49141502607361576,
   0.4914190789718023
  ],
+ "duty_violations": [],
  "f_corrected_hz": 23999900.374692276,
  "f_raw_hz": 23998009.592095934,
  "half_difference_ppm": 6.455889182182483e-05,

@@ -13,37 +13,37 @@
    },
    "checks": {
     "clock": true,
-    "crossing_bound": true,
-    "orbit": true,
-    "repeat": true,
+    "orbit": false,
+    "repeat": false,
     "settled": true
    },
    "crystal": "H",
    "duty": "pass",
    "duty_bounds": [
-    0.4899486466751402,
-    0.4939617627931478
+    0.4832247664442284,
+    0.5007948325546071
    ],
+   "duty_failing_periods": [],
    "fine_minus_orbit_ppm": [
-    -0.6918275630486322,
-    0.6935915935258793
+    -15.544822505871354,
+    15.5465865363486
    ],
-   "frequency": "pass",
+   "frequency": "incomplete",
    "orbit_error_ppm": [
     0.16043862705039658,
     0.17748885206003706
    ],
    "repeat_fine_minus_coarse_ppm": [
-    -1.4488499839400832,
-    1.4294861947013588
+    -31.038028334915047,
+    31.018664545676323
    ],
    "repeat_with_nominal_step_correction_ppm": [
-    -4.401969429809928,
-    -1.5236332511684862
+    -33.99114778078489,
+    28.065545099806478
    ],
    "settled_frequency_error_ppm": [
-    -1.9631886949286783,
-    2.302880204516359
+    -46.40536198872636,
+    46.74505349831404
    ],
    "units": [
     "wh200",
@@ -63,37 +63,37 @@
    },
    "checks": {
     "clock": true,
-    "crossing_bound": true,
-    "orbit": true,
-    "repeat": true,
+    "orbit": false,
+    "repeat": false,
     "settled": true
    },
    "crystal": "N",
    "duty": "pass",
    "duty_bounds": [
-    0.4900378393355175,
-    0.49279413645678394
+    0.48388520478481467,
+    0.49876800046836256
    ],
+   "duty_failing_periods": [],
    "fine_minus_orbit_ppm": [
-    -0.7547132783482589,
-    0.9153715642453233
+    -14.334814964057905,
+    14.495473249954971
    ],
-   "frequency": "pass",
+   "frequency": "incomplete",
    "orbit_error_ppm": [
     -4.152451551941994,
     -4.130303791538559
    ],
    "repeat_fine_minus_coarse_ppm": [
-    -1.5632897215586752,
-    1.7433016409293463
+    -28.699813792256016,
+    28.879825711626687
    ],
    "repeat_with_nominal_step_correction_ppm": [
-    -4.655908074409915,
-    -1.3493167119218934
+    -31.792432145107256,
+    25.787207358775447
    ],
    "settled_frequency_error_ppm": [
-    -6.628318710816163,
-    -1.493778346767324
+    -47.34494446722315,
+    39.22284740963966
    ],
    "units": [
     "wn200",
@@ -113,32 +113,31 @@
    },
    "checks": {
     "clock": true,
-    "crossing_bound": true,
-    "orbit": true,
-    "repeat": true,
+    "orbit": false,
+    "repeat": false,
     "settled": true
    },
    "crystal": "S",
    "fine_minus_orbit_ppm": [
-    -1.0207337501077962,
-    1.063926578310772
+    -14.265141305590419,
+    14.308334133793396
    ],
-   "frequency": "pass",
+   "frequency": "incomplete",
    "orbit_error_ppm": [
     -12.29218666043419,
     -12.216667811704163
    ],
    "repeat_fine_minus_coarse_ppm": [
-    -1.6627444484219716,
-    1.7042999763296045
+    -28.7998666466372,
+    28.84142217454483
    ],
    "repeat_with_nominal_step_correction_ppm": [
-    -4.799039706365871,
-    -1.4319952816142951
+    -31.9361619045811,
+    25.705126916600932
    ],
    "settled_frequency_error_ppm": [
-    -14.941701538141563,
-    -9.523960105793813
+    -55.32323129183941,
+    30.857569647904036
    ],
    "units": [
     "ws200",
