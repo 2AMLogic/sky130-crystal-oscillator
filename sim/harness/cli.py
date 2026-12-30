@@ -386,9 +386,7 @@ def _simulate_and_record(
         )
         print("--no-write (or --sabotage): nothing recorded")
         print(f"decks and logs: {workdir}")
-        ok = (analysis["reconciliation"]["complete"] and not analysis["failures"]
-              and analysis["n_ok"] == len(results))
-        return 0 if ok else 1
+        return 0 if analysis["status"] in PASSING_STATUSES else 1
 
     wall_seconds = (_dt.datetime.now(_dt.timezone.utc) - started).total_seconds()
     record = build_record(
@@ -416,7 +414,7 @@ def _simulate_and_record(
     return 0 if record["status"] in PASSING_STATUSES else 1
 
 
-#: Record verdicts a recorded `run` exits 0 for (``error`` / ``fail`` exit 1).
+#: Verdicts a `run` exits 0 for (``error`` / ``fail`` exit 1).
 PASSING_STATUSES = frozenset({"pass", "characterized"})
 
 
