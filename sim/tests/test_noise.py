@@ -128,7 +128,7 @@ class RunnerTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "tran.raw").write_bytes(b"previous run")
-            with mock.patch.object(run.spice.subprocess, "run", silent), self.assertRaises(SystemExit):
+            with mock.patch.object(subprocess, "run", silent), self.assertRaises(SystemExit):
                 run.ngspice("* deck\n", Path(tmp), "fine", ["tran.raw"])
 
     def test_short_jitter_record_writes_nothing(self):
