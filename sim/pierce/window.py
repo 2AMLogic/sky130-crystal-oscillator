@@ -58,8 +58,7 @@ GROUPS = {"h": ("h",), "ns": ("n", "s"), "repeat400": ()}
 def units(group: str) -> dict[str, tuple]:
     """``{unit id: run.TRANSIENTS-style spec}``."""
     if group == "repeat400":  # same ids and stop times, hence the same deck bytes
-        return {"fh400": ("H", None, 400, 3.5e-3, "freq"),
-                "fs400": ("S", None, 400, 1.5e-3, "freq")}
+        return {uid: run.TRANSIENTS[uid] for uid in ("fh400", "fs400")}
     return {f"w{x}{div}": (x.upper(), None, div, STOP[x], "freq")
             for x in GROUPS[group] for div in DIVS}
 
@@ -292,7 +291,10 @@ def grade(record: Path, name: str, unit_names: list[str], orbit_paths: list[Path
             if not entry["pair"]["agrees"]:
                 raise ValueError(f"{path}: {crystal} orbit steps disagree")
             orbits[crystal] = entry["interval"]
-            sources[crystal] = {"file": path.name,
+            source = path.resolve()
+            if source.is_relative_to(run.REPO):
+                source = source.relative_to(run.REPO)
+            sources[crystal] = {"file": source.as_posix(),
                                 "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
     if len(netlists) != 1:
         raise ValueError(f"mixed netlists: {sorted(netlists)}")

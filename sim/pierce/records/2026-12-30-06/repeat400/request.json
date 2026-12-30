@@ -1,0 +1,37 @@
+{
+  "backend": "batch",
+  "models": {
+    "pdk": "sky130A"
+  },
+  "decks": [
+    {
+      "id": "fh400",
+      "deck": "fh400.spice",
+      "outputs": [
+        "out.raw"
+      ],
+      "timeout_s": 7000
+    },
+    {
+      "id": "fs400",
+      "deck": "fs400.spice",
+      "outputs": [
+        "out.raw"
+      ],
+      "timeout_s": 7000
+    }
+  ],
+  "options": {
+    "ngspice_init": [
+      "set ngbehavior=hsa",
+      "set ng_nomodcheck",
+      "set num_threads=1"
+    ],
+    "max_workers": 2
+  },
+  "batch": {
+    "image_profile": "simlong",
+    "job_timeout_s": 7150,
+    "max_job_seconds": 7200
+  }
+}

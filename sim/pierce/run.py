@@ -81,6 +81,10 @@ TRANSIENTS = {
     **{f"f{name}": (name[0].upper(), None, int(name[1:]), stop, "freq")
        for name, stop in (("n200", 1.5e-3), ("n400", 1.5e-3), ("h100", 3.5e-3),
                           ("h200", 3.5e-3), ("s100", 1.5e-3), ("s200", 1.5e-3))},
+    # A third step for H and S, whose T/100 to T/200 pairs are too coarse to
+    # check the trapezoidal correction. No start run of this step exists.
+    "fh400": ("H", None, 400, 3.5e-3, "freq"),
+    "fs400": ("S", None, 400, 1.5e-3, "freq"),
     "noff": ("N", None, 50, 2.0e-3, "standby"),
     "hoff": ("H", None, 50, 1.5e-3, "standby"),
 }

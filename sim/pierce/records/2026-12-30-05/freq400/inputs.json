@@ -1,0 +1,8 @@
+{
+ "campaign": "tran-fh400,fs400",
+ "deck_sha256": {
+  "fh400": "87d0a876656ec13b0c35f34da50d151b9b15ce4e252ea5752db9c61cdd2ee0e4",
+  "fs400": "dcba18d4fb246c6d240903c4a846434c76c8f9bccad1914865d53a4fc827ee2b"
+ },
+ "netlist_sha256": "5833a7298699c690a4d52d706f23e436402a86796a50426db2daa8fd8ecb653d"
+}

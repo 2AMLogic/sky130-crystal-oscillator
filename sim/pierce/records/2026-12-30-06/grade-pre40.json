@@ -149,15 +149,15 @@
  "netlist_sha256": "5833a7298699c690a4d52d706f23e436402a86796a50426db2daa8fd8ecb653d",
  "orbit": {
   "H": {
-   "file": "orbit.json",
+   "file": "sim/pierce/records/2026-12-29-05/orbit.json",
    "sha256": "aec1d31de23be57d5e9ddd5f3f858702c1889a4e5379e9b4f8073202f8680350"
   },
   "N": {
-   "file": "orbit.json",
+   "file": "sim/pierce/records/2026-12-29-05/orbit.json",
    "sha256": "aec1d31de23be57d5e9ddd5f3f858702c1889a4e5379e9b4f8073202f8680350"
   },
   "S": {
-   "file": "orbit-s-pre40.json",
+   "file": "sim/pierce/records/2026-12-30-05/orbit-s.json",
    "sha256": "a1a7c4fbb7dc52d9ca832b9eaaf0df21641dfc36e75dfc8a0cb380c8c9e27003"
   }
  }
