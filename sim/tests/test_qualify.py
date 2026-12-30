@@ -13,7 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pierce"))
 
 import qualify  # noqa: E402
 
-RECORD = qualify.RECORDS / "2026-12-30-04"
+RECORD = qualify.RECORDS / "2026-12-30-05"
+LOAD_CORRECTION_RECORD = qualify.RECORDS / "2026-12-30-04"
 
 
 def reading(error: float, **change) -> dict:
@@ -130,6 +131,11 @@ class QualificationRecord(unittest.TestCase):
             if name != "S":
                 self.assertEqual(entry["verdict"]["duty"], "incomplete")
                 self.assertEqual(entry["verdict"]["drive"], "pass")
+
+    def test_archive_rejects_the_8pf_orbit(self):
+        shutil.copy(LOAD_CORRECTION_RECORD / "orbit-s.json", self.record)
+        with self.assertRaisesRegex(ValueError, r"orbit-s\.json: different netlist"):
+            qualify.qualify(self.record)
 
     def test_clock_window_requires_its_own_arrival_evidence(self):
         self.settled_pair("H")

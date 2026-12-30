@@ -1,261 +1,137 @@
-# Record 2026-12-30-04: typical-corner qualification of the transient method (issue #16)
+# Record 2026-12-30-04: 8 pF of on-chip load per pin (issue #40)
 
-`tt`, 25 °C, 1.80 V, nominal pads, section 2 crystals.
-[Netlist](../../../../design/netlist/pierce_osc.spice) SHA-256
-`5833a7298699c690a4d52d706f23e436402a86796a50426db2daa8fd8ecb653d`, the same as
-every record reused here. Numbers: [`qualification.json`](qualification.json),
-written by [`qualify.py`](../../qualify.py). No spec row or bound changes.
+New netlist [`design/netlist/pierce_osc.spice`](../../../../design/netlist/pierce_osc.spice),
+SHA-256 `75112e8c7b56ef96beeb3322b4f89be14e2d1b5516bfa76a9a93ef15ec79de17`.
+sky130A at open_pdks `f6eeac7`, ngspice 47. No layout, no mismatch.
 
-## Verdicts
+## Why earlier results are superseded
 
-| Row | N | H | S |
-|---|---|---|---|
-| DRIVE (≤ 100 µW) | pass | pass | not graded (S is FREQ only) |
-| I-ACT | pass (≤ 600 µA) | pass (≤ 1.2 mA) | not graded |
-| FREQ (±100 ppm) | incomplete | incomplete | incomplete |
-| DUTY (45–55 %) | incomplete | incomplete | not graded |
-| START | pass (≤ 2.0 ms) | pass (≤ 10 ms) | not graded |
-| High-ESR decay | decays | decays | decays |
+`XC1` and `XC2` were written `w=22.2 l=22.2 mf=8`. In the pinned
+`sky130_fd_pr__cap_mim_m3_1` model `mf` enters only the mismatch term, so each
+pin had **1 pF** of on-chip load, not 8 pF
+([`test_load_capacitance.py`](../../../tests/test_load_capacitance.py) measures
+both). They are now `mf=8 m=8`.
 
-The crossing bounds leave the 10 ppm FREQ repeat unresolved on all three
-fixtures. The archived clock summaries also lack swing and motional current
-over the counted windows. The measurement follow-up covers FREQ and DUTY at
-this corner for the PVT and mismatch campaigns. [Issue #42](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/42)
+Every circuit result on netlist SHA-256
+`5833a7298699c690a4d52d706f23e436402a86796a50426db2daa8fd8ecb653d` is therefore
+a result for a different circuit: records
+[2026-12-29-01](../2026-12-29-01/README.md) to
+[-05](../2026-12-29-05/README.md), and
+[2026-12-30-02](../2026-12-30-02/README.md) and
+[-03](../2026-12-30-03/README.md). That covers MARGIN, START, DRIVE, DUTY,
+current, `R_neg`, high-ESR and orbit figures. The earlier netlist of
+[2026-12-28-01](../2026-12-28-01/README.md) had the same `mf=8` cards. Those
+records are kept unchanged.
 
-## Evidence
+## Results at tt, 25 °C, 1.80 V, nominal pads
 
-| Used for | Source | Job |
-|---|---|---|
-| N and H orbit, T/200 and T/400 | [record 2026-12-29-05](../2026-12-29-05/README.md) | `klt-sim-5c3730801d36` |
-| Start-up traces; `CLK_OUT` at T/200 (all), T/400 (N), T/100 (H, S) | [record 2026-12-30-03](../2026-12-30-03/README.md) | `klt-sim-ae737b725d68` |
-| S orbit, T/200 and T/400 | [`orbit-s.json`](orbit-s.json), [`s-fine/`](s-fine/) | `klt-sim-b87961f4cf49` |
-| `CLK_OUT` at T/400 for H and S | [`freq-fh400.json`](freq-fh400.json), [`freq-fs400.json`](freq-fs400.json), [`freq400/`](freq400/) | `klt-sim-7533f947896b` |
-| High-ESR, N and H | [record 2026-12-30-02](../2026-12-30-02/README.md) | `klt-sim-f3ba5bbc89c1` |
-| High-ESR, S | [record 2026-12-29-02](../2026-12-29-02/README.md) | local single unit |
+Orbits at T/200 and T/400 ([`orbit.json`](orbit.json),
+[`orbit-s.json`](orbit-s.json)):
 
-The raw waveforms of the two new jobs are not archived. Their SHA-256 and the
-deck hashes are in `s-fine/units/` and `freq400/units/`.
+| Crystal | Offset from marked 24 MHz (ppm) | Limit (ppm) | T/200 to T/400 (ppm) | Small-signal root offset (ppm) |
+|---|---:|---:|---:|---:|
+| N | -4.15 to -4.13 | ±100 | 0.010 | +46 |
+| H | +0.16 to +0.18 | ±100 | 0.007 | +32 |
+| S | -12.29 to -12.22 | ±100 | 0.030 | +265 |
 
-**Superseded:** the S orbit in record 2026-12-30-03
-(`summaries/orbit-s.json`). Its four currents, 600 to 1200 µA, are too far apart
-to interpolate the port resistance. It gives 489.6 µA rms, 5.9 % above the
-real-Q traces (462.4 µA), and an interval about ±2.9 % wide. The new grid has
-four currents from 635 to 695 µA and agrees with the traces. The old files stay
-as they are.
+All three are inside ±100 ppm and inside the 10 ppm pair limit, so no further
+design change and no spec decision record is needed for this. These are orbit
+frequencies, solved from the port reactance. They are **not** the FREQ verdict,
+which counts `CLK_OUT` periods and belongs to issues #16 and #19.
 
-## Halved step
+| Crystal | Current peak (µA) | Drive (µW) | Supply current (µA) | Swing (V p-p) | Duty (%) |
+|---|---:|---:|---:|---:|---:|
+| N | 864.2 to 864.9 | 7.47 to 7.48 | 114.2 to 114.7 | 0.998 to 0.999 | 48.9 to 49.4 |
+| H | 1060.8 to 1061.0 | 33.76 to 33.77 | 282.9 to 283.3 | 0.856 | 48.9 to 49.5 |
 
-Orbit, T/200 → T/400. Limits: 10 ppm, 5 %.
+### Real-Q transients from enable
 
-| Fixture | Frequency (Hz) | Δ ppm | Motional current, peak (µA) | Δ % | Drive (µW) | Δ % | Supply current (µA) | Δ % |
-|---|---|---:|---|---:|---|---:|---|---:|
-| N | 24 001 448.71 → 449.06 | 0.015 | 661.16 → 661.42 | 0.039 | 4.3713 → 4.3747 | 0.079 | 97.94 → 97.74 | 0.208 |
-| H | 24 000 607.98 → 608.18 | 0.008 | 907.31 → 907.26 | 0.005 | 24.696 → 24.694 | 0.010 | 217.30 → 217.13 | 0.081 |
-| S | 24 004 469.28 → 470.40 | 0.047 | 653.92 → 654.16 | 0.037 | 4.2761 → 4.2793 | 0.075 | 97.51 → 97.31 | 0.206 |
+Each starts at the disabled operating point, raises EN and seeds 0.5 nA
+(`tran-*.json`, `start-*.json`). The last 256 cycles of `n200`, `h100` and
+`s200` are within 1 % of the orbit's current and swing, so each orbit is the one
+reached (`reached` in `orbit*.json`).
 
-## Settled intervals and arrival from enable
+| Unit | Max step | 90 % swing (ms) | Settled within 1 % (ms) | Record (ms) | Tail I_m rms (µA) |
+|---|---|---:|---:|---:|---:|
+| `n200` | T/200 | 0.460 to 0.461 | 0.738 to 0.749 | 1.5 | 611.11 |
+| `n400` | T/400 | 0.460 to 0.461 | 0.735 to 0.746 | 1.5 | 611.28 |
+| `h100` | T/100 | 1.457 | 1.663 to 1.664 | 3.5 | 750.00 |
+| `s200` | T/200 | 0.170 | 0.273 to 0.276 | 1.5 | 605.41 |
 
-The intervals are from the orbit. Each half-width is the whole step-pair
-difference (discretization), plus the curvature of the fit in current, plus what
-still changed between the last two 512-period windows (residual change). The
-neglected harmonics of the branch current are added as a fraction (method
-approximation). [`harness/orbit.py`](../../../harness/orbit.py) has the method.
+With that, `orbit.json` grades DRIVE (≤ 100 µW), I-ACT (N ≤ 600 µA,
+H ≤ 1.2 mA) and DUTY (45 to 55 %) **pass** for N and H, and `start-*.json`
+grades START pass for both. **This is the typical corner only.** `h200` was not
+run, so H's start-up time has no halved-step comparison (`h200` took longer
+than the default profile's job limit on an earlier run).
 
-| Fixture | Swing (V p-p) | Motional current (µA rms) | Drive (µW) | Supply current (µA) |
-|---|---|---|---|---|
-| N | 1.09563 – 1.09664 | 467.48 – 467.90 | 4.371 – 4.379 | 97.52 – 97.96 |
-| H | 0.90956 – 0.90977 | 641.43 – 641.63 | 24.686 – 24.701 | 216.82 – 217.43 |
-| S | 1.11356 – 1.11460 | 462.33 – 462.79 | not graded | not graded |
+N and H were previously run for 1.0 and 3.5 ms. `run.py` now runs N for 1.5 ms,
+because N starts more slowly with the load in place.
 
-Each start-up trace below starts at the disabled operating point with the 0.5 nA
-seed. All of its last 256 whole crystal cycles, up to the end of its record,
-are within 1 % of both ends of both reference intervals. The DRIVE, I-ACT and
-START verdicts use these traces and references.
+The `clock_tail` frequencies in `start-*.json` come from waveforms exported at
+32 points per period. They scatter by tens of ppm between steps and are not
+frequency evidence.
 
-| Trace | Record (ms) | Largest distance, current | Largest distance, swing |
-|---|---:|---:|---:|
-| N, T/200 and T/400 | 1.0 | 0.16 %, 0.11 % | 0.16 %, 0.11 % |
-| H, T/100 and T/200 | 3.5 | 0.05 %, 0.03 % | 0.07 %, 0.03 % |
-| S, T/100 and T/200 | 1.5 | 0.12 %, 0.09 % | 0.16 %, 0.11 % |
+## Spec run 1: MARGIN
 
-The slow-settling and +200 ppm controls are in `sim/tests` and still catch their
-planted faults.
+[`summary.json`](summary.json), [`margin.csv.gz`](margin.csv.gz),
+[`removed.csv.gz`](removed.csv.gz),
+[`passive-below-typical.csv.gz`](passive-below-typical.csv.gz).
 
-## START
+| Item | Result |
+|---|---|
+| MARGIN, AC part (`R_neg` / 60 Ω ≥ 3.0) | **miss**: 795 of 33,750 conditions below 3.0; 0 incomplete |
+| Sustaining gain removed | fails, as required: 33,750 of 33,750 miss |
+| High-ESR crystal (`R_m` = 2 `R_neg`) | all 10 cases decay with no clock ([`high-esr.json`](high-esr.json)) |
 
-Times are from enable.
+| Crystal | `R_neg` / 60 Ω | Below 3.0 |
+|---|---:|---:|
+| N | 3.66 to 37.72 | 0 |
+| H | 2.20 to 9.57 | 795 |
 
-| Fixture, step | First 90 % swing held 32 cycles (ms) | Sustained 1 % in swing and current (ms) | Verdict |
-|---|---|---|---|
-| N, T/200 | 0.2870 – 0.2878 | 0.600 | pass, 2.0 ms |
-| N, T/400 | 0.2870 – 0.2879 | 0.594 | pass, 2.0 ms |
-| H, T/100 | 1.1227 | 1.261 | pass, 10 ms |
-| H, T/200 | 1.1213 | 1.259 | pass, 10 ms |
+The misses moved. They were all at H with rated `C_L` = 8 pF; with the load in
+place they are all at H, high frequency and heavy load:
 
-The records stop at 1.0 ms (N) and 3.5 ms (H), before the limits. N's criterion
-is a first crossing, which is observed. H holds 1 % from 1.26 ms to the end of
-its record and ends on the independently solved orbit. It was not simulated to
-10 ms.
+| H, f (MHz) / rated `C_L` | Least margin | Conditions below 3.0 |
+|---|---:|---:|
+| 28 / 12 pF | 2.83 | 27 |
+| 32 / 10 pF | 2.67 | 107 |
+| 32 / 12 pF | 2.20 | 661 |
 
-## FREQ
+Every other H group, including 24 MHz / 12 pF (3.75), is at or above 3.0.
+MARGIN stays unmet and this record changes no bound.
 
-Each real-Q clock run counts 256 consecutive `CLK_OUT` periods at solver
-points with one clock cycle per crystal cycle. The summaries identify their
-unit, crystal, maximum timestep and measured window. All frequency errors
-below are in ppm relative to the marked 24 MHz.
+At tt, 25 °C, 1.80 V, nominal pads and 24 MHz ([`neg.json`](neg.json), 25
+points for N and H), `R_neg` is 730.5 Ω (N), 288.1 Ω (H) and 568.6 Ω (S).
+`run.py`'s high-ESR controls use twice these values. `nfail`, `hfail` and
+`sfail` ([`tran-nfail.json`](tran-nfail.json) and siblings) show no sustained
+oscillation.
 
-**Arrival at the orbit.** Swing and motional-current extrema in the separate
-start-up traces establish arrival for the windows in the table above. The
-clock periods start and end on buffered clock edges in a different waveform.
-The six clock summaries lack per-period swing and current for those windows.
-H and S also lack a T/400 start-up trace. The collector now measures differential
-swing and RMS motional current between each pair of counted clock rises and
-saves their extrema. Both steps need all 256 periods within 1 % of the full
-orbit intervals, with the same timestamps as the clock reading.
+## Not covered
 
-**Correction and repeat.** Trapezoidal integration shifts frequency by about
-`−(2·pi·step/period)^2/12`, or −82.2 ppm at T/200 and −20.6 ppm at T/400.
-The raw repeats differ by about +58.6 ppm. For elapsed time `t` with fractional
-crossing uncertainty `u`, the corrected clock frequency lies between
-`f_corrected/(1+u)` and `f_corrected/(1−u)`. Subtracting the two step
-intervals allows both endpoints to move independently. No cancellation has
-been demonstrated.
+- Run 2 (PVT large-signal, standby) and run 3 (mismatch): #19, #20.
+- The `CLK_OUT` campaign (`run.py decks clk-*`) was not repeated. It keeps the
+  end of a 1 ms start-up, and N now grows about 1.7 times more slowly, so #19
+  should check that 1 ms is still long enough.
+- `op` (headroom and disabled state) was not repeated. The capacitors carry no
+  DC current.
 
-| Fixture | Raw error T/200 → T/400 | Corrected T/200 → T/400 | Crossing uncertainty T/200, T/400 (ppm of elapsed time) | Corrected Δ (fine − coarse) | Bounded Δ (ppm) |
-|---|---|---|---|---:|---|
-| N | −18.5 → +40.2 | +63.76 → +60.77 | 13.85, 14.29 | −2.99 | −31.13 to +25.15 |
-| H | −53.5 → +5.1 | +28.72 → +25.63 | 15.04, 15.09 | −3.09 | −33.22 to +27.04 |
-| S | +107.4 → +165.9 | +189.68 → +186.51 | 13.90, 13.57 | −3.16 | −30.64 to +24.32 |
+## Runs
 
-**Independent check.** The T/400 central estimates are within 0.4 ppm of
-the independently solved orbits. Including crossing and orbit uncertainty
-gives these possible fine-clock minus orbit differences:
+| Data | Job |
+|---|---|
+| `neg.json` | `klt-sim-3f316b0f046a` |
+| `margin.csv.gz` | `klt-sim-97738c8e862f` |
+| `removed.csv.gz` | `klt-sim-d197e7508f09` |
+| `high-esr.json` | `klt-sim-07eae590505f` |
+| `tran-*fail.json` | `klt-sim-25e0f5fffd16` |
+| `orbit.json` | `klt-sim-a37e07282ffd` |
+| `orbit-s.json` | `klt-sim-87ba47a6d71f` |
+| Amplitude scan that placed the orbit grids (not stored) | `klt-sim-3fc5b0a5c066` |
+| Real-Q transients | `klt-sim-801c536b74d8` |
 
-| Fixture | Orbit error interval (ppm) | Fine clock minus orbit (ppm) |
-|---|---|---|
-| N | +60.36 to +60.39 | −13.91 to +14.70 |
-| H | +25.32 to +25.36 | −14.82 to +15.40 |
-| S | +186.21 to +186.33 | −13.39 to +13.88 |
-
-The grader requires the whole repeat interval inside ±10 ppm and the whole
-fine-clock minus orbit interval inside the correction's ±0.4 ppm validation
-band. After both checks and arrival pass, it widens the fine reading by the
-largest possible step difference before applying the ±100 ppm row. None of
-the three fixtures qualifies with these crossing bounds. The S orbit near
-+186 ppm remains evidence for the load-capacitance investigation.
-[Issue #40](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/40)
-
-At T/100, H and S read +51.4 and +211.4 ppm after correction, more than
-20 ppm from their respective T/200 central estimates.
-
-## DUTY
-
-These single-cycle extrema come from the same counted windows, at `VDD/2`.
-At each step the grader widens the minimum and maximum individually by the
-crossing uncertainty. A settled minimum definitely below 45 % or a settled
-maximum definitely above 55 % fails the row. Both extrema at both steps must
-meet the limits for a pass.
-
-| Fixture | Step | Duty min – max (%) | Crossing uncertainty (percentage points) | Outer bounds (%) |
-|---|---|---|---:|---|
-| N | T/200 | 49.161 – 49.177 | 0.648 | 48.513 – 49.825 |
-| N | T/400 | 49.176 – 49.177 | 0.595 | 48.580 – 49.772 |
-| H | T/200 | 49.268 – 49.279 | 0.714 | 48.554 – 49.993 |
-| H | T/400 | 49.269 – 49.279 | 0.643 | 48.626 – 49.922 |
-
-All measured extrema fit inside 45–55 % including crossing uncertainty. N and
-H remain incomplete because the counted windows lack arrival evidence. Recollect
-the per-period extrema from the verified clock waveforms or repeat the missing
-measurements on the fleet. [Issue #42](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/42)
-
-## High-ESR crystal
-
-| Fixture | `R_neg` (Ω) | Applied ESR (Ω) | Result |
-|---|---:|---:|---|
-| N | 1236.86 | 2473.73 | current decays, no clock edge in the last quarter |
-| H | 337.35 | 674.71 | current decays, no clock edge in the last quarter |
-| S | 486.74 | 973.48 | 30.5 fA peak at the end, `CLK_OUT` flat |
-
-All three are at this record's netlist, corner and pads.
-
-## Fleet time and the 45-corner estimate
-
-Unit wall times on `m6i.4xlarge` Spot, ngspice 47, in seconds:
-
-| Unit | N | H | S |
-|---|---:|---:|---:|
-| Start-up, T/200 | 1341 | 3668 | 2116 |
-| `CLK_OUT`, T/200 | 1591 | 3773 | 1985 |
-| `CLK_OUT`, T/400 | 1629 | 5617 | 2499 |
-| High-ESR | 377 | 382 | about 380 (assumed) |
-
-Orbit units take about 103 s at T/200 and 171 s at T/400. The `s-fine` job
-(`klt-sim-b87961f4cf49`, 8 units) took 102 to 172 s per unit.
-`klt-sim-7533f947896b` (2 units) took 5617 and 2499 s. The reused units' times
-are in record 2026-12-30-03's reports.
-
-Per corner: the six T/200 runs, three T/400 `CLK_OUT` repeats, three high-ESR
-controls, 22 orbit units at T/200 (12 to locate the amplitude, 10 paired) and 10
-at T/400.
-
-| Plan, 45 corners | Unit-hours |
-|---|---:|
-| Halved-step `CLK_OUT` at every corner | about 367 |
-| Without any T/400 `CLK_OUT` | about 245 |
-
-**Sharding.** Jobs of up to 16 units on one instance, grouped by unit length, so
-a job takes as long as one unit. With the repeats at every corner that is about
-127 jobs and 24 job-hours: **about 12 h with 2 jobs at once, 6 h with 4**, plus
-admission waits and retries.
-
-**Assumptions.** Every corner takes the typical corner's time. S orbits need
-four currents and the others three. Standby runs, the 16 and 32 MHz cases,
-passive conditions and the 200 mismatch draws are not included (#19, #20).
-Halved-step start-up runs are not included either (N and H at typical and the
-worst corner add about 2 unit-hours each).
-
-**Shortfalls to plan for.**
-
-- Admission: the `simlong` slice is 64 vCPU and each launch was counted as
-  32 vCPU, so expect 2 jobs at once. On 2026-12-29 one job was admitted in about
-  2.4 h. For this record `s-fine` was refused twice and admitted within the
-  600 s wait, and `freq400` was admitted at once.
-- Unit limit: H at T/400 used 5617 of 7000 s. A corner 25 % slower, or one that
-  needs a longer record than 3.5 ms, will time out. Start-up time and amplitude
-  at other corners are unknown, so record length and orbit current grid must be
-  set per corner.
-
-## Shortcuts
-
-No reduced-Q or envelope shortcut is used, so section 4's real-Q comparison for
-one is not needed. The orbit is the independently solved periodic orbit that
-section 4 "Settled values" allows. It gives no start-up time; those are from the
-full real-Q traces.
-
-## Reproduce
-
-Regenerate the qualification from the committed summaries, then verify every
-file in the record:
-
-```sh
-r=sim/pierce/records/2026-12-30-04
-python3 sim/pierce/qualify.py "$r"
-(cd "$r" && sha256sum -c SHA256SUMS)
-```
-
-To repeat the two fleet jobs and collect a new record:
-
-```sh
-python3 sim/pierce/periodic.py decks s-fine /tmp/sfine
-python3 sim/pierce/run.py decks tran-fh400,fs400 /tmp/freq400
-for d in /tmp/sfine /tmp/freq400; do
-    klt sim $d/request.json -o $d/out --report-out $d/report.json --wait-for-capacity 600
-done
-r=sim/pierce/records/YOUR-RECORD
-python3 sim/pierce/periodic.py collect s-fine /tmp/sfine $r --report /tmp/sfine/report.json \
-    --trace sim/pierce/records/2026-12-30-03/summaries/start-s200.json
-for u in fh400 fs400; do
-    python3 sim/pierce/periodic.py freq $u /tmp/freq400 $r --report /tmp/freq400/report.json
-done
-python3 sim/pierce/qualify.py $r
-```
+All ran on the batch fleet. The first transient job, `klt-sim-8bd5238fe50b`,
+lost its Spot instance and gave no results. The long-job (`simlong`) slice was
+then full, so the reruns used the default profile: for `request.json` files
+generated by `periodic.py`, `margin.py esr-decks` and `run.py`, `batch` was
+set to `{"job_timeout_s": 3500}` and unit timeouts were capped at 3400 s. Decks
+are unchanged.

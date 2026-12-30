@@ -9,7 +9,7 @@ times measured against them (method: ``harness/orbit.py``).
     periodic.py freq    UNIT DIR RECORD_DIR   CLK_OUT of one run.py freq run
 
 GRID is a key of ``GRIDS``. ``collect`` writes ``orbit.json`` for N/H and
-``orbit-s.json`` for S (grid ``s`` or ``s-fine``); ``start`` reads the corresponding reference and writes
+``orbit-s.json`` for S; ``start`` reads the corresponding reference and writes
 ``start-UNIT.json``. All at tt, 25 C, 1.80 V, nominal pads.
 
 An orbit alone does not show that it is the one reached after enable. ``--trace``
@@ -45,21 +45,22 @@ from harness.pdk import find_pdk  # noqa: E402
 CYCLES, WINDOW = 2400, 512
 #: Halved-step pair of the orbit, as T/div of the source period.
 DIVS = (200, 400)
-S_CURRENTS = (0.6e-3, 0.8e-3, 1.0e-3, 1.2e-3)
+S_CURRENTS = (0.7e-3, 0.85e-3, 1.0e-3, 1.15e-3)
 #: name: {crystal: (source frequency Hz, [current amplitudes A], [divs])}.
 #: The source frequency only sets where the port impedance is sampled; the
 #: orbit frequency is solved from the measured reactance.
 GRIDS: dict = {
-    # S has no earlier transient to start from: a wide scan first.
-    "scan": {"S": (24.0e6, S_CURRENTS, (DIVS[0],))},
-    "s": {"S": (24.0e6, S_CURRENTS, DIVS)},
-    # The "s" currents are too far apart to interpolate R_port: its root misses
-    # the amplitude of the real-Q S transients by 6 %. Same pair, around them.
-    "s-fine": {"S": (24.0e6, [635e-6, 655e-6, 675e-6, 695e-6], list(DIVS))},
-    # N and H: +/-1 % about the amplitude of record 2026-12-28-01's transients.
+    # A wide scan first, to bracket each amplitude at T/200.
+    "scan": {
+        "N": (24.0e6, [700e-6, 850e-6, 1000e-6, 1150e-6], (DIVS[0],)),
+        "H": (24.0e6, [900e-6, 1050e-6, 1200e-6, 1350e-6], (DIVS[0],)),
+        "S": (24.0e6, S_CURRENTS, (DIVS[0],)),
+    },
+    "s": {"S": (24.0e6, [845e-6, 854e-6, 863e-6], DIVS)},
+    # N and H (and S above): about +/-1 % of the amplitude the scan found.
     "nh": {
-        "N": (24_001_450.0, [656e-6, 663e-6, 670e-6], list(DIVS)),
-        "H": (24_000_900.0, [902e-6, 911e-6, 920e-6], list(DIVS)),
+        "N": (23_999_900.0, [851e-6, 860e-6, 869e-6], list(DIVS)),
+        "H": (24_000_000.0, [1051e-6, 1062e-6, 1073e-6], list(DIVS)),
     },
 }
 #: Settled ``CLK_OUT`` periods FREQ is read from (spec section 5).
@@ -553,8 +554,7 @@ def main() -> int:
     if args.action == "collect":
         data = collect(args.name, verified,
                        dict(read_trace(p, netlist) for p in args.trace))
-        names = {"nh": "orbit.json", "s-fine": "orbit-s.json"}
-        path = args.record / names.get(args.name, f"orbit-{args.name}.json")
+        path = args.record / ("orbit.json" if args.name == "nh" else f"orbit-{args.name}.json")
     else:
         if args.name not in verified:
             raise ValueError(f"{args.directory}: no verified output for transient {args.name}")

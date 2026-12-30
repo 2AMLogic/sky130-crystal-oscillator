@@ -13,7 +13,7 @@ python3 sim/pierce/run.py decks tran-n200,n400,nfail,hfail,sfail,s100,s200,noff,
 python3 sim/pierce/run.py decks tran-h100 /tmp/h100
 python3 sim/pierce/run.py decks tran-h200 /tmp/h200
 python3 sim/pierce/periodic.py decks nh /tmp/nh      # paired steps for N and H
-python3 sim/pierce/periodic.py decks s-fine /tmp/s   # paired steps for S
+python3 sim/pierce/periodic.py decks s /tmp/s        # paired steps for S
 
 klt sim /tmp/nh/request.json -o /tmp/nh/out --wait-for-capacity 600 --report-out /tmp/nh/report.json
 python3 sim/pierce/periodic.py collect nh /tmp/nh sim/pierce/records/<id> --report /tmp/nh/report.json \
@@ -66,21 +66,24 @@ hashes. A single unit run with
 `--backend local` needs `PDK_ROOT` set, because the decks name the models
 through it.
 
-The `scan` orbit grid locates the S amplitude bracket at T/200. `s-fine` runs
-T/200 and T/400 around the amplitude and collects the S reference into
-`orbit-s.json`; `nh` writes `orbit.json`. Do not use the wider `s` grid for a
-reference: its root is 6 % above the S amplitude
-([record 2026-12-30-04](records/2026-12-30-04/README.md)). The `fh400` and
-`fs400` units are the third FREQ step for H and S. `qualify.py RECORD_DIR`
-grades the typical corner from the committed outputs. Each clock step needs
-arrival evidence for its counted window. FREQ also requires agreement of the
-bounded corrected repeat and an independent comparison to the orbit.
+The `scan` orbit grid locates the amplitude brackets at T/200. The `nh` and
+`s` grids run T/200 and T/400 around those amplitudes on the 8 pF netlist and
+collect into `orbit.json` and `orbit-s.json`, respectively.
+
+`qualify.py RECORD_DIR` regenerates the method qualification for the archived
+1 pF campaign. Each clock step needs arrival evidence for its counted window.
+FREQ also requires agreement of the bounded corrected repeat and an independent
+comparison to the orbit. [Record 2026-12-30-05](records/2026-12-30-05/README.md)
 
 Each pin carries the netlist's 8 pF MIM plus, outside the netlist, the board
 capacitor (9 pF for N, 13 pF for H, 5 pF for S), a 2 pF pad with ESD and
 0.5 pF stray. See the [target specification](../../spec/target-spec.md).
 
 ## Spec run 1 (`margin.py`)
+
+[Record 2026-12-30-04](records/2026-12-30-04/README.md) is the current run, on
+the netlist with 8 pF per pin; it supersedes the results below, which are for a
+netlist that had 1 pF.
 
 The [AC sweep](records/2026-12-29-03/README.md) covers all 33,750 conditions.
 The [high-ESR correction](records/2026-12-29-04/README.md) identifies two
@@ -110,7 +113,7 @@ checks the checkout netlist against the AC record. Collection checks the AC
 CSV and the transient deck hashes, so it can run after the checkout moves.
 
 ```sh
-ac_record=sim/pierce/records/2026-12-29-03
+ac_record=sim/pierce/records/2026-12-30-04
 result=sim/pierce/records/YOUR-FOLLOW-UP-RECORD
 dir=$(mktemp -d)
 python3 sim/pierce/margin.py esr-decks "$ac_record" "$dir"

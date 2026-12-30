@@ -418,9 +418,9 @@ class FreqReadingTests(unittest.TestCase):
         self.assertAlmostEqual((out["f_raw_hz"] / F - 1.0) * 1e6, 200.0, delta=0.01)
 
     def read_unit(self, t, im, clk):
-        """``periodic.freq`` of a synthetic record that ends at the 1 ms of
-        ``fn200``."""
-        shift = 1.0e-3 - t[-1]
+        """``periodic.freq`` of a synthetic record that ends at the stop time
+        of ``fn200``."""
+        shift = run.TRANSIENTS["fn200"][3] - t[-1]
         w = {"time": [x + shift for x in t], "vd": list(im), "im": im,
              "clock": clk, "charge": list(t)}
         with patch.object(run, "read_raw", return_value=w):
@@ -491,7 +491,7 @@ class FreqReadingTests(unittest.TestCase):
                 self.assertTrue(out["complete"] and out["toggles_once_per_period"])
                 self.assertEqual(out["one_per_cycle"], cycle == 15)
                 self.assertFalse(out["window_one_per_cycle"])
-                self.assertEqual(out["saved_window_s"], [1.0e-3 - t[-1], 1.0e-3])
+                self.assertEqual(out["saved_window_s"], [run.TRANSIENTS["fn200"][3] - t[-1], run.TRANSIENTS["fn200"][3]])
 
     def test_a_larger_delay_within_one_crystal_cycle_preserves_the_count(self):
         t, im, clk = self.crystal_after_clock(0.85, lag=0.6)
@@ -608,12 +608,9 @@ class DeckTests(unittest.TestCase):
             self.assertIn("\nLm s n1", card)
 
     def test_each_high_esr_transient_uses_twice_the_recorded_resistance(self):
-        directory = SIM / "pierce" / "records"
-        records = [directory / "2026-12-29-01" / "neg.json",
-                   directory / "2026-12-29-02" / "neg-s.json"]
+        record = SIM / "pierce" / "records" / "2026-12-30-04" / "neg.json"
         measured = {
-            row["crystal"]: row["r_neg_ohm"]
-            for record in records for row in json.loads(record.read_text())["rows"]
+            row["crystal"]: row["r_neg_ohm"] for row in json.loads(record.read_text())["rows"]
             if (row["process"], row["temp_c"], row["vdd"]) == ("tt", 25, 1.8)
         }
         decks = run.units("tran-nfail,hfail,sfail", self.pdk)
@@ -632,7 +629,7 @@ class DeckTests(unittest.TestCase):
         self.assertEqual(focused, {uid: full[uid]})
 
     def test_clock_decks_use_the_seed_and_measured_tt_controls(self):
-        record = SIM / "pierce" / "records" / "2026-12-29-01" / "neg.json"
+        record = SIM / "pierce" / "records" / "2026-12-30-04" / "neg.json"
         tt_rows = {r["crystal"]: r for r in json.loads(record.read_text())["rows"]
                    if (r["process"], r["temp_c"], r["vdd"]) == ("tt", 25, 1.8)}
         for group, (_, _, controls) in run.CLOCK.items():
@@ -663,11 +660,14 @@ class SensitiveFixtureTests(unittest.TestCase):
         self.assertEqual({(name, step) for name, _, _, step in units.values()},
                          {("S", 200), ("S", 400)})
 
+        currents = periodic.GRIDS["s"]["S"][1]
+        root = sum(currents) / len(currents)
+
         def measure_unit(_wave, name, current, f):
             return {
                 "current_a": current, "f_source_hz": f, "harmonic_fraction": 0,
-                "r_port_ohm": 20.0 - 1e5 * (current - 0.9e-3),
-                "r_port_ohm_before": 20.0 - 1e5 * (current - 0.9e-3),
+                "r_port_ohm": 20.0 - 1e5 * (current - root),
+                "r_port_ohm_before": 20.0 - 1e5 * (current - root),
                 "x_port_ohm": 600.0, "x_port_ohm_before": 600.0,
                 "i_supply_a": 500e-6, "i_supply_a_before": 500e-6,
                 "vpp_v": 1.4, "duty_min": 0.49, "duty_max": 0.51,

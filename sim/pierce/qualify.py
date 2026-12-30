@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Grade the typical-corner qualification (issue #16) from collected outputs.
+"""Grade the archived 1 pF typical-corner campaign (issue #16).
 
     qualify.py RECORD_DIR
 
 Reads only JSON already in ``records/`` (see ``SOURCES``) and writes
 ``qualification.json`` into ``RECORD_DIR``, which must hold ``orbit-s.json``,
-``freq-fh400.json`` and ``freq-fs400.json``. Simulates nothing.
+``freq-fh400.json`` and ``freq-fs400.json``. All inputs must match the netlist
+recorded in the archived N/H orbit.
 
 FREQ is counted on ``CLK_OUT`` of real-Q runs. Trapezoidal integration shifts
 it by about ``-(2*pi*step/period)^2/12``, so each reading is corrected by that
@@ -157,7 +158,8 @@ def deviation(trace: dict, interval: dict) -> dict | None:
 
 
 def qualify(record: Path) -> dict:
-    netlist = run.hashlib.sha256(run.NETLIST.read_bytes()).hexdigest()
+    orbit_nh = json.loads(SOURCES["orbit_nh"].read_text())
+    netlist = orbit_nh["provenance"]["netlist_sha256"]
 
     def checked(path: Path) -> dict:
         data = json.loads(path.read_text())
@@ -165,8 +167,7 @@ def qualify(record: Path) -> dict:
             raise ValueError(f"{path}: different netlist")
         return data
 
-    orbits = {**checked(SOURCES["orbit_nh"])["crystals"],
-              **checked(record / "orbit-s.json")["crystals"]}
+    orbits = {**orbit_nh["crystals"], **checked(record / "orbit-s.json")["crystals"]}
     out: dict = {"netlist_sha256": netlist, "crystals": {}}
     for name, units in TRACES.items():
         solved = orbits[name]["orbit"]
