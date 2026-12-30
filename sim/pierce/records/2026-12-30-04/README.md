@@ -12,13 +12,15 @@ written by [`qualify.py`](../../qualify.py). No spec row or bound changes.
 |---|---|---|---|
 | DRIVE (≤ 100 µW) | pass | pass | not graded (S is FREQ only) |
 | I-ACT | pass (≤ 600 µA) | pass (≤ 1.2 mA) | not graded |
-| FREQ (±100 ppm) | pass | pass | **fail**, about +186 ppm ([#40](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/40)) |
-| DUTY (45–55 %) | pass | pass | not graded |
+| FREQ (±100 ppm) | incomplete | incomplete | incomplete |
+| DUTY (45–55 %) | incomplete | incomplete | not graded |
 | START | pass (≤ 2.0 ms) | pass (≤ 10 ms) | not graded |
 | High-ESR decay | decays | decays | decays |
 
-These are typical-corner results. They do not show any row met over PVT (#19)
-or mismatch (#20).
+The crossing bounds leave the 10 ppm FREQ repeat unresolved on all three
+fixtures. The archived clock summaries also lack swing and motional current
+over the counted windows. The measurement follow-up covers FREQ and DUTY at
+this corner for the PVT and mismatch campaigns. [Issue #42](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/42)
 
 ## Evidence
 
@@ -65,9 +67,10 @@ approximation). [`harness/orbit.py`](../../../harness/orbit.py) has the method.
 | H | 0.90956 – 0.90977 | 641.43 – 641.63 | 24.686 – 24.701 | 216.82 – 217.43 |
 | S | 1.11356 – 1.11460 | 462.33 – 462.79 | not graded | not graded |
 
-Each real-Q trace starts at the disabled operating point with the 0.5 nA seed.
-All of the last 256 whole cycles, up to the end of the record, are within 1 % of
-both ends of both reference intervals. Grades use the full intervals.
+Each start-up trace below starts at the disabled operating point with the 0.5 nA
+seed. All of its last 256 whole crystal cycles, up to the end of its record,
+are within 1 % of both ends of both reference intervals. The DRIVE, I-ACT and
+START verdicts use these traces and references.
 
 | Trace | Record (ms) | Largest distance, current | Largest distance, swing |
 |---|---:|---:|---:|
@@ -96,38 +99,74 @@ its record and ends on the independently solved orbit. It was not simulated to
 
 ## FREQ
 
-256 settled `CLK_OUT` periods at solver points, one clock cycle per crystal
-cycle in every run. Errors are against the marked 24 MHz.
+Each real-Q clock run counts 256 consecutive `CLK_OUT` periods at solver
+points with one clock cycle per crystal cycle. The summaries identify their
+unit, crystal, maximum timestep and measured window. All frequency errors
+below are in ppm relative to the marked 24 MHz.
 
-**Correction.** Trapezoidal integration shifts the frequency by about
-`-(2·pi·step/period)^2/12`: -82.2 ppm at T/200, -20.6 ppm at T/400. The raw
-readings differ by about 58.6 ppm, so they do not meet the 10 ppm pair rule
-themselves. The corrected readings are accepted on two checks:
+**Arrival at the orbit.** Swing and motional-current extrema in the separate
+start-up traces establish arrival for the windows in the table above. The
+clock periods start and end on buffered clock edges in a different waveform.
+The six clock summaries lack per-period swing and current for those windows.
+H and S also lack a T/400 start-up trace. The collector now measures differential
+swing and RMS motional current between each pair of counted clock rises and
+saves their extrema. Both steps need all 256 periods within 1 % of the full
+orbit intervals, with the same timestamps as the clock reading.
 
-- the corrected T/200 and T/400 values agree within 10 ppm;
-- the corrected T/400 value is within 0.4 ppm of the orbit frequency, which the
-  integration error of the crystal branch does not enter.
+**Correction and repeat.** Trapezoidal integration shifts frequency by about
+`−(2·pi·step/period)^2/12`, or −82.2 ppm at T/200 and −20.6 ppm at T/400.
+The raw repeats differ by about +58.6 ppm. For elapsed time `t` with fractional
+crossing uncertainty `u`, the corrected clock frequency lies between
+`f_corrected/(1+u)` and `f_corrected/(1−u)`. Subtracting the two step
+intervals allows both endpoints to move independently. No cancellation has
+been demonstrated.
 
-The graded interval is the corrected T/400 error, widened by the corrected pair
-difference and the crossing uncertainty.
+| Fixture | Raw error T/200 → T/400 | Corrected T/200 → T/400 | Crossing uncertainty T/200, T/400 (ppm of elapsed time) | Corrected Δ (fine − coarse) | Bounded Δ (ppm) |
+|---|---|---|---|---:|---|
+| N | −18.5 → +40.2 | +63.76 → +60.77 | 13.85, 14.29 | −2.99 | −31.13 to +25.15 |
+| H | −53.5 → +5.1 | +28.72 → +25.63 | 15.04, 15.09 | −3.09 | −33.22 to +27.04 |
+| S | +107.4 → +165.9 | +189.68 → +186.51 | 13.90, 13.57 | −3.16 | −30.64 to +24.32 |
 
-| Fixture | Raw error, T/200 → T/400 (ppm) | Corrected (ppm) | Corrected Δ | Orbit (ppm) | Graded interval (ppm) | Verdict |
-|---|---|---|---:|---:|---|---|
-| N | -18.5 → +40.2 | +63.8 → +60.8 | 3.0 | +60.4 | +43.5 to +78.0 | pass |
-| H | -53.5 → +5.1 | +28.7 → +25.6 | 3.1 | +25.3 | +7.4 to +43.8 | pass |
-| S | +107.4 → +165.9 | +189.7 → +186.5 | 3.2 | +186.3 | +169.8 to +203.2 | **fail** |
+**Independent check.** The T/400 central estimates are within 0.4 ppm of
+the independently solved orbits. Including crossing and orbit uncertainty
+gives these possible fine-clock minus orbit differences:
 
-The correction is not good enough at T/100: H and S read +51.4 and +211.4 ppm
-there, more than 20 ppm from their T/200 values. Use T/200 and T/400.
+| Fixture | Orbit error interval (ppm) | Fine clock minus orbit (ppm) |
+|---|---|---|
+| N | +60.36 to +60.39 | −13.91 to +14.70 |
+| H | +25.32 to +25.36 | −14.82 to +15.40 |
+| S | +186.21 to +186.33 | −13.39 to +13.88 |
+
+The grader requires the whole repeat interval inside ±10 ppm and the whole
+fine-clock minus orbit interval inside the correction's ±0.4 ppm validation
+band. After both checks and arrival pass, it widens the fine reading by the
+largest possible step difference before applying the ±100 ppm row. None of
+the three fixtures qualifies with these crossing bounds. The S orbit near
++186 ppm remains evidence for the load-capacitance investigation.
+[Issue #40](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/40)
+
+At T/100, H and S read +51.4 and +211.4 ppm after correction, more than
+20 ppm from their respective T/200 central estimates.
 
 ## DUTY
 
-Single-cycle extrema over both steps at `VDD/2`, from the solver-point runs.
+These single-cycle extrema come from the same counted windows, at `VDD/2`.
+At each step the grader widens the minimum and maximum individually by the
+crossing uncertainty. A settled minimum definitely below 45 % or a settled
+maximum definitely above 55 % fails the row. Both extrema at both steps must
+meet the limits for a pass.
 
-| Fixture | Duty min – max (%) | Crossing uncertainty (% of period) | Interval with uncertainty (%) | Verdict |
-|---|---|---:|---|---|
-| N | 49.16 – 49.18 | 0.65 | 48.51 – 49.82 | pass |
-| H | 49.27 – 49.28 | 0.71 | 48.55 – 49.99 | pass |
+| Fixture | Step | Duty min – max (%) | Crossing uncertainty (percentage points) | Outer bounds (%) |
+|---|---|---|---:|---|
+| N | T/200 | 49.161 – 49.177 | 0.648 | 48.513 – 49.825 |
+| N | T/400 | 49.176 – 49.177 | 0.595 | 48.580 – 49.772 |
+| H | T/200 | 49.268 – 49.279 | 0.714 | 48.554 – 49.993 |
+| H | T/400 | 49.269 – 49.279 | 0.643 | 48.626 – 49.922 |
+
+All measured extrema fit inside 45–55 % including crossing uncertainty. N and
+H remain incomplete because the counted windows lack arrival evidence. Recollect
+the per-period extrema from the verified clock waveforms or repeat the missing
+measurements on the fleet. [Issue #42](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/42)
 
 ## High-ESR crystal
 
@@ -194,6 +233,17 @@ section 4 "Settled values" allows. It gives no start-up time; those are from the
 full real-Q traces.
 
 ## Reproduce
+
+Regenerate the qualification from the committed summaries, then verify every
+file in the record:
+
+```sh
+r=sim/pierce/records/2026-12-30-04
+python3 sim/pierce/qualify.py "$r"
+(cd "$r" && sha256sum -c SHA256SUMS)
+```
+
+To repeat the two fleet jobs and collect a new record:
 
 ```sh
 python3 sim/pierce/periodic.py decks s-fine /tmp/sfine

@@ -9,9 +9,8 @@ Reads only JSON already in ``records/`` (see ``SOURCES``) and writes
 
 FREQ is counted on ``CLK_OUT`` of real-Q runs. Trapezoidal integration shifts
 it by about ``-(2*pi*step/period)^2/12``, so each reading is corrected by that
-amount. The correction is accepted for a fixture only if the corrected values of
-a halved-step pair agree within 10 ppm; the graded error interval is the finer
-corrected value widened by that difference and by the crossing uncertainty.
+amount. Grading requires settled clock windows, a bounded halved-step repeat
+and independent agreement with the orbit.
 """
 
 from __future__ import annotations
@@ -41,60 +40,127 @@ FREQ_PAIR = {"N": ("fn200", "fn400"), "H": ("fh200", "fh400"), "S": ("fs200", "f
 #: Real-Q start-up units that must arrive at the orbit.
 TRACES = {"N": ("n200", "n400"), "H": ("h100", "h200"), "S": ("s100", "s200")}
 FREQ_LIMIT_PPM, FREQ_PAIR_PPM = 100.0, 10.0
+# The independent fine-clock to orbit check used to validate this correction.
+ORBIT_CHECK_PPM = 0.4
 
 
-def grade_freq(coarse: dict, fine: dict) -> dict:
-    """FREQ of one fixture from the two ``periodic.py freq`` readings."""
-    out: dict = {"readings": {}}
-    for r in (coarse, fine):
-        out["readings"][r["unit"]] = {k: r.get(k) for k in (
-            "max_step_periods", "f_raw_hz", "raw_error_ppm", "f_step_corrected_hz",
-            "corrected_error_ppm", "f_uncertainty_ppm", "half_difference_ppm",
-            "one_per_cycle", "duty_min", "duty_max", "duty_uncertainty")}
-    if not (coarse["complete"] and fine["complete"]):
-        return {**out, "verdict": "incomplete"}
-    raw = fine["raw_error_ppm"] - coarse["raw_error_ppm"]
-    corrected = fine["corrected_error_ppm"] - coarse["corrected_error_ppm"]
-    half = abs(corrected) + fine["f_uncertainty_ppm"]
-    interval = [fine["corrected_error_ppm"] - half, fine["corrected_error_ppm"] + half]
-    out.update(raw_pair_ppm=raw, corrected_pair_ppm=corrected, error_interval_ppm=interval)
-    one = coarse["one_per_cycle"] and fine["one_per_cycle"]
-    if abs(corrected) > FREQ_PAIR_PPM or not one:
-        out["verdict"] = "incomplete"
-    else:
-        out["verdict"] = verdicts.grade_interval(
-            interval, floor=-FREQ_LIMIT_PPM, ceiling=FREQ_LIMIT_PPM)
+def read_unit(record: Path, uid: str, netlist: str) -> dict:
+    """Read the requested unit, checking its identity before using any values."""
+    crystal, _, div, _, kind = run.TRANSIENTS[uid]
+    filename = f"{kind}-{uid}.json"
+    path = record / filename
+    if not path.exists():
+        path = SOURCES["fleet"] / filename
+    if not path.exists():
+        return {"record_problem": f"missing {filename}"}
+    data = json.loads(path.read_text())
+    if data.get("provenance", {}).get("netlist_sha256") != netlist:
+        return {"record_problem": f"{filename}: different or missing netlist"}
+    expected = (uid, crystal, f"T/{div}")
+    actual = tuple(data.get(k) for k in ("unit", "crystal", "max_step_periods"))
+    if actual != expected:
+        return {"record_problem": f"{filename}: expected {expected}, found {actual}"}
+    if data.get("esr_ohm") or data.get("esr_override_ohm"):
+        return {"record_problem": f"{filename}: high-ESR run"}
+    return data
+
+
+def clock_reading(data: dict, interval: dict, orbit_reached: bool) -> dict:
+    """Keep the measurements even when arrival cannot be established."""
+    out = {k: data.get(k) for k in (
+        "unit", "crystal", "max_step_periods", "record_problem", "complete", "periods",
+        "window_s", "xtal_cycles", "one_per_cycle", "toggles_once_per_period", "window_amplitude",
+        "f_raw_hz", "raw_error_ppm", "f_step_corrected_hz", "corrected_error_ppm",
+        "f_uncertainty_ppm", "half_difference_ppm", "duty_min", "duty_max", "duty_uncertainty")}
+    amplitude = data.get("window_amplitude") or {}
+    window = data.get("window_s")
+    out["settled_window"] = bool(
+        orbit_reached and data.get("complete") and data.get("record_problem") is None
+        and data.get("periods") == data.get("xtal_cycles") == periodic.FREQ_PERIODS
+        and data.get("one_per_cycle") and data.get("toggles_once_per_period")
+        and window and len(window) == 2 and window[0] < window[1]
+        and amplitude.get("window_s") == window and amplitude.get("periods") == periodic.FREQ_PERIODS
+        and periodic.amplitude_agrees(amplitude, interval))
     return out
 
 
-def grade_duty(readings: list[dict]) -> dict:
-    """Single-cycle duty extrema of both steps, widened by edge uncertainty."""
-    if not all(r["complete"] and r["one_per_cycle"] for r in readings):
-        return {"verdict": "incomplete"}
-    interval = [min(r["duty_min"] - r["duty_uncertainty"] for r in readings),
-                max(r["duty_max"] + r["duty_uncertainty"] for r in readings)]
-    lo, hi = periodic.DUTY_LIMITS
-    return {"interval": interval,
-            "verdict": verdicts.grade_interval(interval, floor=lo, ceiling=hi)}
+def corrected_bounds(reading: dict) -> list[float]:
+    """Corrected error (ppm of the marked frequency), allowing both edge brackets.
+
+    The collector bounds the relative uncertainty of the elapsed time. For a
+    fractional timing error u the corrected frequency scales by 1 / (1 ± u).
+    """
+    error = reading["corrected_error_ppm"]
+    u = reading["f_uncertainty_ppm"] * 1e-6
+    return [error - (1e6 + error) * u / (1.0 + u),
+            error + (1e6 + error) * u / (1.0 - u)]
 
 
-def deviation(trace: dict, interval: dict) -> dict:
-    """Largest relative distance of any tail cycle from any value in each
-    reference interval."""
+def grade_freq(coarse: dict, fine: dict, orbit_ppm: list[float]) -> dict:
+    """Validate the corrected clock against the repeat and independent orbit."""
+    out = {"verdict": "incomplete"}
+    if not all(
+            r["complete"] and r["raw_error_ppm"] is not None
+            and r["corrected_error_ppm"] is not None and r["f_uncertainty_ppm"] is not None
+            and 0 <= r["f_uncertainty_ppm"] < 1e6 for r in (coarse, fine)):
+        return out
+    coarse_lo, coarse_hi = corrected_bounds(coarse)
+    fine_lo, fine_hi = corrected_bounds(fine)
+    repeat = [fine_lo - coarse_hi, fine_hi - coarse_lo]
+    orbit_difference = [fine_lo - orbit_ppm[1], fine_hi - orbit_ppm[0]]
+    step_bound = max(map(abs, repeat))
+    out.update(raw_pair_ppm=fine["raw_error_ppm"] - coarse["raw_error_ppm"],
+               corrected_pair_ppm=fine["corrected_error_ppm"] - coarse["corrected_error_ppm"],
+               corrected_pair_interval_ppm=repeat, fine_minus_orbit_ppm=orbit_difference)
+    out["repeat_agrees"] = step_bound <= FREQ_PAIR_PPM
+    out["orbit_agrees"] = max(map(abs, orbit_difference)) <= ORBIT_CHECK_PPM
+    if (coarse["settled_window"] and fine["settled_window"]
+            and out["repeat_agrees"] and out["orbit_agrees"]):
+        interval = [fine_lo - step_bound, fine_hi + step_bound]
+        out.update(error_interval_ppm=interval, verdict=verdicts.grade_interval(
+            interval, floor=-FREQ_LIMIT_PPM, ceiling=FREQ_LIMIT_PPM))
+    return out
+
+
+def grade_duty(readings: dict) -> dict:
+    """Grade each measured extreme separately, at both steps."""
+    out = {"verdict": "incomplete"}
+    grades = []
+    bounds = {}
+    for uid, r in readings.items():
+        lo, hi, u = r["duty_min"], r["duty_max"], r["duty_uncertainty"]
+        if not r["complete"] or None in (lo, hi, u) or not (0 <= lo <= hi <= 1 and u >= 0):
+            continue
+        minimum, maximum = [lo - u, lo + u], [hi - u, hi + u]
+        bounds[uid] = {"minimum": minimum, "maximum": maximum}
+        if r["settled_window"]:
+            grades.extend((verdicts.grade_interval(minimum, floor=periodic.DUTY_LIMITS[0]),
+                           verdicts.grade_interval(maximum, ceiling=periodic.DUTY_LIMITS[1])))
+    out["extrema_intervals"] = bounds
+    if len(bounds) == 2:
+        out["interval"] = [min(b["minimum"][0] for b in bounds.values()),
+                           max(b["maximum"][1] for b in bounds.values())]
+    if "fail" in grades:
+        out["verdict"] = "fail"
+    elif grades == ["pass"] * 4:  # both extrema at both steps
+        out["verdict"] = "pass"
+    return out
+
+
+def deviation(trace: dict, interval: dict) -> dict | None:
+    """Largest distance from any reference value if tail extrema are available."""
     tail = trace["tail_cycles"]
+    if tail is None:
+        return None
     return {key: max(abs(v / ref - 1.0) for v in tail[key] for ref in interval[key])
             for key in ("irms_a", "vpp_v")}
-
-
-def load(path: Path) -> dict:
-    return json.loads(path.read_text())
 
 
 def qualify(record: Path) -> dict:
     netlist = run.hashlib.sha256(run.NETLIST.read_bytes()).hexdigest()
 
     def checked(path: Path) -> dict:
-        data = load(path)
+        data = json.loads(path.read_text())
         if data["provenance"]["netlist_sha256"] != netlist:
             raise ValueError(f"{path}: different netlist")
         return data
@@ -108,36 +174,36 @@ def qualify(record: Path) -> dict:
                        "steps": {k: {q: v[q] for q in (
                            "frequency_hz", "current_a", "irms_a", "drive_w",
                            "i_supply_a", "vpp_v")} for k, v in solved.items()}}
+        starts = {uid: read_unit(record, uid, netlist) for uid in units}
         traces = {}
-        for uid in units:
-            path = SOURCES["fleet"] / f"start-{uid}.json"
-            checked(path)
-            _, trace = periodic.read_trace(path, netlist)
+        for uid, data in starts.items():
+            trace = periodic.trace_evidence(data)
             traces[uid] = {"arrives": periodic.arrives(trace, entry["interval"]),
                            "max_deviation": deviation(trace, entry["interval"])}
+            if data.get("record_problem"):
+                traces[uid]["record_problem"] = data["record_problem"]
         entry["traces"] = traces
-        readings = []
-        for uid in FREQ_PAIR[name]:
-            folder = record if (record / f"freq-{uid}.json").exists() else SOURCES["fleet"]
-            readings.append(checked(folder / f"freq-{uid}.json"))
-        entry["freq"] = grade_freq(*readings)
         arrived = entry["pair"]["agrees"] and all(t["arrives"] for t in traces.values())
+        readings = {uid: clock_reading(read_unit(record, uid, netlist), entry["interval"], arrived)
+                    for uid in FREQ_PAIR[name]}
+        coarse, fine = FREQ_PAIR[name]
+        entry["freq"] = {"readings": readings, **grade_freq(
+            readings[coarse], readings[fine], entry["interval"]["frequency_error_ppm"])}
         verdict = {"frequency": entry["freq"]["verdict"]}
         if name != "S":  # spec section 2: S is used for FREQ only
             entry["duty"] = grade_duty(readings)
             ceiling = 600e-6 if name == "N" else 1.2e-3
-            settled = {
+            orbit_grades = {
                 "drive": verdicts.grade_interval(entry["interval"]["drive_w"], ceiling=100e-6),
                 "i_act": verdicts.grade_interval(entry["interval"]["i_supply_a"],
                                                  ceiling=ceiling)}
             if not arrived:
-                settled = dict.fromkeys(settled, "incomplete")
-            verdict.update(settled, duty=entry["duty"]["verdict"])
-            starts = {uid: checked(SOURCES["fleet"] / f"start-{uid}.json") for uid in units}
-            entry["start"] = {uid: {k: s[k] for k in (
+                orbit_grades = dict.fromkeys(orbit_grades, "incomplete")
+            verdict.update(orbit_grades, duty=entry["duty"]["verdict"])
+            entry["start"] = {uid: {k: s.get(k) for k in (
                 "t90_s", "t_settled_earliest_s", "t_settled_s", "record_end_s",
                 "record_problem", "verdict")} for uid, s in starts.items()}
-            grades = {s["verdict"] for s in starts.values()}
+            grades = {s.get("verdict", "incomplete") for s in starts.values()}
             verdict["start"] = (grades.pop() if arrived and len(grades) == 1
                                 else "incomplete")
         entry["verdict"] = verdict

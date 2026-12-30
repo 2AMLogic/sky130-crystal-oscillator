@@ -2,22 +2,51 @@
  "crystals": {
   "H": {
    "duty": {
+    "extrema_intervals": {
+     "fh200": {
+      "maximum": [
+       0.4856443649712756,
+       0.49993280881258306
+      ],
+      "minimum": [
+       0.48553528395856127,
+       0.4998237277998687
+      ]
+     },
+     "fh400": {
+      "maximum": [
+       0.4863590052611555,
+       0.4992215297904017
+      ],
+      "minimum": [
+       0.4862578251349544,
+       0.4991203496642006
+      ]
+     }
+    },
     "interval": [
      0.48553528395856127,
      0.49993280881258306
     ],
-    "verdict": "pass"
+    "verdict": "incomplete"
    },
    "freq": {
-    "corrected_pair_ppm": -3.0911960209323297,
-    "error_interval_ppm": [
-     7.44900784299708,
-     43.81388933438723
+    "corrected_pair_interval_ppm": [
+     -33.22175426701314,
+     27.03936540242168
     ],
+    "corrected_pair_ppm": -3.0911960209323297,
+    "fine_minus_orbit_ppm": [
+     -14.820707378536378,
+     15.402350477151288
+    ],
+    "orbit_agrees": false,
     "raw_pair_ppm": 58.595666802885304,
     "readings": {
      "fh200": {
+      "complete": true,
       "corrected_error_ppm": 28.72264460962448,
+      "crystal": "H",
       "duty_max": 0.49278858689192934,
       "duty_min": 0.492679505879215,
       "duty_uncertainty": 0.007144221920653738,
@@ -27,10 +56,23 @@
       "half_difference_ppm": 0.04010184121205467,
       "max_step_periods": "T/200",
       "one_per_cycle": true,
-      "raw_error_ppm": -53.526421075478225
+      "periods": 256,
+      "raw_error_ppm": -53.526421075478225,
+      "record_problem": null,
+      "settled_window": false,
+      "toggles_once_per_period": true,
+      "unit": "fh200",
+      "window_amplitude": null,
+      "window_s": [
+       0.003489295714939779,
+       0.0034999629525854998
+      ],
+      "xtal_cycles": 256
      },
      "fh400": {
+      "complete": true,
       "corrected_error_ppm": 25.63144858869215,
+      "crystal": "H",
       "duty_max": 0.4927902675257786,
       "duty_min": 0.4926890873995775,
       "duty_uncertainty": 0.006431262264623109,
@@ -40,10 +82,22 @@
       "half_difference_ppm": -0.3564297473968515,
       "max_step_periods": "T/400",
       "one_per_cycle": true,
-      "raw_error_ppm": 5.069245727407079
+      "periods": 256,
+      "raw_error_ppm": 5.069245727407079,
+      "record_problem": null,
+      "settled_window": false,
+      "toggles_once_per_period": true,
+      "unit": "fh400",
+      "window_amplitude": null,
+      "window_s": [
+       0.003489296721297507,
+       0.0034999633338924935
+      ],
+      "xtal_cycles": 256
      }
     },
-    "verdict": "pass"
+    "repeat_agrees": false,
+    "verdict": "incomplete"
    },
    "interval": {
     "drive_w": [
@@ -151,30 +205,59 @@
    },
    "verdict": {
     "drive": "pass",
-    "duty": "pass",
-    "frequency": "pass",
+    "duty": "incomplete",
+    "frequency": "incomplete",
     "i_act": "pass",
     "start": "pass"
    }
   },
   "N": {
    "duty": {
+    "extrema_intervals": {
+     "fn200": {
+      "maximum": [
+       0.48529223479881706,
+       0.49824517779948735
+      ],
+      "minimum": [
+       0.48513312735715514,
+       0.49808607035782543
+      ]
+     },
+     "fn400": {
+      "maximum": [
+       0.4858194174178385,
+       0.49772290277060904
+      ],
+      "minimum": [
+       0.4858046191773991,
+       0.4977081045301696
+      ]
+     }
+    },
     "interval": [
      0.48513312735715514,
      0.49824517779948735
     ],
-    "verdict": "pass"
+    "verdict": "incomplete"
    },
    "freq": {
-    "corrected_pair_ppm": -2.9890393282716587,
-    "error_interval_ppm": [
-     43.49592914645536,
-     78.04997976587961
+    "corrected_pair_interval_ppm": [
+     -31.12614508108493,
+     25.148091218073155
     ],
+    "corrected_pair_ppm": -2.9890393282716587,
+    "fine_minus_orbit_ppm": [
+     -13.90919716616014,
+     14.700231382588171
+    ],
+    "orbit_agrees": false,
     "raw_pair_ppm": 58.69998279872668,
     "readings": {
      "fn200": {
+      "complete": true,
       "corrected_error_ppm": 63.76199378443914,
+      "crystal": "N",
       "duty_max": 0.4917687062991522,
       "duty_min": 0.4916095988574903,
       "duty_uncertainty": 0.006476471500335171,
@@ -184,10 +267,23 @@
       "half_difference_ppm": -0.06344388494810067,
       "max_step_periods": "T/200",
       "one_per_cycle": true,
-      "raw_error_ppm": -18.4899537718497
+      "periods": 256,
+      "raw_error_ppm": -18.4899537718497,
+      "record_problem": null,
+      "settled_window": false,
+      "toggles_once_per_period": true,
+      "unit": "fn200",
+      "window_amplitude": null,
+      "window_s": [
+       0.0009893300740916565,
+       0.0009999969379881435
+      ],
+      "xtal_cycles": 256
      },
      "fn400": {
+      "complete": true,
       "corrected_error_ppm": 60.77295445616748,
+      "crystal": "N",
       "duty_max": 0.4917711600942238,
       "duty_min": 0.49175636185378435,
       "duty_uncertainty": 0.0059517426763852875,
@@ -197,10 +293,22 @@
       "half_difference_ppm": -1.626644689564852e-07,
       "max_step_periods": "T/400",
       "one_per_cycle": true,
-      "raw_error_ppm": 40.21002902687698
+      "periods": 256,
+      "raw_error_ppm": 40.21002902687698,
+      "record_problem": null,
+      "settled_window": false,
+      "toggles_once_per_period": true,
+      "unit": "fn400",
+      "window_amplitude": null,
+      "window_s": [
+       0.0009893132703844728,
+       0.0009999795081614088
+      ],
+      "xtal_cycles": 256
      }
     },
-    "verdict": "pass"
+    "repeat_agrees": false,
+    "verdict": "incomplete"
    },
    "interval": {
     "drive_w": [
@@ -308,23 +416,30 @@
    },
    "verdict": {
     "drive": "pass",
-    "duty": "pass",
-    "frequency": "pass",
+    "duty": "incomplete",
+    "frequency": "incomplete",
     "i_act": "pass",
     "start": "pass"
    }
   },
   "S": {
    "freq": {
-    "corrected_pair_ppm": -3.163119341120762,
-    "error_interval_ppm": [
-     169.7778853526875,
-     203.24799816593097
+    "corrected_pair_interval_ppm": [
+     -30.64446586704733,
+     24.318208919811127
     ],
+    "corrected_pair_ppm": -3.163119341120762,
+    "fine_minus_orbit_ppm": [
+     -13.386563391828986,
+     13.879833627555456
+    ],
+    "orbit_agrees": false,
     "raw_pair_ppm": 58.53367337782524,
     "readings": {
      "fs200": {
+      "complete": true,
       "corrected_error_ppm": 189.67606110043,
+      "crystal": "S",
       "duty_max": 0.492019216838202,
       "duty_min": 0.491859499948338,
       "duty_uncertainty": 0.006457693298970594,
@@ -334,10 +449,23 @@
       "half_difference_ppm": 0.0024446368981219367,
       "max_step_periods": "T/200",
       "one_per_cycle": true,
-      "raw_error_ppm": 107.41375752720828
+      "periods": 256,
+      "raw_error_ppm": 107.41375752720828,
+      "record_problem": null,
+      "settled_window": false,
+      "toggles_once_per_period": true,
+      "unit": "fs200",
+      "window_amplitude": null,
+      "window_s": [
+       0.001489305957060145,
+       0.0014999714781031204
+      ],
+      "xtal_cycles": 256
      },
      "fs400": {
+      "complete": true,
       "corrected_error_ppm": 186.51294175930923,
+      "crystal": "S",
       "duty_max": 0.4920300221435672,
       "duty_min": 0.4920218980086157,
       "duty_uncertainty": 0.005818059308153517,
@@ -347,10 +475,22 @@
       "half_difference_ppm": -1.6265953880983613e-06,
       "max_step_periods": "T/400",
       "one_per_cycle": true,
-      "raw_error_ppm": 165.9474309050335
+      "periods": 256,
+      "raw_error_ppm": 165.9474309050335,
+      "record_problem": null,
+      "settled_window": false,
+      "toggles_once_per_period": true,
+      "unit": "fs400",
+      "window_amplitude": null,
+      "window_s": [
+       0.0014893016535547172,
+       0.00149996655040915
+      ],
+      "xtal_cycles": 256
      }
     },
-    "verdict": "fail"
+    "repeat_agrees": false,
+    "verdict": "incomplete"
    },
    "interval": {
     "drive_w": [
@@ -433,7 +573,7 @@
     }
    },
    "verdict": {
-    "frequency": "fail"
+    "frequency": "incomplete"
    }
   }
  },

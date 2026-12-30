@@ -37,9 +37,9 @@ must cover its whole record, and each of its last 256 cycles must be within
 frequency is not used: trapezoidal integration moves it by about
 `-(2*pi*step/period)^2/12`, -82 ppm at T/200.
 
-FREQ and DUTY are read from a second, finely sampled copy of each start-up
-run, which keeps only its end (`fn200`, `fn400`, `fh100`, `fh200`, `fs100`,
-`fs200`):
+The FREQ and DUTY transients run from enable and save solver points at the end.
+The example below collects the first set of clock runs. Units `fh400` and
+`fs400` supply the T/400 repeats for H and S.
 
 ```sh
 python3 sim/pierce/run.py decks tran-fn200,fn400,fs100,fs200,fh100,fh200 /tmp/freq
@@ -48,8 +48,10 @@ python3 sim/pierce/periodic.py freq fn200 /tmp/freq sim/pierce/records/<id> --re
 ```
 
 `window_s` spans the last 256 whole clock periods. Frequency, duty, midpoint
-levels and voltage extrema all use this interval. Each bounding clock rise
-belongs to the crystal cycle starting at or before it. `one_per_cycle` checks
+levels and voltage extrema all use this interval. The collector also records
+the range of per-period RMS motional current and differential swing in
+`window_amplitude`, measured between the same rising edges. Each bounding clock
+rise belongs to the crystal cycle starting at or before it. `one_per_cycle` checks
 that successive clock rises occupy successive crystal cycles, including the
 partial cycles at the ends. `window_one_per_cycle` checks every whole crystal
 cycle in the longer `saved_window_s` interval. A complete reading requires both
@@ -70,7 +72,9 @@ T/200 and T/400 around the amplitude and collects the S reference into
 reference: its root is 6 % above the S amplitude
 ([record 2026-12-30-04](records/2026-12-30-04/README.md)). The `fh400` and
 `fs400` units are the third FREQ step for H and S. `qualify.py RECORD_DIR`
-grades the typical corner from the committed outputs.
+grades the typical corner from the committed outputs. Each clock step needs
+arrival evidence for its counted window. FREQ also requires agreement of the
+bounded corrected repeat and an independent comparison to the orbit.
 
 Each pin carries the netlist's 8 pF MIM plus, outside the netlist, the board
 capacitor (9 pF for N, 13 pF for H, 5 pF for S), a 2 pF pad with ESD and

@@ -31,7 +31,7 @@ floats and ``y`` the matching samples. The conventions they implement:
   falling a parallel resonance (impedance maximum).
 
 Ported from 2AMLogic/gf180-oscillator (Apache-2.0) at commit
-bae034a9d32c5af6f27b270c9798ac831cbe4b53, path sim/harness/measure.py. Code unchanged.
+bae034a9d32c5af6f27b270c9798ac831cbe4b53, path sim/harness/measure.py.
 """
 
 from __future__ import annotations
@@ -90,6 +90,11 @@ def _integrate(t: list[float], y: list[float], ta: float, tb: float, square: boo
     return total + mean(u0, interpolate(t, y, tb)) * (tb - left)
 
 
+def rms_between(t: list[float], y: list[float], ta: float, tb: float) -> float:
+    """RMS of the piecewise-linear signal between two interpolated endpoints."""
+    return math.sqrt(_integrate(t, y, ta, tb, True) / (tb - ta))
+
+
 def _cycle_windows(
     t: list[float], y: list[float], level: float, t_start: float | None, t_end: float | None
 ) -> list[tuple[float, float]]:
@@ -111,7 +116,7 @@ def cycle_rms_windows(
     """``(start, end, RMS)`` for every whole cycle between successive rising
     crossings of ``level`` that lies inside ``[t_start, t_end]``."""
     return [
-        (ta, tb, math.sqrt(_integrate(t, y, ta, tb, True) / (tb - ta)))
+        (ta, tb, rms_between(t, y, ta, tb))
         for ta, tb in _cycle_windows(t, y, level, t_start, t_end)
     ]
 

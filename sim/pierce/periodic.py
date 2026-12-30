@@ -191,21 +191,26 @@ def read_trace(path: Path, netlist_sha256: str) -> tuple[str, dict]:
         raise ValueError(f"{path}: trace is of a different netlist")
     if data.get("esr_ohm") or data.get("esr_override_ohm"):
         raise ValueError(f"{path}: trace is of a high-ESR crystal")
+    path = path.resolve()
+    root = HERE.parents[1]
+    source = path.relative_to(root) if path.is_relative_to(root) else path
+    return data["crystal"], {"source": source.as_posix(), **trace_evidence(data)}
+
+
+def trace_evidence(data: dict) -> dict:
+    """Normalize the tail extrema of a collected start-up trace."""
     if "analysis" in data:  # run.collect_tran(): raw per-cycle RMS
         record_ok, bias = data["analysis"]["status"] == "ok", RMS_BIAS
     else:  # start(): already corrected for RMS_BIAS
         record_ok, bias = data.get("record_problem", "not checked") is None, 1.0
     tail = data.get("tail_cycles")
-    if tail is not None and tail["count"] and tail.get("reaches_end"):
+    if (tail and tail.get("count") and tail.get("reaches_end")
+            and tail.get("irms") and tail.get("vpp")):
         tail = {"count": tail["count"], "irms_a": [v / bias for v in tail["irms"]],
                 "vpp_v": tail["vpp"], "clock": tail.get("clock")}
     else:
         tail = None
-    path = path.resolve()
-    root = HERE.parents[1]
-    source = path.relative_to(root) if path.is_relative_to(root) else path
-    return data["crystal"], {"source": source.as_posix(), "record_ok": record_ok,
-                             "tail_cycles": tail}
+    return {"record_ok": record_ok, "tail_cycles": tail}
 
 
 def arrives(trace: dict, interval: dict, band: float = 0.01) -> bool:
@@ -216,9 +221,19 @@ def arrives(trace: dict, interval: dict, band: float = 0.01) -> bool:
     tail = trace["tail_cycles"]
     if not trace["record_ok"] or tail is None or tail["count"] < run.TAIL_CYCLES:
         return False
-    return all(interval[key][1] * (1.0 - band) <= tail[key][0]
-               and tail[key][1] <= interval[key][0] * (1.0 + band)
-               for key in ("irms_a", "vpp_v"))
+    return amplitude_agrees(tail, interval, band)
+
+
+def amplitude_agrees(extrema: dict, interval: dict, band: float = 0.01) -> bool:
+    """Check both extrema of every quantity against the full reference interval."""
+    for key in ("irms_a", "vpp_v"):
+        values = extrema.get(key)
+        if not values or len(values) != 2:
+            return False
+        ref_lo, ref_hi = interval[key]
+        if not ref_hi * (1.0 - band) <= values[0] <= values[1] <= ref_lo * (1.0 + band):
+            return False
+    return True
 
 
 def clock_follows(trace: dict) -> bool:
@@ -365,7 +380,8 @@ def trap_shift_ppm(div: int) -> float:
 
 
 def freq_reading(t: list[float], im: list[float], clk: list[float], vdd: float,
-                 div: int, periods: int = FREQ_PERIODS, *, solver_points: bool = True) -> dict:
+                 div: int, periods: int = FREQ_PERIODS, *, solver_points: bool = True,
+                 vd: list[float] | None = None) -> dict:
     """Frequency and duty over the last whole clock periods. Solver-point tails
     also report level extrema and bounds from the samples bracketing each edge."""
     rises, falls = measure.clock_edges(t, clk, vdd)
@@ -404,6 +420,19 @@ def freq_reading(t: list[float], im: list[float], clk: list[float], vdd: float,
     }
     if not solver_points:
         return out
+
+    if vd is not None:
+        # Measure arrival on these exact clock periods, including both edges.
+        # All channels are solver-point samples of this same real-Q transient.
+        currents, swings = [], []
+        for a, b in pairwise(used):
+            currents.append(measure.rms_between(t, im, a, b))
+            _, volts = hb.window(t, vd, a, b)
+            swings.append(max(volts) - min(volts))
+        out["window_amplitude"] = {
+            "window_s": [used[0], used[-1]], "periods": len(currents),
+            "irms_a": [min(currents), max(currents)], "vpp_v": [min(swings), max(swings)],
+        }
 
     def bracket(x: float) -> float:
         i = min(max(bisect_right(t, x), 1), len(t) - 1)
@@ -446,7 +475,7 @@ def freq(uid: str, unit: Path) -> dict:
            "record_problem": problem}
     if problem:  # nothing is read from a damaged, gapped or short record
         return {**out, "complete": False}
-    out.update(freq_reading(w["time"], w["im"], w["clock"], 1.8, div))
+    out.update(freq_reading(w["time"], w["im"], w["clock"], 1.8, div, vd=w["vd"]))
     f_mark = fixtures.FIXTURES[name].f_mark
     if out["complete"]:
         out["raw_error_ppm"] = (out["f_raw_hz"] / f_mark - 1.0) * 1e6
