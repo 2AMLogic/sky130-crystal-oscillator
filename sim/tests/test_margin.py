@@ -261,6 +261,22 @@ class ProvenanceTests(unittest.TestCase):
             self.assertEqual(cases[uid]["verdict"], "incomplete")
             self.assertNotIn("clock_edges_last_quarter", cases[uid])
 
+    def test_a_lengthened_window_is_recorded_apart_from_the_control(self):
+        decks, result = self.tmp / "long", self.tmp / "record"
+        for only, stop in ((["H_slowest"], margin.ESR_STOP), ([], 1e-3),
+                           (["H_slowest"], margin.ESR_STOP / 2), (["H_other"], 1e-3)):
+            with self.assertRaises(ValueError):
+                margin.esr_decks(AC_RECORD, decks, only=only, stop=stop)
+        margin.esr_decks(AC_RECORD, decks, only=["H_slowest"], stop=1e-3)
+        self.assertEqual([p.stem for p in decks.glob("*.spice")], ["H_slowest"])
+        self.assertIn(" 0.001 0 ", (decks / "H_slowest.spice").read_text())
+        margin.esr_collect(AC_RECORD, decks, result)
+        self.assertFalse((result / "high-esr.json").exists())
+        cases = json.loads((result / "high-esr-window.json").read_text())["cases"]
+        self.assertEqual(list(cases), ["H_slowest"])
+        self.assertEqual(cases["H_slowest"]["stop_s"], 1e-3)
+        self.assertEqual(cases["H_slowest"]["verdict"], "incomplete")
+
 
 class DecayTests(unittest.TestCase):
     T = [i * 1e-7 for i in range(4001)]
