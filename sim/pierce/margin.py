@@ -480,7 +480,10 @@ def decay(t, im, clk, vdd: float, stop: float, *, vd=None, export_step=None) -> 
         return {"verdict": "incomplete", "reason": problem}
     if t[0] != 0 or not math.isclose(t[-1], stop, rel_tol=1e-9):
         return {"verdict": "incomplete", "reason": "record does not span enable through stop"}
-    if export_step is not None and any(b - a > export_step * (1 + 1e-6)
+    # ngspice sums its export grid in floating point and then puts the last
+    # point on the stop time, so that interval carries the accumulated error
+    # (4 ppm of a step after 409600 samples). A missing sample doubles one.
+    if export_step is not None and any(b - a > export_step * (1 + 1e-4)
                                        for a, b in itertools.pairwise(t)):
         return {"verdict": "incomplete", "reason": "gap in exported waveform"}
     edges = [i * stop / 8 for i in range(9)]

@@ -296,6 +296,13 @@ class DecayTests(unittest.TestCase):
             got = margin.decay(t, [0.0] * len(t), [0.0] * len(t), 1.8, 4e-4, export_step=1e-7)
             self.assertEqual(got["verdict"], "incomplete")
 
+    def test_the_snapped_last_interval_is_not_a_gap(self):
+        # The last interval as ngspice wrote it: 4 ppm over the export step.
+        t = [*self.T[:-2], self.T[-2] - 4e-13, self.T[-1]]
+        im = [1e-6 * math.exp(-x / 50e-6) for x in t]
+        got = margin.decay(t, im, [0.0] * len(t), 1.8, 4e-4, export_step=1e-7)
+        self.assertEqual(got["verdict"], "fail")
+
     def test_short_record_is_incomplete(self):
         got = margin.decay(self.T[:100], [0.0] * 100, [0.0] * 100, 1.8, 4e-4)
         self.assertEqual(got["verdict"], "incomplete")

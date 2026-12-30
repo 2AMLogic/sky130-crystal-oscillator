@@ -76,7 +76,8 @@ capacitor (9 pF for N, 13 pF for H, 5 pF for S), a 2 pF pad with ESD and
 
 The [AC sweep](records/2026-12-29-03/README.md) covers all 33,750 conditions.
 The [high-ESR correction](records/2026-12-29-04/README.md) identifies two
-unseeded probes and the ten outstanding seeded controls.
+unseeded probes. The [seeded controls](records/2026-12-30-02/README.md) ran
+all ten, and each decays with no sustained clock.
 
 To collect a new AC campaign, generate both sets of decks from the same
 oscillator netlist. Keep each generated `inputs.json` with its decks and job
