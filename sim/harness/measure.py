@@ -209,15 +209,18 @@ def clock_frequency(
     return (len(edges) - 1) / (edges[-1] - edges[0])
 
 
-def clock_edges(t: list[float], y: list[float], vdd: float) -> tuple[list[float], list[float]]:
-    """``(rising, falling)`` interpolated ``0.5*VDD`` crossing times, each in
-    time order, both read from one scan of the samples (a run of exact-level
-    samples counts once, at its first sample, as in ``crossings()``)."""
+def threshold_edges(t: list[float], y: list[float], level: float) -> tuple[list[float], list[float]]:
+    """Rising and falling crossings of one level, in time order for each polarity."""
     rises: list[float] = []
     falls: list[float] = []
-    for edge, rising in _crossing_points(t, y, 0.5 * vdd):
+    for edge, rising in _crossing_points(t, y, level):
         (rises if rising else falls).append(edge)
     return rises, falls
+
+
+def clock_edges(t: list[float], y: list[float], vdd: float) -> tuple[list[float], list[float]]:
+    """Rising and falling interpolated ``0.5*VDD`` crossings of the clock."""
+    return threshold_edges(t, y, 0.5 * vdd)
 
 
 def clock_duty(

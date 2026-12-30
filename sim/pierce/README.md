@@ -47,6 +47,15 @@ klt sim /tmp/freq/request.json -o /tmp/freq/out --wait-for-capacity 600 --report
 python3 sim/pierce/periodic.py freq fn200 /tmp/freq sim/pierce/records/<id> --report /tmp/freq/report.json   # once per unit
 ```
 
+`window_s` spans the last 256 whole clock periods. Frequency, duty, midpoint
+levels and voltage extrema all use this interval. Each bounding clock rise
+belongs to the crystal cycle starting at or before it. `one_per_cycle` checks
+that successive clock rises occupy successive crystal cycles, including the
+partial cycles at the ends. `window_one_per_cycle` checks every whole crystal
+cycle in the longer `saved_window_s` interval. A complete reading requires both
+the clock and the motional current to have crossed in each direction within one
+observed period plus one maximum solver step of the final sample.
+
 `decks` needs the PDK; the requests run on the batch fleet. `collect` takes one
 transient at a time (`collect tran-n200 /tmp/short …`). `decks` writes
 `inputs.json`; keep it with the decks and the job report, because every

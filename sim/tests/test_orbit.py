@@ -331,8 +331,8 @@ class ClockTailTests(unittest.TestCase):
         t = [k * T / 200 for k in range(200 * 300 + 1)]
         clk = [1.8 if (k % 200) < 80 else 0.0 for k in range(len(t))]
         # Cycle boundaries a quarter period clear of the clock edges.
-        rows = [{"t_start": (n - 0.25) * T, "period": T} for n in range(300)]
-        tail = periodic.clock_tail(t, clk, rows, 1.8, 200)
+        im = [math.cos(2 * math.pi * k / 200) for k in range(len(t))]
+        tail = periodic.freq_reading(t, im, clk, 1.8, 200, solver_points=False)
         self.assertTrue(tail["complete"] and tail["toggles_once_per_period"])
         self.assertAlmostEqual(tail["f_raw_hz"], F, delta=1.0)
         self.assertAlmostEqual(tail["duty_min"], 0.4, delta=0.006)
@@ -344,11 +344,12 @@ class ClockTailTests(unittest.TestCase):
         base = 200 * 150
         moved[base:base + 80] = [0.0] * 80
         moved[base - 100:base - 20] = [1.8] * 80
-        bad = periodic.clock_tail(t, moved, rows, 1.8, 200)
+        bad = periodic.freq_reading(t, im, moved, 1.8, 200, solver_points=False)
         self.assertAlmostEqual(bad["f_raw_hz"], F, delta=1.0)
         self.assertEqual(bad["xtal_cycles"], 256)
         self.assertFalse(bad["one_per_cycle"])
-        self.assertFalse(periodic.clock_tail(t[:2001], clk[:2001], rows, 1.8, 200)["complete"])
+        short = periodic.freq_reading(t[:2001], im[:2001], clk[:2001], 1.8, 200, solver_points=False)
+        self.assertFalse(short["complete"])
 
 
 class OrbitTests(unittest.TestCase):
@@ -460,6 +461,28 @@ class FreqReadingTests(unittest.TestCase):
                     self.assertEqual(out["xtal_cycles"], 256)
                     self.assertTrue(out["one_per_cycle"])
 
+    def test_delaying_a_pulse_across_a_crystal_crossing_breaks_one_per_cycle(self):
+        t, im, clk = self.crystal_after_clock(0.85, lag=0.03)
+        for cycle in (15, 150):
+            with self.subTest(cycle=cycle):
+                moved = clk.copy()
+                i = cycle * 200
+                moved[i:i + 92] = [0.0] * 12 + [1.8] * 80  # delay by 0.06 T
+                out = self.read_unit(t, im, moved)
+                self.assertEqual(out["xtal_cycles"], 256)
+                self.assertTrue(out["complete"] and out["toggles_once_per_period"])
+                self.assertEqual(out["one_per_cycle"], cycle == 15)
+                self.assertFalse(out["window_one_per_cycle"])
+                self.assertEqual(out["saved_window_s"], [1.0e-3 - t[-1], 1.0e-3])
+
+    def test_a_larger_delay_within_one_crystal_cycle_preserves_the_count(self):
+        t, im, clk = self.crystal_after_clock(0.85, lag=0.6)
+        i = 150 * 200
+        clk[i:i + 140] = [0.0] * 60 + [1.8] * 80  # delay by 0.3 T
+        out = self.read_unit(t, im, clk)
+        self.assertEqual(out["xtal_cycles"], 256)
+        self.assertTrue(out["one_per_cycle"] and out["window_one_per_cycle"])
+
     def test_one_missing_final_rise_is_a_stopped_trace(self):
         t, im, clk = self.crystal_after_clock(0.2525, lag=0.9025)
         for k in range(200 * 300 - 100, len(t)):  # the rises at period 300 are gone
@@ -471,6 +494,34 @@ class FreqReadingTests(unittest.TestCase):
         whole = self.crystal_after_clock(0.2525, lag=0.9025)
         self.assert_no_reading(self.read_unit(t, im, whole[2]))
         self.assert_no_reading(self.read_unit(t, whole[1], clk))
+
+    def test_one_missing_final_fall_is_a_stopped_trace(self):
+        t, im, clk = self.crystal_after_clock(0.85, lag=0.03)
+        self.assertTrue(self.read_unit(t, im, clk)["complete"])
+        i = 200 * 300 + 20  # both signals have risen and are still high
+        held_clk = clk[:i] + [clk[i]] * (len(t) - i)
+        held_im = im[:i] + [im[i]] * (len(t) - i)
+        self.assert_no_reading(self.read_unit(t, im, held_clk))
+        self.assert_no_reading(self.read_unit(t, held_im, clk))
+
+    def test_level_limits_and_extrema_use_the_same_periods_as_duty(self):
+        t, im, clk = self.crystal_after_clock(0.85)
+        # Distort the prefix and the partial cycle after the final measured rise.
+        for cycle in (15, 300):
+            i = cycle * 200
+            clk[i:i + 80] = [1.0] * 80
+            clk[i + 80:i + 160] = [0.6] * 80
+            clk[i + 5], clk[i + 90] = 2.4, -0.4
+        out = self.read_unit(t, im, clk)
+        self.assertEqual((out["high_level_min_v"], out["low_level_max_v"]), (1.8, 0.0))
+        self.assertEqual((out["clk_max_v"], out["clk_min_v"]), (1.8, 0.0))
+        # Both the first (44) and last (299) whole clock periods contribute.
+        clk[44 * 200:44 * 200 + 80] = [1.4] * 80
+        clk[299 * 200 + 80:300 * 200] = [0.2] * 120
+        clk[44 * 200 + 5], clk[299 * 200 + 90] = 2.1, -0.2
+        out = self.read_unit(t, im, clk)
+        self.assertEqual((out["high_level_min_v"], out["low_level_max_v"]), (1.4, 0.2))
+        self.assertEqual((out["clk_max_v"], out["clk_min_v"]), (2.1, -0.2))
 
     def test_a_gap_inside_the_record_has_no_reading(self):
         t, im, clk = self.trace()

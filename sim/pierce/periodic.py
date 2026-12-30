@@ -29,7 +29,6 @@ import sys
 from bisect import bisect_left, bisect_right
 from itertools import pairwise
 from pathlib import Path
-from statistics import median_low
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -378,100 +377,71 @@ def trap_shift_ppm(div: int) -> float:
     return -((2.0 * math.pi / div) ** 2) / 12.0 * 1e6
 
 
-def clock_tail(t: list[float], clk: list[float], rows: list[dict], vdd: float,
-               div: int, periods: int = FREQ_PERIODS) -> dict:
-    """``CLK_OUT`` over its last ``periods`` whole periods (spec section 5,
-    FREQ): raw frequency, the same with the known step shift removed, the duty
-    range and the number of motional-current cycles in the same span.
-
-    ``rows`` are the whole crystal cycles; their boundaries are the rising
-    zero crossings of the motional current. Both the clock and the crystal must
-    run up to the final sample: the last periods of one that stopped are not a
-    reading of the end of the record."""
+def freq_reading(t: list[float], im: list[float], clk: list[float], vdd: float,
+                 div: int, periods: int = FREQ_PERIODS, *, solver_points: bool = True) -> dict:
+    """Frequency and duty over the last whole clock periods. Solver-point tails
+    also report level extrema and bounds from the samples bracketing each edge."""
     rises, falls = measure.clock_edges(t, clk, vdd)
     if len(rises) <= periods:
         return {"periods": max(0, len(rises) - 1), "complete": False}
-    stopped = {"periods": periods, "complete": False}
-    if len(rows) < periods:
-        return stopped
-    edges = [r["t_start"] for r in rows] + [rows[-1]["t_start"] + rows[-1]["period"]]
-    # The next rise of a running signal lies beyond the record: the final partial
-    # period is no longer than an observed one, to within one solver step.
-    for seen in (rises, edges):
-        period = (seen[-1] - seen[-periods - 1]) / periods
-        if t[-1] - seen[-1] > period + run.PERIOD / div:
-            return stopped
+    xtal, xtal_falls = measure.threshold_edges(t, im, 0.0)
+    if len(xtal) <= periods:
+        return {"periods": periods, "complete": False}
+    for up, down in ((rises, falls), (xtal, xtal_falls)):
+        # Each pair of rises encloses a fall. Both polarities must recur up
+        # to the end of the record, within one solver step of an observed period.
+        period = (up[-1] - up[-periods - 1]) / periods
+        if t[-1] - min(up[-1], down[-1]) > period + run.PERIOD / div:
+            return {"periods": periods, "complete": False}
+
     used = rises[-periods - 1:]
-    duties = []
-    for a, b in zip(used, used[1:]):
-        between = falls[bisect_right(falls, a):bisect_left(falls, b)]
-        duties.append((between[0] - a) / (b - a) if len(between) == 1 else None)
+    # A rise belongs to [crystal rise, next crystal rise). Independently
+    # interpolated coincident edges can differ by two timestamp ULPs.
+    observed = rises if solver_points else used
+    cycle_ids = [bisect_right(xtal, rise + 2 * math.ulp(rise)) for rise in observed]
+    # Include both bounding clock rises. The crystal cycle at either end may
+    # be partial. Consecutive clock rises must still occupy consecutive cycles.
+    measured = cycle_ids[-periods - 1:]
+    all_pulses = run.clock_pulses(observed, falls)
+    pulses = [pulse for pulse in all_pulses if pulse[0] >= used[0]]
+    duties = [(fall - a) / (b - a) for a, fall, b in pulses]
     span = used[-1] - used[0]
     f = periods / span
-    # Crystal crossings of the measured periods, one expected in each. The
-    # window is centred on the usual crossing phase, so that neither end
-    # depends on where the record stops.
-    after = [bisect_left(edges, a) for a in used[:-1]]
-    phase = median_low([edges[i] - a for i, a in zip(after, used) if i < len(edges)])
-    lead = phase - 0.5 * span / periods
-    first = bisect_left(edges, used[0] + lead)
-    cycles = bisect_left(edges, used[-1] + lead) - first
-    # A skipped pulse next to an extra one keeps the count, frequency and duty:
-    # each crossing must also keep that phase to its own clock rise.
-    one_per_cycle = cycles == periods and all(
-        abs(c - a - phase) <= 0.25 * span / periods
-        for c, a in zip(edges[first:first + periods], used))
-    good = [d for d in duties if d is not None]
-    return {
+    out = {
         "periods": periods, "complete": True, "window_s": [used[0], used[-1]],
         "f_raw_hz": f, "f_step_corrected_hz": f / (1.0 + trap_shift_ppm(div) * 1e-6),
-        "xtal_cycles": cycles, "one_per_cycle": one_per_cycle,
-        "toggles_once_per_period": len(good) == periods,
-        "duty_min": min(good, default=None), "duty_max": max(good, default=None),
+        "xtal_cycles": measured[-1] - measured[0],
+        "one_per_cycle": all(b == a + 1 for a, b in pairwise(measured)),
+        "toggles_once_per_period": len(pulses) == periods,
+        "duty_min": min(duties, default=None), "duty_max": max(duties, default=None),
     }
-
-
-def freq_reading(t: list[float], im: list[float], clk: list[float], vdd: float,
-                 div: int, periods: int = FREQ_PERIODS) -> dict:
-    """FREQ and DUTY from a ``freq`` trace, which keeps the solver's own time
-    points.
-
-    A crossing lies between the two samples that bracket it, so the bracket
-    widths bound its uncertainty: ``f_uncertainty_ppm`` from the first and last
-    edge of the span, ``duty_uncertainty`` from the three edges of one cycle.
-    ``half_difference_ppm`` compares the two halves of the span."""
-    out = clock_tail(t, clk, run_rows(t, im), vdd, div, periods)
-    if not out["complete"]:
+    if not solver_points:
         return out
-    rises, falls = measure.clock_edges(t, clk, vdd)
-    used = rises[-periods - 1:]
 
     def bracket(x: float) -> float:
         i = min(max(bisect_right(t, x), 1), len(t) - 1)
         return t[i] - t[i - 1]
 
-    span = used[-1] - used[0]
     out["f_uncertainty_ppm"] = (bracket(used[0]) + bracket(used[-1])) / span * 1e6
     half = periods // 2
     first = half / (used[half] - used[0])
     second = (periods - half) / (used[-1] - used[half])
-    out["half_difference_ppm"] = (second - first) / out["f_raw_hz"] * 1e6
-    worst = 0.0
-    for a, b in zip(used, used[1:]):
-        inside = falls[bisect_right(falls, a):bisect_left(falls, b)]
-        worst = max(worst, (bracket(a) + bracket(b) + sum(map(bracket, inside))) / (b - a))
-    out["duty_uncertainty"] = worst
-    levels = run.clock_figures(t, im, clk, vdd)
-    for key in ("low_level_max_v", "high_level_min_v", "clk_min_v", "clk_max_v"):
-        out[key] = levels.get(key)
-    out["window_one_per_cycle"] = levels["one_per_cycle"]
+    out["half_difference_ppm"] = (second - first) / f * 1e6
+    out["duty_uncertainty"] = max(((bracket(a) + bracket(fall) + bracket(b)) / (b - a)
+                                   for a, fall, b in pulses), default=None)
+    out.update(run.clock_levels(t, clk, pulses))
+    # Both endpoints are interpolated VDD/2 crossings.
+    samples = clk[bisect_left(t, used[0]):bisect_right(t, used[-1])]
+    out["clk_min_v"] = min(vdd / 2, min(samples))
+    out["clk_max_v"] = max(vdd / 2, max(samples))
+
+    # This separate diagnostic checks all whole crystal cycles in the saved
+    # trace, including those before the first measured clock period.
+    whole = [i for i in cycle_ids if 0 < i < len(xtal)]
+    out["saved_window_s"] = [t[0], t[-1]]
+    out["window_one_per_cycle"] = (whole == list(range(1, len(xtal)))
+                                   and len(all_pulses) == len(rises) - 1)
     return out
-
-
-def run_rows(t: list[float], im: list[float]) -> list[dict]:
-    """Whole crystal cycles of a tail trace, as ``clock_tail`` reads them."""
-    edges = measure.crossings(t, im, 0.0, rising=True)
-    return [{"t_start": a, "period": b - a} for a, b in zip(edges, edges[1:])]
 
 
 def freq(uid: str, unit: Path) -> dict:
@@ -538,7 +508,7 @@ def start(uid: str, unit: Path, record: Path, netlist_sha256: str) -> dict:
         result["verdict"] = "incomplete"
     else:
         result["verdict"] = grade_start(name, result)
-    result["clock_tail"] = clock_tail(w.t, w.clk, rows, w.vdd, div)
+    result["clock_tail"] = freq_reading(w.t, w.im, w.clk, w.vdd, div, solver_points=False)
     settled = result["t_settled_s"]
     result["clock_periods_after_settled"] = None if settled is None else max(
         0, sum(r >= settled for r in measure.clock_edges(w.t, w.clk, w.vdd)[0]) - 1)
