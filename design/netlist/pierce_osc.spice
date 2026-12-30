@@ -30,9 +30,10 @@ XMN5 pgg gq VSS VSS sky130_fd_pr__nfet_01v8 w=6 l=0.5 m=4
 XMPG pgg pgg VDD VDD sky130_fd_pr__pfet_01v8 w=20 l=1
 XMRESETG pgg EN VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15
 
-* sustaining stage: mean current set by the 40:1 mirror output
+* sustaining stage: mean current set by the 64:1 mirror output. 64 units put
+* R_neg at 3 x 60 ohm or more over all of spec run 1 (issue #43).
 XMGAINN XOUT XIN VSS VSS sky130_fd_pr__nfet_01v8 w=10 l=0.25 m=80
-XMGAINP XOUT pgg VDD VDD sky130_fd_pr__pfet_01v8 w=20 l=1 m=40
+XMGAINP XOUT pgg VDD VDD sky130_fd_pr__pfet_01v8 w=20 l=1 m=64
 XRF XIN XOUT VSS sky130_fd_pr__res_xhigh_po_0p35 l=140
 
 * backstop limiter across the pins

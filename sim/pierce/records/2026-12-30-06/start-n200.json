@@ -1,0 +1,75 @@
+{
+ "clock_periods_after_settled": 19321,
+ "clock_tail": {
+  "complete": true,
+  "duty_max": 0.4999769863390256,
+  "duty_min": 0.47013335769068254,
+  "f_raw_hz": 23997076.77615437,
+  "f_step_corrected_hz": 23999050.618951127,
+  "one_per_cycle": true,
+  "periods": 256,
+  "toggles_once_per_period": true,
+  "window_s": [
+   0.001489324871676133,
+   0.001499992837711662
+  ],
+  "xtal_cycles": 256
+ },
+ "crystal": "N",
+ "first_samples_im_a": [
+  7.888609052210118e-31,
+  3.989093837806347e-11
+ ],
+ "max_step_periods": "T/200",
+ "provenance": {
+  "campaign": "tran-n200,n400,h100,s200,nfail,hfail,sfail",
+  "deck_sha256": {
+   "h100": "d675f113bd3dd374fba1a6ba932e75cc5a8a1cacf3cb9de6c02f464e75765c22",
+   "hfail": "be3e4f1ce65ac59036a60f1c0bbd2422ec53914285b19ea68b63f1b1401df90f",
+   "n200": "115600c0043bbde67b711b230d63ef9495cf442a671d655516edc1a75c19d8c5",
+   "n400": "e14f06bd446b981a10c94ea4f7fff89e232743e76946ccc8792fb72b8d86edd4",
+   "nfail": "9dc9f479db78dc7df7cb2aa7ea933331f00a5ed55b68919e67f383442957823c",
+   "s200": "48456232294d1eac176a60c4884ea239ad40d59e015ed09ca77bfd585c3e9bec",
+   "sfail": "65842f1b83a40923ff93cb45bc149e85d05b2bd1112400ee6751ca6301970d92"
+  },
+  "engine_version": "47",
+  "instance_type": "c6i.4xlarge",
+  "job_id": "klt-sim-c77172ad29f6",
+  "klt_version": "0.10.9",
+  "netlist_sha256": "9d16fd9a862edf1bb1068c82ae4cbb50f9cc4c95507983111d7f86899cc442d0",
+  "pdk_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+ },
+ "record_end_s": 0.0014999605748845567,
+ "record_problem": null,
+ "seed_a": 5e-10,
+ "t90_observed_through_s": 0.0014986271305663635,
+ "t90_s": [
+  0.00028144283639502574,
+  0.00028160951234938107
+ ],
+ "t_settled_earliest_s": 0.0006815590569325969,
+ "t_settled_s": 0.000694851830225858,
+ "tail_cycles": {
+  "clock": {
+   "duty": [
+    0.47013335769068254,
+    0.4999769863390256
+   ],
+   "one_per_cycle": true
+  },
+  "count": 256,
+  "irms": [
+   0.0006498411393453533,
+   0.0006498542108059637
+  ],
+  "reaches_end": true,
+  "vpp": [
+   1.059635161743285,
+   1.0598470633950872
+  ]
+ },
+ "tail_irms_a": 0.0006498475283870562,
+ "tail_vpp_v": 1.059653304267792,
+ "unit": "n200",
+ "verdict": "pass"
+}

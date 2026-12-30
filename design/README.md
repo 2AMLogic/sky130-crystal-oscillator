@@ -14,7 +14,7 @@ no size is taken from it. Results are in
 
 | Block | Devices | Role |
 |---|---|---|
-| Sustaining stage | `XMGAINN` 80 × 10/0.25, `XMGAINP` 40 × 20/1 | NMOS gain device under a PMOS current source with no signal on its gate, so the mean current cannot grow with swing |
+| Sustaining stage | `XMGAINN` 80 × 10/0.25, `XMGAINP` 64 × 20/1 | NMOS gain device under a PMOS current source with no signal on its gate, so the mean current cannot grow with swing. The source mirrors the gain current 64:1; with 40 units, crystal H missed MARGIN at 28 and 32 MHz ([record 2026-12-30-06](../sim/pierce/records/2026-12-30-06/README.md)) |
 | Reference | `XMP1`, `XMP2`, `XMN1` 4 × 6/0.5, `XMN2` 16 × 6/0.5, `XRS` (`res_high_po`), `XMSTART` | Constant-transconductance current, started when `EN` is high |
 | Amplitude regulator | `XCA`, `XCD`, `XMDET`, `XMPF`, `XMN4`, `XRQ`, `XCQ`, `XMN5`, `XMPG` | The detector's mean current rises with the `XIN` swing and is subtracted from the current that sets the gain current |
 | Feedback and limiter | `XRF` (`res_xhigh_po`), `XMLIM1`, `XMLIM2` | Bias of the pins; backstop across them |
