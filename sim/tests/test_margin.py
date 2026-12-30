@@ -24,7 +24,7 @@ def sweep(f_mhz, r_neg, reactance=-1000.0):
     return [[lo + k * step, -r_neg, reactance] for k in range(margin.POINTS)]
 
 
-AC_RECORD = margin.HERE / "records" / "2026-12-30-04"
+AC_RECORD = margin.HERE / "records" / "2026-12-30-06"
 XTAL = margin.fixture("H", 24, 12).crystal()
 
 

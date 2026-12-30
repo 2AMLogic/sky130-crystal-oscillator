@@ -86,6 +86,10 @@ clock periods, a crossing bound, and a step correction summed over the steps
 the solver took. Method: the docstrings of [`window.py`](window.py) and
 `crossing_bound` in [`harness/measure.py`](../harness/measure.py).
 
+[Record 2026-12-30-07](records/2026-12-30-07/README.md) reports the archived
+typical windows for the 40-unit netlists. For new windows, use an orbit
+collected with the same netlist as the transient decks.
+
 ```sh
 python3 sim/pierce/window.py decks h /tmp/wh      # H at T/200 and T/400
 python3 sim/pierce/window.py decks ns /tmp/wns    # N and S
@@ -97,9 +101,10 @@ python3 sim/pierce/window.py grade sim/pierce/records/<id> grade \
 
 ## Spec run 1 (`margin.py`)
 
-[Record 2026-12-30-04](records/2026-12-30-04/README.md) is the current run, on
-the netlist with 8 pF per pin; it supersedes the results below, which are for a
-netlist that had 1 pF.
+[Record 2026-12-30-06](records/2026-12-30-06/README.md) is the current run, with
+64 gain-current units (issue #43). It supersedes
+[2026-12-30-04](records/2026-12-30-04/README.md) (40 units, 795 misses) and the
+results below, which are for a netlist that had 1 pF per pin.
 
 The [AC sweep](records/2026-12-29-03/README.md) covers all 33,750 conditions.
 The [high-ESR correction](records/2026-12-29-04/README.md) identifies two
@@ -129,7 +134,7 @@ checks the checkout netlist against the AC record. Collection checks the AC
 CSV and the transient deck hashes, so it can run after the checkout moves.
 
 ```sh
-ac_record=sim/pierce/records/2026-12-30-04
+ac_record=sim/pierce/records/2026-12-30-06
 result=sim/pierce/records/YOUR-FOLLOW-UP-RECORD
 dir=$(mktemp -d)
 python3 sim/pierce/margin.py esr-decks "$ac_record" "$dir"

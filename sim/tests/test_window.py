@@ -2,7 +2,9 @@
 
 import math
 import random
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -106,6 +108,31 @@ class GradeTests(unittest.TestCase):
                  "frequency_error_ppm": [-0.1, 0.1]}
         pair = [unit(d, 0.0, duty_bounds=[0.595, 0.605]) for d in (200, 400)]
         self.assertEqual(window.grade_crystal(*pair, orbit)["duty"], "fail")
+
+
+class ArchivedGradeTests(unittest.TestCase):
+    def test_reproduces_grades_with_the_matching_orbits(self):
+        records = SIM / "pierce" / "records"
+        archive = records / "2026-12-30-07"
+        newer_orbits = [records / "2026-12-30-06" / name
+                        for name in ("orbit.json", "orbit-s.json")]
+        cases = (
+            ("grade", "w", ["2026-12-30-04/orbit.json", "2026-12-30-04/orbit-s.json"]),
+            ("grade-pre40", "f", ["2026-12-29-05/orbit.json", "2026-12-30-05/orbit-s.json"]),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp)
+            for grade, prefix, orbits in cases:
+                with self.subTest(grade=grade):
+                    units = []
+                    for path in sorted(archive.glob(f"window-{prefix}*.json")):
+                        shutil.copyfile(path, output / path.name)
+                        units.append(path.stem.removeprefix("window-"))
+                    window.grade(output, grade, units, [records / path for path in orbits])
+                    self.assertEqual((output / f"{grade}.json").read_bytes(),
+                                     (archive / f"{grade}.json").read_bytes())
+                    with self.assertRaisesRegex(ValueError, "mixed netlists"):
+                        window.grade(output, grade, units, newer_orbits)
 
 
 class PeriodRowTests(unittest.TestCase):

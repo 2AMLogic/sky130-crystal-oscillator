@@ -1,0 +1,60 @@
+{
+ "ac_record": "2026-12-30-06",
+ "cases": {
+  "H_slowest": {
+   "cap": "low",
+   "cl_pf": 8,
+   "clock_edges_last_quarter": 0,
+   "clock_edges_total": 4,
+   "crystal": "H",
+   "cycle_state": "not_oscillating",
+   "f_mhz": 16,
+   "im_peak_a_per_eighth": [
+    4.4817235010133455e-08,
+    1.9852907603033684e-08,
+    1.0481763313662615e-08,
+    5.530212677323646e-09,
+    2.9132422829360486e-09,
+    1.5327794563276912e-09,
+    8.053359523332491e-10,
+    4.2471053909578664e-10
+   ],
+   "margin": 4.977907364,
+   "max_step_periods": "T/200",
+   "pad_xin": 1,
+   "pad_xout": 1,
+   "process": "fs",
+   "r_m_ohm": 597.3488836,
+   "r_neg_ohm": 298.6744418,
+   "reason": "",
+   "reasons": [
+    "slowest",
+    "least16"
+   ],
+   "res": "low",
+   "sigma_per_s": 4099.337582,
+   "stop_s": 0.001,
+   "temp_c": -40,
+   "vdd": 1.98,
+   "verdict": "fail"
+  }
+ },
+ "provenance": {
+  "campaign": "high-esr",
+  "deck_sha256": {
+   "H_slowest": "7a8711210a92647216f4f3b817ed69d60ac0ea4e6f5eddd3c4106ee4c54c0ec5"
+  },
+  "engine_version": "47",
+  "exports_per_period": 32,
+  "instance_type": "m6i.4xlarge",
+  "job_id": "klt-sim-ff983973657f",
+  "klt_version": "0.10.9",
+  "margin_csv_sha256": "e0fb89df568b847924c2c11d2a718d31be16e8734e7d30643bb785ebe6eebc53",
+  "netlist_sha256": "9d16fd9a862edf1bb1068c82ae4cbb50f9cc4c95507983111d7f86899cc442d0",
+  "pdk_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "seed_a": 5e-10,
+  "steps_per_period": 200,
+  "stop_s": 0.001
+ },
+ "seed_a": 5e-10
+}
