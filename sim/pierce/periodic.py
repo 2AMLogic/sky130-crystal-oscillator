@@ -56,11 +56,11 @@ GRIDS: dict = {
         "H": (24.0e6, [900e-6, 1050e-6, 1200e-6, 1350e-6], (DIVS[0],)),
         "S": (24.0e6, S_CURRENTS, (DIVS[0],)),
     },
-    "s": {"S": (24.0e6, [845e-6, 854e-6, 863e-6], DIVS)},
+    "s": {"S": (24.0e6, [902e-6, 911e-6, 920e-6], DIVS)},
     # N and H (and S above): about +/-1 % of the amplitude the scan found.
     "nh": {
-        "N": (23_999_900.0, [851e-6, 860e-6, 869e-6], list(DIVS)),
-        "H": (24_000_000.0, [1051e-6, 1062e-6, 1073e-6], list(DIVS)),
+        "N": (23_999_900.0, [911e-6, 920e-6, 929e-6], list(DIVS)),
+        "H": (24_000_000.0, [1119e-6, 1130e-6, 1141e-6], list(DIVS)),
     },
 }
 #: Settled ``CLK_OUT`` periods FREQ is read from (spec section 5).

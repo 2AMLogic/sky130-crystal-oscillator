@@ -74,9 +74,10 @@ capacitor (9 pF for N, 13 pF for H, 5 pF for S), a 2 pF pad with ESD and
 
 ## Spec run 1 (`margin.py`)
 
-[Record 2026-12-30-04](records/2026-12-30-04/README.md) is the current run, on
-the netlist with 8 pF per pin; it supersedes the results below, which are for a
-netlist that had 1 pF.
+[Record 2026-12-30-05](records/2026-12-30-05/README.md) is the current run, with
+64 gain-current units (issue #43). It supersedes
+[2026-12-30-04](records/2026-12-30-04/README.md) (40 units, 795 misses) and the
+results below, which are for a netlist that had 1 pF per pin.
 
 The [AC sweep](records/2026-12-29-03/README.md) covers all 33,750 conditions.
 The [high-ESR correction](records/2026-12-29-04/README.md) identifies two
@@ -106,7 +107,7 @@ checks the checkout netlist against the AC record. Collection checks the AC
 CSV and the transient deck hashes, so it can run after the checkout moves.
 
 ```sh
-ac_record=sim/pierce/records/2026-12-30-04
+ac_record=sim/pierce/records/2026-12-30-05
 result=sim/pierce/records/YOUR-FOLLOW-UP-RECORD
 dir=$(mktemp -d)
 python3 sim/pierce/margin.py esr-decks "$ac_record" "$dir"

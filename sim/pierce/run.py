@@ -48,8 +48,8 @@ DeckUnit = tuple[str, list[str], float]  # deck text, requested outputs, timeout
 #: the 8 pF MIM; device capacitance is in the models.
 C_EXT = {"N": 9e-12 + 2.5e-12, "H": 13e-12 + 2.5e-12, "S": 5e-12 + 2.5e-12}
 #: Small-signal R_neg in ohms at tt, 25 C, 1.80 V with nominal pads: the tt
-#: rows of records/2026-12-30-04/neg.json.
-R_NEG = {"N": 730.4913372842354, "H": 288.10087682753783, "S": 568.594120217503}
+#: rows of records/2026-12-30-05/neg.json.
+R_NEG = {"N": 1024.2677816044759, "H": 356.731968410481, "S": 619.0922959135733}
 #: ESR of each must-fail-to-start crystal: twice that (spec section 4).
 ESR_CONTROL = {name: 2.0 * r for name, r in R_NEG.items()}
 #: Seed current in L_m at enable, A (spec section 4, "Startup").
