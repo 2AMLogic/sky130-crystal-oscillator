@@ -13,7 +13,7 @@ python3 sim/pierce/run.py decks tran-n200,n400,nfail,hfail,sfail,s100,s200,noff,
 python3 sim/pierce/run.py decks tran-h100 /tmp/h100
 python3 sim/pierce/run.py decks tran-h200 /tmp/h200
 python3 sim/pierce/periodic.py decks nh /tmp/nh      # paired steps for N and H
-python3 sim/pierce/periodic.py decks s /tmp/s        # paired steps for S
+python3 sim/pierce/periodic.py decks s-fine /tmp/s   # paired steps for S
 
 klt sim /tmp/nh/request.json -o /tmp/nh/out --wait-for-capacity 600 --report-out /tmp/nh/report.json
 python3 sim/pierce/periodic.py collect nh /tmp/nh sim/pierce/records/<id> --report /tmp/nh/report.json \
@@ -64,9 +64,13 @@ hashes. A single unit run with
 `--backend local` needs `PDK_ROOT` set, because the decks name the models
 through it.
 
-The `scan` orbit grid locates the S amplitude bracket at T/200. Use `s` to
-run both T/200 and T/400 and collect the S reference into `orbit-s.json`;
-`nh` writes `orbit.json` in the same record directory.
+The `scan` orbit grid locates the S amplitude bracket at T/200. `s-fine` runs
+T/200 and T/400 around the amplitude and collects the S reference into
+`orbit-s.json`; `nh` writes `orbit.json`. Do not use the wider `s` grid for a
+reference: its root is 6 % above the S amplitude
+([record 2026-12-30-04](records/2026-12-30-04/README.md)). The `fh400` and
+`fs400` units are the third FREQ step for H and S. `qualify.py RECORD_DIR`
+grades the typical corner from the committed outputs.
 
 Each pin carries the netlist's 8 pF MIM plus, outside the netlist, the board
 capacitor (9 pF for N, 13 pF for H, 5 pF for S), a 2 pF pad with ESD and

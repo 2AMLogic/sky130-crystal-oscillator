@@ -9,7 +9,7 @@ times measured against them (method: ``harness/orbit.py``).
     periodic.py freq    UNIT DIR RECORD_DIR   CLK_OUT of one run.py freq run
 
 GRID is a key of ``GRIDS``. ``collect`` writes ``orbit.json`` for N/H and
-``orbit-s.json`` for S; ``start`` reads the corresponding reference and writes
+``orbit-s.json`` for S (grid ``s`` or ``s-fine``); ``start`` reads the corresponding reference and writes
 ``start-UNIT.json``. All at tt, 25 C, 1.80 V, nominal pads.
 
 An orbit alone does not show that it is the one reached after enable. ``--trace``
@@ -53,6 +53,9 @@ GRIDS: dict = {
     # S has no earlier transient to start from: a wide scan first.
     "scan": {"S": (24.0e6, S_CURRENTS, (DIVS[0],))},
     "s": {"S": (24.0e6, S_CURRENTS, DIVS)},
+    # The "s" currents are too far apart to interpolate R_port: its root misses
+    # the amplitude of the real-Q S transients by 6 %. Same pair, around them.
+    "s-fine": {"S": (24.0e6, [635e-6, 655e-6, 675e-6, 695e-6], list(DIVS))},
     # N and H: +/-1 % about the amplitude of record 2026-12-28-01's transients.
     "nh": {
         "N": (24_001_450.0, [656e-6, 663e-6, 670e-6], list(DIVS)),
@@ -521,7 +524,8 @@ def main() -> int:
     if args.action == "collect":
         data = collect(args.name, verified,
                        dict(read_trace(p, netlist) for p in args.trace))
-        path = args.record / ("orbit.json" if args.name == "nh" else f"orbit-{args.name}.json")
+        names = {"nh": "orbit.json", "s-fine": "orbit-s.json"}
+        path = args.record / names.get(args.name, f"orbit-{args.name}.json")
     else:
         if args.name not in verified:
             raise ValueError(f"{args.directory}: no verified output for transient {args.name}")
