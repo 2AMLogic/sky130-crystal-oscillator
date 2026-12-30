@@ -19,7 +19,7 @@ import cmath
 import math
 from pathlib import Path
 
-from . import fixtures
+from . import fixtures, rawfile
 from .measure import crossings
 
 TAU = 2.0 * math.pi
@@ -62,16 +62,12 @@ def sinc(x: float) -> float:
 def read_raw(path: Path | str) -> dict[str, array.array]:
     """Vectors of an ngspice binary rawfile (one plot)."""
     data = Path(path).read_bytes()
-    head, _, body = data.partition(b"Binary:\n")
-    lines = head.decode().splitlines()
-    n_var = int(next(x for x in lines if x.startswith("No. Variables:")).split(":")[1])
-    n_pts = int(next(x for x in lines if x.startswith("No. Points:")).split(":")[1])
-    start = lines.index("Variables:") + 1
-    names = [lines[start + k].split()[1] for k in range(n_var)]
+    head, _, body = data.partition(rawfile.MARKER)
+    lines, n_var, n_pts = rawfile.header(head)
+    names = rawfile.names(lines, lines.index("Variables:") + 1, n_var)
     flags = next(x for x in lines if x.startswith("Flags:"))
     width = 2 if "complex" in flags else 1
-    values = array.array("d")
-    values.frombytes(body[: 8 * width * n_var * n_pts])
+    values = rawfile.doubles(body[: 8 * width * n_var * n_pts])
     if len(values) != width * n_var * n_pts:
         raise ValueError(f"{path}: truncated rawfile")
     if width == 1:

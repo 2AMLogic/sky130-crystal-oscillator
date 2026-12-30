@@ -27,7 +27,6 @@ import gzip
 import hashlib
 import json
 import sys
-from array import array
 from bisect import bisect_left, bisect_right
 from pathlib import Path
 
@@ -36,7 +35,7 @@ SIM = HERE.parent
 REPO = SIM.parent
 sys.path.insert(0, str(SIM))
 
-from harness import fixtures, measure, passives, verdicts  # noqa: E402
+from harness import fixtures, measure, passives, rawfile, verdicts  # noqa: E402
 from harness.pdk import find_pdk  # noqa: E402
 
 NETLIST = REPO / "design" / "netlist" / "pierce_osc.spice"
@@ -416,22 +415,19 @@ def write_decks(campaign: str, directory: Path) -> None:
 def read_raw(path: Path) -> dict[str, list[float]]:
     """A binary ngspice rawfile of real vectors."""
     data = path.read_bytes()
-    header, body = data.split(b"Binary:\n", 1)
-    lines = header.decode().splitlines()
+    head, body = data.split(rawfile.MARKER, 1)
     try:
-        n = int(next(x for x in lines if x.startswith("No. Variables:")).split(":")[1])
-        points = int(next(x for x in lines if x.startswith("No. Points:")).split(":")[1])
+        lines, n, points = rawfile.header(head)
         start = next(i for i, x in enumerate(lines) if x.startswith("Variables:")) + 1
         if n < 1 or points < 0 or len(body) != 8 * n * points:
             raise ValueError("rawfile dimensions disagree with binary data")
         # ngspice wraps a `let` vector's name by its guessed type: i(im), v(clock).
-        names = [lines[start + i].split()[1].split("(")[-1].rstrip(")") for i in range(n)]
+        names = [x.split("(")[-1].rstrip(")") for x in rawfile.names(lines, start, n)]
         if len(set(names)) != n:
             raise ValueError("duplicate vector name in rawfile")
     except (IndexError, StopIteration) as exc:
         raise ValueError("missing dimensions or vector names in rawfile") from exc
-    values = array("d")
-    values.frombytes(body)
+    values = rawfile.doubles(body)
     return {name: values[i::n].tolist() for i, name in enumerate(names)}
 
 
