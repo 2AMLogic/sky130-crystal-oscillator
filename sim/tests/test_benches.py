@@ -13,6 +13,7 @@ import os
 import shutil
 import tempfile
 import unittest
+from pathlib import Path
 
 import _fixture as fx
 from harness import bvd, fixtures, measure, spice, verdicts
@@ -35,6 +36,24 @@ class BenchCase(unittest.TestCase):
         work = tempfile.TemporaryDirectory(prefix="xtal-bench-")
         self.addCleanup(work.cleanup)
         self.work = work.name
+
+
+class WaveformExportTest(BenchCase):
+    def test_zero_exit_with_a_fresh_waveform_still_reports_a_failed_command(self):
+        deck = ("* failed control command\nV1 a 0 1\nR1 a 0 1k\n.control\nop\n"
+                f"wrdata {spice.OUT_NAME} v(a)\nunknown_command\nquit 0\n.endc\n.end\n")
+        with self.assertRaisesRegex(spice.BenchError, "ngspice exit 0: unknown_command") as caught:
+            spice.run_deck(deck, self.work)
+        self.assertIn("no such command available", caught.exception.log)
+
+    def test_successful_deck_must_replace_the_previous_waveform(self):
+        out = Path(self.work) / spice.OUT_NAME
+        out.write_text("0 42\n")
+        deck = "* no waveform export\nV1 a 0 1\nR1 a 0 1k\n.control\nop\nquit 0\n.endc\n.end\n"
+        with self.assertRaisesRegex(spice.BenchError, "no new wrdata output") as caught:
+            spice.run_deck(deck, self.work)
+        self.assertEqual(caught.exception.log, (out.parent / "bench.log").read_text())
+        self.assertFalse(out.exists())
 
 
 class MotionalPlaneBench(BenchCase):

@@ -12,6 +12,7 @@ import contextlib
 import io
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -143,6 +144,38 @@ class CornerTest(TempDirTest):
     def test_sabotage_removes_passive_corners(self):
         sabotaged = corners.sabotage(corners.resolve_corners(["rc-check"]))
         self.assertEqual({c.sections for c in sabotaged}, {("tt",)})
+
+
+class PointFailureTest(TempDirTest):
+    def setUp(self):
+        super().setUp()
+        self.tb = testbench.load(SMOKE)
+
+    def simulate(self):
+        (point,) = corners.build_grid(corners.resolve_corners(["tt"]), [27], [1.8])
+        return runner.run_point(self.tb, _fake_pdk(self.tmp / "pdk"), point,
+                                self.tmp / "work", timeout_s=7, log_dir=self.tmp / "bundle")
+
+    def test_fatal_diagnostic_fails_even_with_zero_exit_and_all_measurements(self):
+        stdout = "\n".join(f"m_{name} = 1" for name in self.tb.measure)
+        stderr = "Warning: check input\nError: first failure\nFatal: later failure"
+        proc = subprocess.CompletedProcess([], 0, stdout, stderr)
+        with mock.patch.object(subprocess, "run", return_value=proc):
+            result = self.simulate()
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.message, "Error: first failure")
+        self.assertEqual(result.measurements, dict.fromkeys(self.tb.measure, 1.0))
+        self.assertEqual((self.tmp / "bundle" / result.log).read_text(), stdout + "\n" + stderr)
+
+    def test_timeout_retains_partial_output_in_evidence_log(self):
+        timeout = subprocess.TimeoutExpired("ngspice", 7, output=b"partial stdout\n",
+                                            stderr=b"partial stderr")
+        with mock.patch.object(subprocess, "run", side_effect=timeout):
+            result = self.simulate()
+        self.assertEqual(result.status, "error")
+        self.assertEqual(result.message, "ngspice timed out after 7s")
+        self.assertEqual((self.tmp / "bundle" / result.log).read_text(),
+                         "partial stdout\npartial stderr\nTIMEOUT after 7s\n")
 
 
 class PinnedPdkTest(unittest.TestCase):
