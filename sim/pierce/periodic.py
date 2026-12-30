@@ -148,14 +148,12 @@ def measure_unit(w: dict, name: str, current: float, f: float) -> dict:
     out["vpp_v"] = math.fsum(r["vpp"] for r in rows) / len(rows)
     rises, falls = measure.clock_edges(t, w["clock"], 1.8)
     rises = [r for r in rises if r >= end - WINDOW * period]
-    duties = []
-    for a, b in zip(rises, rises[1:]):
-        between = [x for x in falls if a < x < b]
-        if len(between) != 1:
-            raise ValueError("the clock does not toggle once per source period")
-        duties.append((between[0] - a) / (b - a))
-    if len(duties) < WINDOW - 2:
-        raise ValueError(f"only {len(duties)} clock cycles in the window")
+    pulses = run.clock_pulses(rises, falls)
+    if len(pulses) != max(0, len(rises) - 1):
+        raise ValueError("the clock does not toggle once per source period")
+    if len(pulses) < WINDOW - 2:
+        raise ValueError(f"only {len(pulses)} clock cycles in the window")
+    duties = [(fall - a) / (b - a) for a, fall, b in pulses]
     out["duty_min"], out["duty_max"] = min(duties), max(duties)
     tail = t.index(next(x for x in t if x >= end - WINDOW * period))
     out["clk_low_v"], out["clk_high_v"] = min(w["clock"][tail:]), max(w["clock"][tail:])
