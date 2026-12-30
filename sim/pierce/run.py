@@ -552,15 +552,14 @@ def tail_cycles(rows: list[dict], t: list[float], clk: list[float], vdd: float,
     rises, falls = measure.clock_edges(t, clk, vdd)
     spans = [(bisect_left(rises, r["t_start"]), bisect_left(rises, r["t_end"])) for r in last]
     one_per_cycle = bool(last) and all(b - a == 1 for a, b in spans)
-    duties = []
+    duty = None
     if one_per_cycle:
         used = rises[spans[0][0]:spans[-1][1]]
-        for a, b in zip(used, used[1:]):
-            between = falls[bisect_right(falls, a):bisect_left(falls, b)]
-            duties.append((between[0] - a) / (b - a) if len(between) == 1 else None)
-    out["clock"] = {"one_per_cycle": one_per_cycle,
-                    "duty": [min(duties), max(duties)]
-                    if duties and None not in duties else None}
+        pulses = clock_pulses(used, falls)
+        if pulses and len(pulses) == len(used) - 1:
+            duties = [(fall - a) / (b - a) for a, fall, b in pulses]
+            duty = [min(duties), max(duties)]
+    out["clock"] = {"one_per_cycle": one_per_cycle, "duty": duty}
     return out
 
 
