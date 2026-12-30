@@ -1,0 +1,82 @@
+{
+ "clock_periods_after_settled": 53716,
+ "clock_tail": {
+  "complete": true,
+  "duty_max": 0.49996034141318235,
+  "duty_min": 0.47159809002911224,
+  "f_raw_hz": 23991508.202423472,
+  "f_step_corrected_hz": 23999403.689766143,
+  "one_per_cycle": true,
+  "periods": 256,
+  "toggles_once_per_period": true,
+  "window_s": [
+   0.003489302743174569,
+   0.0034999731853093464
+  ],
+  "xtal_cycles": 256
+ },
+ "crystal": "H",
+ "first_samples_im_a": [
+  0.0,
+  4.1523130693515166e-11
+ ],
+ "max_step_periods": "T/100",
+ "provenance": {
+  "campaign": "tran-n200,n400,h100,h200,s100,s200,nfail,hfail,fn200,fn400,fh100,fh200,fs100,fs200",
+  "deck_sha256": {
+   "fh100": "1b85f7320f59d9c6f1300113576688b329491273fc60eba71333864c66b47fd4",
+   "fh200": "992418cc02f9b183eece041b908d6d2a3bb2cf1de2f5cc4263f761cb759b5d98",
+   "fn200": "99f8029ab3a49daa0f6fa0c660666262c5932e91eecb5c0c4b73a292a0d2000c",
+   "fn400": "c2bb6f6c8cb53d8d35f0958ec77e7011bb6d0e0f1e9d2d09a57953f2eb4f3201",
+   "fs100": "81f279b79501f020370d9144f141543d7793cce20fcc47dab18a86271e94f096",
+   "fs200": "6271aed2c72979b7f35432b54f8d9e116ddaf91128ab0dac26740f7745a24a82",
+   "h100": "e1ee4db10c8b6791b3eb149b12db056fb826dc47911337516a3f7996662e0d05",
+   "h200": "24b717674982fac67b88e5f7d4d69df5f408a87d3853539103c3cdb01a5517e1",
+   "hfail": "b5b001b6a393b488564125050a1c4a50872e58267eadcc2b70b64bd69e284e07",
+   "n200": "aaf542d5839813eb91c0796717c424139ac8b4dfd081a64eea7b5103f91bbd6d",
+   "n400": "24b59a734389ad8351a206d4a005e459e743090bbe840032a9922dc9c3cfd505",
+   "nfail": "8a08dfca41fe1697de17d8272da9dc873dc595b90d6fd0b49eeaefa710e3b0fa",
+   "s100": "d3be0a1ed6f6730f53d926f85a93ea496729411686ba7e97e24266ec66d7acd2",
+   "s200": "0e5f1dca624df4723c2a917b7df220b6d49fe07d7ba3e5ce2563daa9c32bdc9e"
+  },
+  "engine_version": "47",
+  "instance_type": "m6i.4xlarge",
+  "job_id": "klt-sim-ae737b725d68",
+  "klt_version": "0.10.9",
+  "netlist_sha256": "5833a7298699c690a4d52d706f23e436402a86796a50426db2daa8fd8ecb653d",
+  "pdk_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+ },
+ "record_end_s": 0.003499982664947394,
+ "record_problem": null,
+ "seed_a": 5e-10,
+ "t90_observed_through_s": 0.0034986489624194974,
+ "t90_s": [
+  0.001122698847185359,
+  0.0011227405245656764
+ ],
+ "t_settled_earliest_s": 0.0012599859120407113,
+ "t_settled_s": 0.001261152901643499,
+ "tail_cycles": {
+  "clock": {
+   "duty": [
+    0.47159809002911224,
+    0.49996034141318235
+   ],
+   "one_per_cycle": true
+  },
+  "count": 256,
+  "irms": [
+   0.0006413250503739721,
+   0.0006414041298339508
+  ],
+  "reaches_end": true,
+  "vpp": [
+   0.9090976168375846,
+   0.9096151631988167
+  ]
+ },
+ "tail_irms_a": 0.0006413662078682706,
+ "tail_vpp_v": 0.9093005798571056,
+ "unit": "h100",
+ "verdict": "pass"
+}

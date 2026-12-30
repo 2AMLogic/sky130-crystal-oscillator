@@ -40,15 +40,38 @@ Each unpacks to one directory (`s/` or `transients/`) holding `request.json`,
 `inputs.json`, the generated decks, `submit.json`, `report.json` and
 `out/<unit>/` with the waveform (`out.raw`), simulator logs and `unit.json`.
 
-The producer downloaded and verified both archives on `loom-crew-11`. It ran
-the S orbit collector and checked the transient and clock collectors on
-`n200` and `fn200`, with the output in scratch. Consumer access on the
-Codex dispatch seat remains open. [Retrieval status on #16](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/16#issuecomment-8211505380)
+## Evidence readable from a checkout
 
-Run from the repository root on a broker-enabled worker with about 900 MB
-free. `klt artifact get` checks each download against its manifest digest
-before writing it. The collectors read the existing waveforms and write
-summaries for all 22 units.
+Reading the archives needs the artifact broker, which not every dispatch seat
+has. This directory therefore also holds, for all 22 units, what the
+collectors read from those waveforms and what identifies each run:
+
+| Path | Contents |
+|---|---|
+| [`s/`](s/), [`transients/`](transients/) | `request.json`, `inputs.json` and the generated decks, copied from each archive |
+| `s/units/`, `transients/units/` | each unit's `unit.json`: deck and waveform SHA-256, exit code, `duration_s`, engine and PDK stamp |
+| [`summaries/orbit-s.json`](summaries/orbit-s.json) | S orbit at T/200 and T/400 (8 units) |
+| `summaries/tran-*.json` | 8 transients: per-crystal analysis, envelope and tail figures |
+| `summaries/start-*.json` | start-up times of the 6 `n`, `h` and `s` transients |
+| `summaries/freq-*.json` | `CLK_OUT` frequency and duty of the 6 `f*` transients |
+
+The reports are [`report-s.json`](report-s.json) and
+[`report-transients.json`](report-transients.json). `submit.json` is not copied.
+`start-n*` and `start-h*` are measured against `orbit.json` of
+[record 2026-12-29-05](../2026-12-29-05/orbit.json), and `start-s*` against
+`summaries/orbit-s.json`. The `verdict` fields in `summaries/` are collector
+output; this record does not adopt them, and #16 grades. `orbit-s.json` was
+collected without `--trace`.
+
+The waveforms themselves are only in the archives. A measurement that these
+summaries do not hold needs a seat with the broker.
+
+## Reading the archives
+
+Both archives were downloaded, verified against their manifest digests and
+collected into `summaries/` on `loom-crew-7`. Run from the repository root on a
+broker-enabled worker with about 900 MB free. `klt artifact get` checks each
+download against its manifest digest before writing it.
 
 ```sh
 set -eu
@@ -65,11 +88,11 @@ python3 sim/pierce/periodic.py collect s "$work/s" "$summary" --report "$work/s/
 for unit in n200 n400 h100 h200 s100 s200 nfail hfail; do
     python3 sim/pierce/run.py collect "tran-$unit" "$work/transients" "$summary" --report "$work/transients/report.json"
 done
+cp sim/pierce/records/2026-12-29-05/orbit.json "$summary/"
+for unit in n200 n400 h100 h200 s100 s200; do
+    python3 sim/pierce/periodic.py start "$unit" "$work/transients" "$summary" --report "$work/transients/report.json"
+done
 for unit in fn200 fn400 fh100 fh200 fs100 fs200; do
     python3 sim/pierce/periodic.py freq "$unit" "$work/transients" "$summary" --report "$work/transients/report.json"
 done
 ```
-
-Record both downloaded digests on #16. If its Builder runs on a seat without
-broker access, provide the collected summaries with the corresponding
-`request.json`, `inputs.json`, decks and reports from each archive.
