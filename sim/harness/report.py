@@ -666,7 +666,10 @@ def analyze_results(
 ) -> dict:
     """The one result analysis behind both a run's terminal diagnostics and
     its saved record: summary, per-axis sensitivity, limit-check failures
-    and grid reconciliation, plus the ok-point count.
+    and grid reconciliation, plus the ok-point count and the grid verdict.
+
+    ``status`` is ``error`` (the results do not reconcile, or a point is not
+    ok), else ``fail`` (a limit check failed), else ``pass``.
 
     ``build_record`` runs exactly this; a caller printing diagnostics calls
     it directly (disposable run) or reads the failures and reconciliation
@@ -682,12 +685,20 @@ def analyze_results(
     # Reconcile before any verdict: limit checks skip absent points, so a
     # short/duplicated/foreign result list would otherwise pass vacuously.
     reconciliation = reconcile_results(points, results)
+    n_ok = sum(1 for r in results if r.status == "ok")
+    if not reconciliation["complete"] or n_ok != len(results):
+        status = "error"
+    elif failures:
+        status = "fail"
+    else:
+        status = "pass"
     return {
+        "status": status,
         "summary": summary,
         "sensitivity": sensitivity,
         "failures": failures,
         "reconciliation": reconciliation,
-        "n_ok": sum(1 for r in results if r.status == "ok"),
+        "n_ok": n_ok,
     }
 
 
@@ -734,15 +745,10 @@ def build_record(
     n_ok = analysis["n_ok"]
     extensions = extensions if extensions is not None else tb.evidence
 
-    if not analysis["reconciliation"]["complete"] or n_ok != len(results):
-        status = "error"
-    elif failures:
-        status = "fail"
-    elif extensions.is_characterization:
+    status = analysis["status"]
+    if status == "pass" and extensions.is_characterization:
         # Measured values with provenance, not a verified specification.
         status = "characterized"
-    else:
-        status = "pass"
 
     corners = []
     seen = set()
