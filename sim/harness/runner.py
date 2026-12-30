@@ -100,6 +100,27 @@ def ngspice_version() -> str:
     return out.strip().splitlines()[0] if out.strip() else "unknown"
 
 
+def capture_batch(deck_arg: str, workdir: Path, timeout_s: float) -> tuple[int, str]:
+    """Run ngspice in batch mode and return its exit code and combined log."""
+    proc = subprocess.run(
+        [NGSPICE, "-b", deck_arg],
+        capture_output=True,
+        text=True,
+        timeout=timeout_s,
+        cwd=workdir,
+        check=False,
+    )
+    return proc.returncode, proc.stdout + "\n" + proc.stderr
+
+
+def batch_errors(returncode: int, output: str) -> tuple[bool, str]:
+    """Return the bad-exit flag and the first fatal diagnostic (if any)."""
+    first_error = next(
+        (line.strip() for line in output.splitlines() if _ERROR_RE.match(line)), ""
+    )
+    return returncode not in ACCEPTED_EXIT_CODES, first_error
+
+
 def install_startup(workdir: Path, log_dir: Path | None = None) -> None:
     """Put :data:`STARTUP_FILE` where ngspice will load it, and keep a copy
     in the evidence bundle. Atomic, so concurrent points never read half."""
@@ -311,16 +332,7 @@ def run_point(
 
     started = time.monotonic()
     try:
-        proc = subprocess.run(
-            [NGSPICE, "-b", str(deck_path)],
-            capture_output=True,
-            text=True,
-            timeout=timeout_s,
-            cwd=workdir,
-            check=False,
-        )
-        output = proc.stdout + "\n" + proc.stderr
-        returncode = proc.returncode
+        returncode, output = capture_batch(str(deck_path), workdir, timeout_s)
     except FileNotFoundError as exc:
         raise NgspiceMissing(str(exc)) from exc
     except subprocess.TimeoutExpired as exc:
@@ -347,10 +359,7 @@ def run_point(
 
     measurements = parse_measurements(output)
     missing = [name for name in tb.measure if name not in measurements]
-    first_error = next(
-        (line.strip() for line in output.splitlines() if _ERROR_RE.match(line)), ""
-    )
-    bad_exit = returncode not in ACCEPTED_EXIT_CODES
+    bad_exit, first_error = batch_errors(returncode, output)
     # float() accepts overflow such as "1e999" -> inf; a nonfinite measurement
     # is never a result. Kept in `measurements` (and the raw log) for debugging.
     nonfinite = [n for n, v in measurements.items() if not math.isfinite(v)]

@@ -30,21 +30,21 @@ Conventions the decks rely on:
   both resistances exactly, so the references stay exact.
 
 Ported from 2AMLogic/gf180-oscillator (Apache-2.0) at commit
-bae034a9d32c5af6f27b270c9798ac831cbe4b53, path sim/harness/spice.py. Code unchanged.
+bae034a9d32c5af6f27b270c9798ac831cbe4b53, path sim/harness/spice.py.
+This port uses runner.py for batch capture and diagnostic checks.
 """
 
 from __future__ import annotations
 
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
 from .runner import (
-    _ERROR_RE,
-    ACCEPTED_EXIT_CODES,
     DEFAULT_TIMEOUT_S,
-    NGSPICE,
+    NGSPICE as NGSPICE,
     absolute_path,
+    batch_errors,
+    capture_batch,
 )
 
 #: Test current into the active circuit at XIN, out at XOUT (1 A).
@@ -159,22 +159,14 @@ def run_batch(deck_path: Path, outputs: list[Path], timeout_s: float) -> str:
     log_path = deck_path.with_suffix(".log")
     previous = {p: p.stat().st_mtime_ns for p in outputs if p.is_file()}
     try:
-        proc = subprocess.run(
-            [NGSPICE, "-b", deck_path.name],
-            capture_output=True,
-            text=True,
-            timeout=timeout_s,
-            cwd=deck_path.parent,
-            check=False,
-        )
+        returncode, log = capture_batch(deck_path.name, deck_path.parent, timeout_s)
     except FileNotFoundError as exc:
         raise BenchError(f"ngspice not found on PATH: {exc}", "") from exc
-    log = proc.stdout + "\n" + proc.stderr
     log_path.write_text(log)
-    first_error = next((line.strip() for line in log.splitlines() if _ERROR_RE.match(line)), "")
-    if proc.returncode not in ACCEPTED_EXIT_CODES or first_error:
+    bad_exit, first_error = batch_errors(returncode, log)
+    if bad_exit or first_error:
         reason = first_error or "batch run failed"
-        raise BenchError(f"ngspice exit {proc.returncode}: {reason} (log: {log_path})", log)
+        raise BenchError(f"ngspice exit {returncode}: {reason} (log: {log_path})", log)
     for path in outputs:
         stat = path.stat() if path.is_file() else None
         if stat is None or stat.st_size == 0 or stat.st_mtime_ns == previous.get(path):
