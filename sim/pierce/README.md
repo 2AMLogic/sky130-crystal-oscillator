@@ -79,6 +79,26 @@ Each pin carries the netlist's 8 pF MIM plus, outside the netlist, the board
 capacitor (9 pF for N, 13 pF for H, 5 pF for S), a 2 pF pad with ESD and
 0.5 pF stray. See the [target specification](../../spec/target-spec.md).
 
+## Settled clock windows (`window.py`)
+
+FREQ and DUTY at typical, with per-period swing and current over the same 256
+clock periods, a crossing bound, and a step correction summed over the steps
+the solver took. Method: the docstrings of [`window.py`](window.py) and
+`crossing_bound` in [`harness/measure.py`](../harness/measure.py).
+
+[Record 2026-12-30-07](records/2026-12-30-07/README.md) reports the archived
+typical windows for the 40-unit netlists. For new windows, use an orbit
+collected with the same netlist as the transient decks.
+
+```sh
+python3 sim/pierce/window.py decks h /tmp/wh      # H at T/200 and T/400
+python3 sim/pierce/window.py decks ns /tmp/wns    # N and S
+klt sim /tmp/wh/request.json -o /tmp/wh/out --wait-for-capacity 600 --report-out /tmp/wh/report.json
+python3 sim/pierce/window.py collect h /tmp/wh sim/pierce/records/<id> --report /tmp/wh/report.json
+python3 sim/pierce/window.py grade sim/pierce/records/<id> grade \
+    --orbit ORBIT.json --orbit ORBIT-S.json wn200 wn400 wh200 wh400 ws200 ws400
+```
+
 ## Spec run 1 (`margin.py`)
 
 [Record 2026-12-30-06](records/2026-12-30-06/README.md) is the current run, with

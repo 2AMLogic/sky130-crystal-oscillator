@@ -1,0 +1,73 @@
+{
+ "clk_max_v": 1.802242195622544,
+ "clk_min_v": -0.0005920865973205124,
+ "corrected_error_ppm": 0.17952764941320254,
+ "crossing_uncertainty_ppm": 15.491167031690527,
+ "crystal": "H",
+ "duty_bounds": [
+  0.4844619225317968,
+  0.4996888111541024
+ ],
+ "duty_limiting_periods": [
+  219,
+  142
+ ],
+ "duty_measured": [
+  0.4919662223723932,
+  0.492151936104054
+ ],
+ "duty_violations": [],
+ "f_corrected_hz": 24000004.308663584,
+ "f_raw_hz": 23998109.90632733,
+ "half_difference_ppm": -0.36860008723209525,
+ "half_window_change_rel": {
+  "irms_a": 4.508031906658161e-06,
+  "vpp_v": 8.366623713840227e-07
+ },
+ "high_level_min_v": 1.7999532932616287,
+ "irms_a": [
+  0.0007500545347828528,
+  0.0007500865287497966
+ ],
+ "low_level_max_v": 2.35726009114758e-06,
+ "max_step_periods": "T/200",
+ "max_step_s": 2.0833333322367587e-10,
+ "nominal_corrected_error_ppm": 3.4930876093852703,
+ "nominal_step_shift_ppm": -82.24670334241132,
+ "one_per_cycle": true,
+ "periods": 256,
+ "provenance": {
+  "campaign": "window-h",
+  "deck_sha256": {
+   "wh200": "f00713c64cd98cfcd146be94253fe2aa708da17a705f7f8bf8294cb1da0beb3b",
+   "wh400": "36b3b144718a6bad50d70f4e10d19df8e2150800b36575b7a94f07082908610a"
+  },
+  "engine_version": "47",
+  "instance_type": "c6i.4xlarge",
+  "job_id": "klt-sim-5e1754a12903",
+  "klt_version": "0.10.9",
+  "netlist_sha256": "75112e8c7b56ef96beeb3322b4f89be14e2d1b5516bfa76a9a93ef15ec79de17",
+  "pdk_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+ },
+ "raw_error_ppm": -78.75390302791718,
+ "saved_window_s": [
+  0.0019860001210213456,
+  0.002
+ ],
+ "solver_points_in_window": 56881,
+ "step_shift_ppm": -78.93341650650733,
+ "stop_s": 0.002,
+ "toggles_once_per_period": true,
+ "unit": "wh200",
+ "vpp_v": [
+  0.8561200390318504,
+  0.8562293249170807
+ ],
+ "waveform_sha256": "0a826101f3630f1dc2bbfb75cbadbc865d803b932e8ad64faaf9a0bafff17126",
+ "window_one_per_cycle": true,
+ "window_s": [
+  0.0019893083490079987,
+  0.0019999758557824594
+ ],
+ "xtal_cycles": 256
+}

@@ -1,0 +1,75 @@
+{
+ "clk_max_v": 1.8027272993288226,
+ "clk_min_v": -0.0006980080641890184,
+ "corrected_error_ppm": -12.232830821967688,
+ "crossing_uncertainty_ppm": 14.248978295326895,
+ "crystal": "S",
+ "duty_bounds": [
+  0.4850694124392519,
+  0.49801766189024255
+ ],
+ "duty_limiting_periods": [
+  11,
+  254
+ ],
+ "duty_measured": [
+  0.4914602403358806,
+  0.4915511839168898
+ ],
+ "duty_violations": [],
+ "f_corrected_hz": 23999706.412060272,
+ "f_raw_hz": 23999222.041892625,
+ "half_difference_ppm": -0.11181997097045532,
+ "half_window_change_rel": {
+  "irms_a": 5.6604871900844955e-08,
+  "vpp_v": 1.1808921041023268e-07
+ },
+ "high_level_min_v": 1.799990593603431,
+ "irms_a": [
+  0.0006055618460084125,
+  0.000605582725749792
+ ],
+ "low_level_max_v": 2.937289565807795e-06,
+ "max_step_periods": "T/400",
+ "max_step_s": 1.0416666661183793e-10,
+ "nominal_corrected_error_ppm": -11.853489032653819,
+ "nominal_step_shift_ppm": -20.56167583560283,
+ "one_per_cycle": true,
+ "periods": 256,
+ "provenance": {
+  "campaign": "window-ns",
+  "deck_sha256": {
+   "wn200": "4eb98a5eed950b76a311b56893b9ef92b0206e5d495226f0d075c18a4ca3e2b3",
+   "wn400": "3d3521bf362bcaa9a1c63503dcdaee8c50cf437ed600f928fc592b2be7f260a1",
+   "ws200": "99bfe9800a007a4dc26c1b38d61cf1041220a174d5a42bd609ead66e63dbc3fc",
+   "ws400": "e9d3cd8af1301bb04ca5a6326cf236ddb6ec3aeadfe354821e275e696d20d186"
+  },
+  "engine_version": "47",
+  "instance_type": "c6i.4xlarge",
+  "job_id": "klt-sim-56ffd54a812a",
+  "klt_version": "0.10.9",
+  "netlist_sha256": "75112e8c7b56ef96beeb3322b4f89be14e2d1b5516bfa76a9a93ef15ec79de17",
+  "pdk_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+ },
+ "raw_error_ppm": -32.41492114058886,
+ "saved_window_s": [
+  0.0009860000008773298,
+  0.001
+ ],
+ "solver_points_in_window": 105977,
+ "step_shift_ppm": -20.182337205767812,
+ "stop_s": 0.001,
+ "toggles_once_per_period": true,
+ "unit": "ws400",
+ "vpp_v": [
+  1.0077459499101877,
+  1.0077638221992942
+ ],
+ "waveform_sha256": "257117bd723f92b91c6958da2ff36d8008061aac7d7bdb69730f4fe4b5519406",
+ "window_one_per_cycle": true,
+ "window_s": [
+  0.0009893149233651626,
+  0.0009999819358021962
+ ],
+ "xtal_cycles": 256
+}

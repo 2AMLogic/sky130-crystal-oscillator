@@ -1,0 +1,10 @@
+{
+ "campaign": "window-ns",
+ "deck_sha256": {
+  "wn200": "4eb98a5eed950b76a311b56893b9ef92b0206e5d495226f0d075c18a4ca3e2b3",
+  "wn400": "3d3521bf362bcaa9a1c63503dcdaee8c50cf437ed600f928fc592b2be7f260a1",
+  "ws200": "99bfe9800a007a4dc26c1b38d61cf1041220a174d5a42bd609ead66e63dbc3fc",
+  "ws400": "e9d3cd8af1301bb04ca5a6326cf236ddb6ec3aeadfe354821e275e696d20d186"
+ },
+ "netlist_sha256": "75112e8c7b56ef96beeb3322b4f89be14e2d1b5516bfa76a9a93ef15ec79de17"
+}

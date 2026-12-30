@@ -32,6 +32,7 @@ floats and ``y`` the matching samples. The conventions they implement:
 
 Ported from 2AMLogic/gf180-oscillator (Apache-2.0) at commit
 bae034a9d32c5af6f27b270c9798ac831cbe4b53, path sim/harness/measure.py.
+``rms_between`` and ``crossing_bound`` were added here.
 """
 
 from __future__ import annotations
@@ -93,6 +94,18 @@ def _integrate(t: list[float], y: list[float], ta: float, tb: float, square: boo
 def rms_between(t: list[float], y: list[float], ta: float, tb: float) -> float:
     """RMS of the piecewise-linear signal between two interpolated endpoints."""
     return math.sqrt(_integrate(t, y, ta, tb, True) / (tb - ta))
+
+
+def crossing_bound(t: list[float], x: float) -> float:
+    """Bound on the time error of the linearly interpolated crossing ``x``: the
+    width of the sample step that brackets it.
+
+    It needs only an edge that is monotonic inside that step. A tighter figure
+    from neighbouring samples is not a bound: their second differences can
+    vanish while the edge curves between them.
+    """
+    i = min(max(bisect_right(t, x), 1), len(t) - 1)
+    return t[i] - t[i - 1]
 
 
 def _cycle_windows(

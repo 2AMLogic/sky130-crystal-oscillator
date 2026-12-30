@@ -1,0 +1,73 @@
+{
+ "clk_max_v": 1.8023693536375185,
+ "clk_min_v": -0.000632626453937422,
+ "corrected_error_ppm": 25.275781691647126,
+ "crossing_uncertainty_ppm": 15.091244724762742,
+ "crystal": "H",
+ "duty_bounds": [
+  0.48630307547093593,
+  0.49918525296051736
+ ],
+ "duty_limiting_periods": [
+  237,
+  237
+ ],
+ "duty_measured": [
+  0.4926890873995775,
+  0.4927902675257786
+ ],
+ "duty_violations": [],
+ "f_corrected_hz": 24000606.6187606,
+ "f_raw_hz": 24000121.661897458,
+ "half_difference_ppm": -0.3564297473968515,
+ "half_window_change_rel": {
+  "irms_a": 1.4216675148226443e-07,
+  "vpp_v": 1.7917396899491678e-08
+ },
+ "high_level_min_v": 1.7999922815795042,
+ "irms_a": [
+  0.0006414935532089758,
+  0.0006415057236052945
+ ],
+ "low_level_max_v": 2.5478796775889798e-06,
+ "max_step_periods": "T/400",
+ "max_step_s": 1.0416666661183793e-10,
+ "nominal_corrected_error_ppm": 25.63144858869215,
+ "nominal_step_shift_ppm": -20.56167583560283,
+ "one_per_cycle": true,
+ "periods": 256,
+ "provenance": {
+  "campaign": "window-repeat400",
+  "deck_sha256": {
+   "fh400": "87d0a876656ec13b0c35f34da50d151b9b15ce4e252ea5752db9c61cdd2ee0e4",
+   "fs400": "dcba18d4fb246c6d240903c4a846434c76c8f9bccad1914865d53a4fc827ee2b"
+  },
+  "engine_version": "47",
+  "instance_type": "m6i.4xlarge",
+  "job_id": "klt-sim-90ae0d321f8b",
+  "klt_version": "0.10.9",
+  "netlist_sha256": "5833a7298699c690a4d52d706f23e436402a86796a50426db2daa8fd8ecb653d",
+  "pdk_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+ },
+ "raw_error_ppm": 5.069245727407079,
+ "saved_window_s": [
+  0.003486000026437646,
+  0.0035
+ ],
+ "solver_points_in_window": 105518,
+ "step_shift_ppm": -20.206025241223312,
+ "stop_s": 0.0035,
+ "toggles_once_per_period": true,
+ "unit": "fh400",
+ "vpp_v": [
+  0.9096391071915946,
+  0.9096639899682941
+ ],
+ "waveform_sha256": "2649dc5ce783248c143bb2d2b19c3c799ee0eb1fa495cdb8a3cd412f6229457c",
+ "window_one_per_cycle": true,
+ "window_s": [
+  0.003489296721297507,
+  0.0034999633338924935
+ ],
+ "xtal_cycles": 256
+}
