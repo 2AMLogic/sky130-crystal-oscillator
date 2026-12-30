@@ -76,7 +76,8 @@ capacitor (9 pF for N, 13 pF for H, 5 pF for S), a 2 pF pad with ESD and
 
 The [AC sweep](records/2026-12-29-03/README.md) covers all 33,750 conditions.
 The [high-ESR correction](records/2026-12-29-04/README.md) identifies two
-unseeded probes and the ten outstanding seeded controls.
+unseeded probes. The [seeded controls](records/2026-12-30-02/README.md) ran
+all ten, and each decays with no sustained clock.
 
 To collect a new AC campaign, generate both sets of decks from the same
 oscillator netlist. Keep each generated `inputs.json` with its decks and job
@@ -95,7 +96,7 @@ python3 sim/pierce/margin.py collect "$work/margin" "$work/removed" "$ac_record"
 python3 sim/pierce/margin.py checksums "$ac_record"
 ```
 
-To resume the ten seeded controls for issue #18, use the archived AC record
+To run the ten seeded controls, use the archived AC record
 as the input and a new record for the measured waveforms' grades. Generation
 checks the checkout netlist against the AC record. Collection checks the AC
 CSV and the transient deck hashes, so it can run after the checkout moves.
@@ -110,3 +111,15 @@ klt sim "$dir/request.json" -o "$dir/out" --report-out "$dir/report.json" \
 python3 sim/pierce/margin.py esr-collect "$ac_record" "$dir" "$result"
 python3 sim/pierce/margin.py checksums "$result"
 ```
+
+The default window is 0.4 ms. A case that decays too slowly for it is rerun
+over a longer one; the decay threshold is unchanged and the result goes to
+`high-esr-window.json` beside the 0.4 ms grades:
+
+```sh
+dir=$(mktemp -d)
+python3 sim/pierce/margin.py esr-decks "$ac_record" "$dir" --case H_slowest --stop 1e-3
+```
+
+Submit and collect it with the same `klt sim` and `esr-collect` commands, into
+the same new record, before `checksums`.

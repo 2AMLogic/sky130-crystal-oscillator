@@ -261,6 +261,22 @@ class ProvenanceTests(unittest.TestCase):
             self.assertEqual(cases[uid]["verdict"], "incomplete")
             self.assertNotIn("clock_edges_last_quarter", cases[uid])
 
+    def test_a_lengthened_window_is_recorded_apart_from_the_control(self):
+        decks, result = self.tmp / "long", self.tmp / "record"
+        for only, stop in ((["H_slowest"], margin.ESR_STOP), ([], 1e-3),
+                           (["H_slowest"], margin.ESR_STOP / 2), (["H_other"], 1e-3)):
+            with self.assertRaises(ValueError):
+                margin.esr_decks(AC_RECORD, decks, only=only, stop=stop)
+        margin.esr_decks(AC_RECORD, decks, only=["H_slowest"], stop=1e-3)
+        self.assertEqual([p.stem for p in decks.glob("*.spice")], ["H_slowest"])
+        self.assertIn(" 0.001 0 ", (decks / "H_slowest.spice").read_text())
+        margin.esr_collect(AC_RECORD, decks, result)
+        self.assertFalse((result / "high-esr.json").exists())
+        cases = json.loads((result / "high-esr-window.json").read_text())["cases"]
+        self.assertEqual(list(cases), ["H_slowest"])
+        self.assertEqual(cases["H_slowest"]["stop_s"], 1e-3)
+        self.assertEqual(cases["H_slowest"]["verdict"], "incomplete")
+
 
 class DecayTests(unittest.TestCase):
     T = [i * 1e-7 for i in range(4001)]
@@ -279,6 +295,13 @@ class DecayTests(unittest.TestCase):
                   [*self.T[:100], *self.T[99:]], [*self.T[:-1], math.nan]):
             got = margin.decay(t, [0.0] * len(t), [0.0] * len(t), 1.8, 4e-4, export_step=1e-7)
             self.assertEqual(got["verdict"], "incomplete")
+
+    def test_the_snapped_last_interval_is_not_a_gap(self):
+        # The last interval as ngspice wrote it: 4 ppm over the export step.
+        t = [*self.T[:-2], self.T[-2] - 4e-13, self.T[-1]]
+        im = [1e-6 * math.exp(-x / 50e-6) for x in t]
+        got = margin.decay(t, im, [0.0] * len(t), 1.8, 4e-4, export_step=1e-7)
+        self.assertEqual(got["verdict"], "fail")
 
     def test_short_record_is_incomplete(self):
         got = margin.decay(self.T[:100], [0.0] * 100, [0.0] * 100, 1.8, 4e-4)
