@@ -590,7 +590,7 @@ class DeckTests(unittest.TestCase):
             self.assertIn("\nLm s n1", card)
 
     def test_each_high_esr_transient_uses_twice_the_recorded_resistance(self):
-        record = SIM / "pierce" / "records" / "2026-12-30-05" / "neg.json"
+        record = SIM / "pierce" / "records" / "2026-12-30-06" / "neg.json"
         measured = {
             row["crystal"]: row["r_neg_ohm"] for row in json.loads(record.read_text())["rows"]
             if (row["process"], row["temp_c"], row["vdd"]) == ("tt", 25, 1.8)
@@ -611,7 +611,7 @@ class DeckTests(unittest.TestCase):
         self.assertEqual(focused, {uid: full[uid]})
 
     def test_clock_decks_use_the_seed_and_measured_tt_controls(self):
-        record = SIM / "pierce" / "records" / "2026-12-30-05" / "neg.json"
+        record = SIM / "pierce" / "records" / "2026-12-30-06" / "neg.json"
         tt_rows = {r["crystal"]: r for r in json.loads(record.read_text())["rows"]
                    if (r["process"], r["temp_c"], r["vdd"]) == ("tt", 25, 1.8)}
         for group, (_, _, controls) in run.CLOCK.items():

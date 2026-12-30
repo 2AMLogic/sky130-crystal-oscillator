@@ -104,7 +104,7 @@
    "reached": {
     "arrives": true,
     "record_ok": true,
-    "source": "sim/pierce/records/2026-12-30-05/tran-s200.json",
+    "source": "sim/pierce/records/2026-12-30-06/tran-s200.json",
     "tail_cycles": {
      "clock": {
       "duty": [

@@ -104,7 +104,7 @@
    "reached": {
     "arrives": true,
     "record_ok": true,
-    "source": "sim/pierce/records/2026-12-30-05/tran-h100.json",
+    "source": "sim/pierce/records/2026-12-30-06/tran-h100.json",
     "tail_cycles": {
      "clock": {
       "duty": [
@@ -235,7 +235,7 @@
    "reached": {
     "arrives": true,
     "record_ok": true,
-    "source": "sim/pierce/records/2026-12-30-05/tran-n200.json",
+    "source": "sim/pierce/records/2026-12-30-06/tran-n200.json",
     "tail_cycles": {
      "clock": {
       "duty": [

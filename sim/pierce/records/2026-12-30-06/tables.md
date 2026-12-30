@@ -186,9 +186,9 @@
 | N | Duty, shortest cycle (%) | 48.89 to 49.40 | pass |
 | N | Duty, longest cycle (%) | 48.91 to 49.42 | pass |
 
-- S, orbit reached after enable: `sim/pierce/records/2026-12-30-05/tran-s200.json` arrives at it.
-- H, orbit reached after enable: `sim/pierce/records/2026-12-30-05/tran-h100.json` arrives at it.
-- N, orbit reached after enable: `sim/pierce/records/2026-12-30-05/tran-n200.json` arrives at it.
+- S, orbit reached after enable: `sim/pierce/records/2026-12-30-06/tran-s200.json` arrives at it.
+- H, orbit reached after enable: `sim/pierce/records/2026-12-30-06/tran-h100.json` arrives at it.
+- N, orbit reached after enable: `sim/pierce/records/2026-12-30-06/tran-n200.json` arrives at it.
 
 | Unit | Max step | 90 % swing (ms) | Settled within 1 % (ms) | Record (ms) | Tail swing (V p-p) | Tail I_m rms (µA) | START |
 |---|---|---:|---:|---:|---:|---:|---|

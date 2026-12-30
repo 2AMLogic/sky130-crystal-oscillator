@@ -1,4 +1,4 @@
-# Record 2026-12-30-05: 64 gain-current units close the AC part of MARGIN (issue #43)
+# Record 2026-12-30-06: 64 gain-current units close the AC part of MARGIN (issue #43)
 
 Netlist [`design/netlist/pierce_osc.spice`](../../../../design/netlist/pierce_osc.spice),
 SHA-256 `9d16fd9a862edf1bb1068c82ae4cbb50f9cc4c95507983111d7f86899cc442d0`.
