@@ -75,8 +75,8 @@ TRANSIENTS = {
     "nfail": ("N", ESR_CONTROL["N"], 200, 0.3e-3, "start"),
     "hfail": ("H", ESR_CONTROL["H"], 200, 0.3e-3, "start"),
     "sfail": ("S", ESR_CONTROL["S"], 200, 0.3e-3, "start"),
-    # The same trajectory as the start run named by dropping the "f", keeping
-    # only its end at the solver's own time points, for CLK_OUT readings.
+    # The circuit and solver settings of the start run named by dropping the
+    # "f", keeping only its end at the solver's own time points (CLK_OUT).
     **{f"f{name}": (name[0].upper(), None, int(name[1:]), stop, "freq")
        for name, stop in (("n200", 1.0e-3), ("n400", 1.0e-3), ("h100", 3.5e-3),
                           ("h200", 3.5e-3), ("s100", 1.5e-3), ("s200", 1.5e-3))},

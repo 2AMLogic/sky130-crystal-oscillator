@@ -37,6 +37,16 @@ must cover its whole record, and each of its last 256 cycles must be within
 frequency is not used: trapezoidal integration moves it by about
 `-(2*pi*step/period)^2/12`, -82 ppm at T/200.
 
+FREQ and DUTY are read from a second, finely sampled copy of each start-up
+run, which keeps only its end (`fn200`, `fn400`, `fh100`, `fh200`, `fs100`,
+`fs200`):
+
+```sh
+python3 sim/pierce/run.py decks tran-fn200,fn400,fs100,fs200,fh100,fh200 /tmp/freq
+klt sim /tmp/freq/request.json -o /tmp/freq/out --wait-for-capacity 600 --report-out /tmp/freq/report.json
+python3 sim/pierce/periodic.py freq fn200 /tmp/freq sim/pierce/records/<id> --report /tmp/freq/report.json   # once per unit
+```
+
 `decks` needs the PDK; the requests run on the batch fleet. `collect` takes one
 transient at a time (`collect tran-n200 /tmp/short …`). `decks` writes
 `inputs.json`; keep it with the decks and the job report, because every
