@@ -211,11 +211,11 @@ def seeded_crystal(fixture) -> list[str]:
     return [sub]
 
 
-def tran_deck(pdk, name: str) -> str:
+def tran_deck(pdk, name: str, spec: tuple | None = None) -> str:
     """One typical-corner transient. A ``start`` run solves the disabled
     operating point and raises EN at t = 0. A ``standby`` run holds EN low and
     lets an initial motional current ring down through the clamps."""
-    fx, esr, div, tstop, kind = TRANSIENTS[name]
+    fx, esr, div, tstop, kind = spec or TRANSIENTS[name]
     fixture = fixtures.FIXTURES[fx]
     if esr:
         fixture = fixture.with_esr(esr)

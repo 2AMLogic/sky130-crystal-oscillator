@@ -1,0 +1,35 @@
+{
+  "backend": "batch",
+  "models": {
+    "pdk": "sky130A"
+  },
+  "decks": [
+    {
+      "id": "wh200",
+      "deck": "wh200.spice",
+      "outputs": [
+        "out.raw"
+      ],
+      "timeout_s": 3550
+    },
+    {
+      "id": "wh400",
+      "deck": "wh400.spice",
+      "outputs": [
+        "out.raw"
+      ],
+      "timeout_s": 3550
+    }
+  ],
+  "options": {
+    "ngspice_init": [
+      "set ngbehavior=hsa",
+      "set ng_nomodcheck",
+      "set num_threads=1"
+    ],
+    "max_workers": 2
+  },
+  "batch": {
+    "job_timeout_s": 3600
+  }
+}

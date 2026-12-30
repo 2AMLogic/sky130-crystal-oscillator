@@ -1,0 +1,74 @@
+{
+ "bracket_uncertainty_ppm": 13.571937065500975,
+ "clk_max_v": 1.8028794478140733,
+ "clk_min_v": -0.0007254302656254205,
+ "corrected_error_ppm": 186.16016933048485,
+ "crossing_uncertainty_ppm": 0.7808868033326146,
+ "crystal": "S",
+ "cubic_over_bound_max": 0.15912684973373248,
+ "duty_bounds": [
+  0.491570154289046,
+  0.4924763469769465
+ ],
+ "duty_limiting_periods": [
+  164,
+  153
+ ],
+ "duty_measured": [
+  0.4920218980086157,
+  0.4920300221435672
+ ],
+ "f_corrected_hz": 24004467.84406393,
+ "f_raw_hz": 24003982.738341723,
+ "half_difference_ppm": -1.6265953880983613e-06,
+ "half_window_change_rel": {
+  "irms_a": -9.795919631017114e-11,
+  "vpp_v": -9.530176647842836e-11
+ },
+ "high_level_min_v": 1.7999882036851287,
+ "irms_a": [
+  0.00046261479385229784,
+  0.0004626179551666333
+ ],
+ "low_level_max_v": 7.522719333511969e-07,
+ "max_step_periods": "T/400",
+ "max_step_s": 1.0416666661183793e-10,
+ "nominal_corrected_error_ppm": 186.51294175930923,
+ "nominal_step_shift_ppm": -20.56167583560283,
+ "one_per_cycle": true,
+ "periods": 256,
+ "provenance": {
+  "campaign": "window-repeat400",
+  "deck_sha256": {
+   "fh400": "87d0a876656ec13b0c35f34da50d151b9b15ce4e252ea5752db9c61cdd2ee0e4",
+   "fs400": "dcba18d4fb246c6d240903c4a846434c76c8f9bccad1914865d53a4fc827ee2b"
+  },
+  "engine_version": "47",
+  "instance_type": "m6i.4xlarge",
+  "job_id": "klt-sim-90ae0d321f8b",
+  "klt_version": "0.10.9",
+  "netlist_sha256": "5833a7298699c690a4d52d706f23e436402a86796a50426db2daa8fd8ecb653d",
+  "pdk_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+ },
+ "raw_error_ppm": 165.9474309050335,
+ "saved_window_s": [
+  0.0014860001039520268,
+  0.0015
+ ],
+ "solver_points_in_window": 105728,
+ "step_shift_ppm": -20.208976318785783,
+ "stop_s": 0.0015,
+ "toggles_once_per_period": true,
+ "unit": "fs400",
+ "vpp_v": [
+  1.114024232877341,
+  1.114027906142482
+ ],
+ "waveform_sha256": "b8b98f05d2c7b4ee08e754ef40d457b21a25dcb79518cff52dcb5bbd9e7f8dcc",
+ "window_one_per_cycle": true,
+ "window_s": [
+  0.0014893016535547172,
+  0.00149996655040915
+ ],
+ "xtal_cycles": 256
+}

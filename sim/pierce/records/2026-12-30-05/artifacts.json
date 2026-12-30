@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "sha256": "9a08103ec36f40a7d66f7231724c6c0c4731fb5dfd7bac5751a5604bd7183b47",
+      "size": 13769927,
+      "kind": "evidence",
+      "producer": {
+        "tool": "klt",
+        "version": "0.10.17.dev469+g7d787d69e6a3",
+        "loom.repo": "2AMLogic/sky130-crystal-oscillator",
+        "commit": "5ffab14"
+      },
+      "uri": "artifact:evidence/2AMLogic__sky130-crystal-oscillator/9a/9a08103ec36f40a7d66f7231724c6c0c4731fb5dfd7bac5751a5604bd7183b47",
+      "name": "issue42/ns-klt-sim-56ffd54a812a.tar.gz",
+      "media_type": "application/gzip"
+    },
+    {
+      "sha256": "239ada1b26a980d6035373e0b50cfc5ab015b2822d22c6113663c195095b161d",
+      "size": 7015198,
+      "kind": "evidence",
+      "producer": {
+        "tool": "klt",
+        "version": "0.10.17.dev469+g7d787d69e6a3",
+        "loom.repo": "2AMLogic/sky130-crystal-oscillator",
+        "commit": "5ffab14"
+      },
+      "uri": "artifact:evidence/2AMLogic__sky130-crystal-oscillator/23/239ada1b26a980d6035373e0b50cfc5ab015b2822d22c6113663c195095b161d",
+      "name": "issue42/h-default-klt-sim-5e1754a12903.tar.gz",
+      "media_type": "application/gzip"
+    },
+    {
+      "sha256": "b6a6404a7d020240c80441304272738df28429b9f21be66a7a83a1adbfeed4e6",
+      "size": 9119451,
+      "kind": "evidence",
+      "producer": {
+        "tool": "klt",
+        "version": "0.10.17.dev469+g7d787d69e6a3",
+        "loom.repo": "2AMLogic/sky130-crystal-oscillator",
+        "commit": "5ffab14"
+      },
+      "uri": "artifact:evidence/2AMLogic__sky130-crystal-oscillator/b6/b6a6404a7d020240c80441304272738df28429b9f21be66a7a83a1adbfeed4e6",
+      "name": "issue42/repeat400-klt-sim-90ae0d321f8b.tar.gz",
+      "media_type": "application/gzip"
+    }
+  ]
+}

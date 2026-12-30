@@ -1,0 +1,164 @@
+{
+ "crystals": {
+  "H": {
+   "amplitude_distance_rel": {
+    "wh200": {
+     "irms_a": 0.00022476243933799989,
+     "vpp_v": 0.0001550039927219471
+    },
+    "wh400": {
+     "irms_a": 0.00017438108648581974,
+     "vpp_v": 5.9047638291009896e-05
+    }
+   },
+   "checks": {
+    "clock": true,
+    "crossing_bound": true,
+    "orbit": true,
+    "repeat": true,
+    "settled": true
+   },
+   "crystal": "H",
+   "duty": "pass",
+   "duty_bounds": [
+    0.4899486466751402,
+    0.4939617627931478
+   ],
+   "fine_minus_orbit_ppm": [
+    -0.6918275630486322,
+    0.6935915935258793
+   ],
+   "frequency": "pass",
+   "orbit_error_ppm": [
+    0.16043862705039658,
+    0.17748885206003706
+   ],
+   "repeat_fine_minus_coarse_ppm": [
+    -1.4488499839400832,
+    1.4294861947013588
+   ],
+   "repeat_with_nominal_step_correction_ppm": [
+    -4.401969429809928,
+    -1.5236332511684862
+   ],
+   "settled_frequency_error_ppm": [
+    -1.9631886949286783,
+    2.302880204516359
+   ],
+   "units": [
+    "wh200",
+    "wh400"
+   ]
+  },
+  "N": {
+   "amplitude_distance_rel": {
+    "wn200": {
+     "irms_a": 0.001103928237672025,
+     "vpp_v": 0.0009164853221392821
+    },
+    "wn400": {
+     "irms_a": 0.0008440184107565418,
+     "vpp_v": 0.0006576973554170973
+    }
+   },
+   "checks": {
+    "clock": true,
+    "crossing_bound": true,
+    "orbit": true,
+    "repeat": true,
+    "settled": true
+   },
+   "crystal": "N",
+   "duty": "pass",
+   "duty_bounds": [
+    0.4900378393355175,
+    0.49279413645678394
+   ],
+   "fine_minus_orbit_ppm": [
+    -0.7547132783482589,
+    0.9153715642453233
+   ],
+   "frequency": "pass",
+   "orbit_error_ppm": [
+    -4.152451551941994,
+    -4.130303791538559
+   ],
+   "repeat_fine_minus_coarse_ppm": [
+    -1.5632897215586752,
+    1.7433016409293463
+   ],
+   "repeat_with_nominal_step_correction_ppm": [
+    -4.655908074409915,
+    -1.3493167119218934
+   ],
+   "settled_frequency_error_ppm": [
+    -6.628318710816163,
+    -1.493778346767324
+   ],
+   "units": [
+    "wn200",
+    "wn400"
+   ]
+  },
+  "S": {
+   "amplitude_distance_rel": {
+    "ws200": {
+     "irms_a": 0.0006486542163032238,
+     "vpp_v": 0.0005208969077916681
+    },
+    "ws400": {
+     "irms_a": 0.0003907561568412543,
+     "vpp_v": 0.0002816205803439775
+    }
+   },
+   "checks": {
+    "clock": true,
+    "crossing_bound": true,
+    "orbit": true,
+    "repeat": true,
+    "settled": true
+   },
+   "crystal": "S",
+   "fine_minus_orbit_ppm": [
+    -1.0207337501077962,
+    1.063926578310772
+   ],
+   "frequency": "pass",
+   "orbit_error_ppm": [
+    -12.29218666043419,
+    -12.216667811704163
+   ],
+   "repeat_fine_minus_coarse_ppm": [
+    -1.6627444484219716,
+    1.7042999763296045
+   ],
+   "repeat_with_nominal_step_correction_ppm": [
+    -4.799039706365871,
+    -1.4319952816142951
+   ],
+   "settled_frequency_error_ppm": [
+    -14.941701538141563,
+    -9.523960105793813
+   ],
+   "units": [
+    "ws200",
+    "ws400"
+   ]
+  }
+ },
+ "netlist_sha256": "75112e8c7b56ef96beeb3322b4f89be14e2d1b5516bfa76a9a93ef15ec79de17",
+ "orbit": {
+  "H": {
+   "file": "orbit.json",
+   "sha256": "029ec940e606dcd4987f3c6f60833047236a1ce756223ce576cf1f2107a0590e"
+  },
+  "N": {
+   "file": "orbit.json",
+   "sha256": "029ec940e606dcd4987f3c6f60833047236a1ce756223ce576cf1f2107a0590e"
+  },
+  "S": {
+   "file": "orbit-s.json",
+   "sha256": "b7988cd8c5b7c5de05d82504b66086749abc6500064d35a06949f97c8ebade48"
+  }
+ }
+}

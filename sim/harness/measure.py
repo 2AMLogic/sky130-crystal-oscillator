@@ -31,7 +31,8 @@ floats and ``y`` the matching samples. The conventions they implement:
   falling a parallel resonance (impedance maximum).
 
 Ported from 2AMLogic/gf180-oscillator (Apache-2.0) at commit
-bae034a9d32c5af6f27b270c9798ac831cbe4b53, path sim/harness/measure.py. Code unchanged.
+bae034a9d32c5af6f27b270c9798ac831cbe4b53, path sim/harness/measure.py.
+``rms_between`` and ``crossing_bound`` were added here.
 """
 
 from __future__ import annotations
@@ -90,6 +91,43 @@ def _integrate(t: list[float], y: list[float], ta: float, tb: float, square: boo
     return total + mean(u0, interpolate(t, y, tb)) * (tb - left)
 
 
+def rms_between(t: list[float], y: list[float], ta: float, tb: float) -> float:
+    """RMS of the piecewise-linear signal between two interpolated endpoints."""
+    return math.sqrt(_integrate(t, y, ta, tb, True) / (tb - ta))
+
+
+def crossing_bound(t: list[float], y: list[float], x: float, *, safety: float = 2.0,
+                   reltol: float = 1e-3, vntol: float = 1e-6) -> float:
+    """Bound on the time error of the linearly interpolated crossing ``x``.
+
+    Inside the bracket of width ``h`` a smooth signal leaves its chord by at
+    most ``max|y''| * h**2 / 8``. ``max|y''|`` is estimated as ``safety``
+    times the larger second derivative of the two sample triples centred on the
+    bracketing samples. The solver's own voltage tolerance is added,
+    and the sum is divided by the least slope that curvature allows. This is an
+    estimate from the samples, not a proof; it is never larger than the
+    distance to the farther bracketing sample, which needs only a monotonic
+    edge.
+    """
+    i = min(max(bisect_right(t, x), 1), len(t) - 1)
+    h = t[i] - t[i - 1]
+    bracket = max(x - t[i - 1], t[i] - x)
+    if i < 2 or i + 1 >= len(t):
+        return bracket
+
+    def second(k: int) -> float:  # |y''| from samples k-1, k, k+1
+        left = (y[k] - y[k - 1]) / (t[k] - t[k - 1])
+        right = (y[k + 1] - y[k]) / (t[k + 1] - t[k])
+        return abs(2.0 * (right - left) / (t[k + 1] - t[k - 1]))
+
+    curve = safety * max(second(k) for k in (i - 1, i))
+    slope = abs(y[i] - y[i - 1]) / h - 0.5 * curve * h
+    if slope <= 0.0:
+        return bracket
+    level = abs(y[i - 1] + (y[i] - y[i - 1]) * (x - t[i - 1]) / h)
+    return min(bracket, (curve * h * h / 8.0 + reltol * level + vntol) / slope)
+
+
 def _cycle_windows(
     t: list[float], y: list[float], level: float, t_start: float | None, t_end: float | None
 ) -> list[tuple[float, float]]:
@@ -111,7 +149,7 @@ def cycle_rms_windows(
     """``(start, end, RMS)`` for every whole cycle between successive rising
     crossings of ``level`` that lies inside ``[t_start, t_end]``."""
     return [
-        (ta, tb, math.sqrt(_integrate(t, y, ta, tb, True) / (tb - ta)))
+        (ta, tb, rms_between(t, y, ta, tb))
         for ta, tb in _cycle_windows(t, y, level, t_start, t_end)
     ]
 

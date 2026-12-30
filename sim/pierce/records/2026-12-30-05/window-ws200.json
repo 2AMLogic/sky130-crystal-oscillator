@@ -1,0 +1,76 @@
+{
+ "bracket_uncertainty_ppm": 14.57166611526412,
+ "clk_max_v": 1.80268674603375,
+ "clk_min_v": -0.0006742191212682269,
+ "corrected_error_ppm": -12.253608585921505,
+ "crossing_uncertainty_ppm": 0.6789514725315174,
+ "crystal": "S",
+ "cubic_over_bound_max": 0.11201530357802303,
+ "duty_bounds": [
+  0.4911148735696733,
+  0.49186913671044213
+ ],
+ "duty_limiting_periods": [
+  223,
+  93
+ ],
+ "duty_measured": [
+  0.49149193409750164,
+  0.49151531704669554
+ ],
+ "f_corrected_hz": 23999705.913393937,
+ "f_raw_hz": 23997816.38505092,
+ "half_difference_ppm": 4.431170314138967e-06,
+ "half_window_change_rel": {
+  "irms_a": 4.3012260420027815e-10,
+  "vpp_v": 5.847784478874019e-10
+ },
+ "high_level_min_v": 1.8000039478903944,
+ "irms_a": [
+  0.0006054056117339381,
+  0.000605407701046156
+ ],
+ "low_level_max_v": 1.6640782582259727e-06,
+ "max_step_periods": "T/200",
+ "max_step_s": 2.083333334405163e-10,
+ "nominal_corrected_error_ppm": -8.737971538663736,
+ "nominal_step_shift_ppm": -82.24670334241132,
+ "one_per_cycle": true,
+ "periods": 256,
+ "provenance": {
+  "campaign": "window-ns",
+  "deck_sha256": {
+   "wn200": "4eb98a5eed950b76a311b56893b9ef92b0206e5d495226f0d075c18a4ca3e2b3",
+   "wn400": "3d3521bf362bcaa9a1c63503dcdaee8c50cf437ed600f928fc592b2be7f260a1",
+   "ws200": "99bfe9800a007a4dc26c1b38d61cf1041220a174d5a42bd609ead66e63dbc3fc",
+   "ws400": "e9d3cd8af1301bb04ca5a6326cf236ddb6ec3aeadfe354821e275e696d20d186"
+  },
+  "engine_version": "47",
+  "instance_type": "c6i.4xlarge",
+  "job_id": "klt-sim-56ffd54a812a",
+  "klt_version": "0.10.9",
+  "netlist_sha256": "75112e8c7b56ef96beeb3322b4f89be14e2d1b5516bfa76a9a93ef15ec79de17",
+  "pdk_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+ },
+ "raw_error_ppm": -90.98395621176536,
+ "saved_window_s": [
+  0.000986000058444728,
+  0.001
+ ],
+ "solver_points_in_window": 57088,
+ "step_shift_ppm": -78.7313123684171,
+ "stop_s": 0.001,
+ "toggles_once_per_period": true,
+ "unit": "ws200",
+ "vpp_v": [
+  1.0074798798108588,
+  1.007532073875268
+ ],
+ "waveform_sha256": "48314f4c3efc16c3137e28c242dd9b66e45297af4733418f4f3506bff0fcf103",
+ "window_one_per_cycle": true,
+ "window_s": [
+  0.000989331493871933,
+  0.00099999913112244
+ ],
+ "xtal_cycles": 256
+}

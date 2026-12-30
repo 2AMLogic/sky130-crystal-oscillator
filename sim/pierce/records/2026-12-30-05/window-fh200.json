@@ -1,0 +1,86 @@
+{
+ "bracket_uncertainty_ppm": 15.038496347267115,
+ "clk_max_v": 1.8023268673795636,
+ "clk_min_v": -0.0006191655023040486,
+ "corrected_error_ppm": 25.327424136634136,
+ "crossing_uncertainty_ppm": 0.7152054495285743,
+ "crystal": "H",
+ "cubic_over_bound_max": 0.21826560704349285,
+ "duty_bounds": [
+  0.4914244762706167,
+  0.49398117028383337
+ ],
+ "duty_limiting_periods": [
+  122,
+  134
+ ],
+ "duty_measured": [
+  0.492679505879215,
+  0.49278858689192934
+ ],
+ "f_corrected_hz": 24000607.85817928,
+ "f_raw_hz": 23998715.365894187,
+ "half_difference_ppm": 0.04010184121205467,
+ "half_window_change_rel": {
+  "irms_a": -9.126497002576173e-09,
+  "vpp_v": 3.284474605624865e-07
+ },
+ "high_level_min_v": 1.7999817744235782,
+ "irms_a": [
+  0.0006414550799818838,
+  0.0006414736535553196
+ ],
+ "low_level_max_v": 2.4676466010517137e-06,
+ "max_step_periods": "T/200",
+ "max_step_s": 2.0833333322367587e-10,
+ "nominal_corrected_error_ppm": 28.72264460962448,
+ "nominal_step_shift_ppm": -82.24670334241132,
+ "one_per_cycle": true,
+ "periods": 256,
+ "provenance": {
+  "campaign": "tran-n200,n400,h100,h200,s100,s200,nfail,hfail,fn200,fn400,fh100,fh200,fs100,fs200",
+  "deck_sha256": {
+   "fh100": "1b85f7320f59d9c6f1300113576688b329491273fc60eba71333864c66b47fd4",
+   "fh200": "992418cc02f9b183eece041b908d6d2a3bb2cf1de2f5cc4263f761cb759b5d98",
+   "fn200": "99f8029ab3a49daa0f6fa0c660666262c5932e91eecb5c0c4b73a292a0d2000c",
+   "fn400": "c2bb6f6c8cb53d8d35f0958ec77e7011bb6d0e0f1e9d2d09a57953f2eb4f3201",
+   "fs100": "81f279b79501f020370d9144f141543d7793cce20fcc47dab18a86271e94f096",
+   "fs200": "6271aed2c72979b7f35432b54f8d9e116ddaf91128ab0dac26740f7745a24a82",
+   "h100": "e1ee4db10c8b6791b3eb149b12db056fb826dc47911337516a3f7996662e0d05",
+   "h200": "24b717674982fac67b88e5f7d4d69df5f408a87d3853539103c3cdb01a5517e1",
+   "hfail": "b5b001b6a393b488564125050a1c4a50872e58267eadcc2b70b64bd69e284e07",
+   "n200": "aaf542d5839813eb91c0796717c424139ac8b4dfd081a64eea7b5103f91bbd6d",
+   "n400": "24b59a734389ad8351a206d4a005e459e743090bbe840032a9922dc9c3cfd505",
+   "nfail": "8a08dfca41fe1697de17d8272da9dc873dc595b90d6fd0b49eeaefa710e3b0fa",
+   "s100": "d3be0a1ed6f6730f53d926f85a93ea496729411686ba7e97e24266ec66d7acd2",
+   "s200": "0e5f1dca624df4723c2a917b7df220b6d49fe07d7ba3e5ce2563daa9c32bdc9e"
+  },
+  "engine_version": "47",
+  "instance_type": "m6i.4xlarge",
+  "job_id": "klt-sim-ae737b725d68",
+  "klt_version": "0.10.9",
+  "netlist_sha256": "5833a7298699c690a4d52d706f23e436402a86796a50426db2daa8fd8ecb653d",
+  "pdk_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+ },
+ "raw_error_ppm": -53.526421075478225,
+ "saved_window_s": [
+  0.003486000044702626,
+  0.0035
+ ],
+ "solver_points_in_window": 57041,
+ "step_shift_ppm": -78.85184809798383,
+ "stop_s": 0.0035,
+ "toggles_once_per_period": true,
+ "unit": "fh200",
+ "vpp_v": [
+  0.9095937687475839,
+  0.9096553823557656
+ ],
+ "waveform_sha256": "fbe845f290551a7af15fca1f2403e3736f64a578cab95732c43f6cdeb8ca5f0f",
+ "window_one_per_cycle": true,
+ "window_s": [
+  0.003489295714939779,
+  0.0034999629525854998
+ ],
+ "xtal_cycles": 256
+}

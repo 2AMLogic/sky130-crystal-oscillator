@@ -1,0 +1,8 @@
+{
+ "campaign": "window-h",
+ "deck_sha256": {
+  "wh200": "f00713c64cd98cfcd146be94253fe2aa708da17a705f7f8bf8294cb1da0beb3b",
+  "wh400": "36b3b144718a6bad50d70f4e10d19df8e2150800b36575b7a94f07082908610a"
+ },
+ "netlist_sha256": "75112e8c7b56ef96beeb3322b4f89be14e2d1b5516bfa76a9a93ef15ec79de17"
+}

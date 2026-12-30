@@ -1,0 +1,8 @@
+job_id,request,outcome
+klt-sim-816d954e158b,h (2.4 ms),not launched: upload failed on an empty cached credential file
+klt-sim-18add5e63246,ns,not launched: upload failed on an empty cached credential file
+klt-sim-496757c9c3e7,h (2.4 ms),refused batch_no_capacity (simlong slice); cancelled
+klt-sim-56ffd54a812a,ns,completed
+klt-sim-90ae0d321f8b,repeat400,completed
+klt-sim-e9d2d27c82c0,h (2.0 ms simlong profile),admitted late; cancelled once klt-sim-5e1754a12903 had finished
+klt-sim-5e1754a12903,h (2.0 ms default profile with job_timeout_s 3600),completed
