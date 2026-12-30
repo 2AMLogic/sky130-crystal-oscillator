@@ -37,9 +37,9 @@ must cover its whole record, and each of its last 256 cycles must be within
 frequency is not used: trapezoidal integration moves it by about
 `-(2*pi*step/period)^2/12`, -82 ppm at T/200.
 
-FREQ and DUTY are read from a second, finely sampled copy of each start-up
-run, which keeps only its end (`fn200`, `fn400`, `fh100`, `fh200`, `fs100`,
-`fs200`):
+The FREQ and DUTY transients run from enable and save solver points at the end.
+The example below collects the first set of clock runs. Units `fh400` and
+`fs400` supply the T/400 repeats for H and S.
 
 ```sh
 python3 sim/pierce/run.py decks tran-fn200,fn400,fs100,fs200,fh100,fh200 /tmp/freq
@@ -48,8 +48,10 @@ python3 sim/pierce/periodic.py freq fn200 /tmp/freq sim/pierce/records/<id> --re
 ```
 
 `window_s` spans the last 256 whole clock periods. Frequency, duty, midpoint
-levels and voltage extrema all use this interval. Each bounding clock rise
-belongs to the crystal cycle starting at or before it. `one_per_cycle` checks
+levels and voltage extrema all use this interval. The collector also records
+the range of per-period RMS motional current and differential swing in
+`window_amplitude`, measured between the same rising edges. Each bounding clock
+rise belongs to the crystal cycle starting at or before it. `one_per_cycle` checks
 that successive clock rises occupy successive crystal cycles, including the
 partial cycles at the ends. `window_one_per_cycle` checks every whole crystal
 cycle in the longer `saved_window_s` interval. A complete reading requires both
@@ -64,9 +66,14 @@ hashes. A single unit run with
 `--backend local` needs `PDK_ROOT` set, because the decks name the models
 through it.
 
-The `scan` orbit grid locates the S amplitude bracket at T/200. Use `s` to
-run both T/200 and T/400 and collect the S reference into `orbit-s.json`;
-`nh` writes `orbit.json` in the same record directory.
+The `scan` orbit grid locates the amplitude brackets at T/200. The `nh` and
+`s` grids run T/200 and T/400 around those amplitudes on the 8 pF netlist and
+collect into `orbit.json` and `orbit-s.json`, respectively.
+
+`qualify.py RECORD_DIR` regenerates the method qualification for the archived
+1 pF campaign. Each clock step needs arrival evidence for its counted window.
+FREQ also requires agreement of the bounded corrected repeat and an independent
+comparison to the orbit. [Record 2026-12-30-05](records/2026-12-30-05/README.md)
 
 Each pin carries the netlist's 8 pF MIM plus, outside the netlist, the board
 capacitor (9 pF for N, 13 pF for H, 5 pF for S), a 2 pF pad with ESD and

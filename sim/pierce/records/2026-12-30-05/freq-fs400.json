@@ -1,0 +1,46 @@
+{
+ "clk_max_v": 1.8028794478140733,
+ "clk_min_v": -0.0007254302656254205,
+ "complete": true,
+ "corrected_error_ppm": 186.51294175930923,
+ "crystal": "S",
+ "duty_max": 0.4920300221435672,
+ "duty_min": 0.4920218980086157,
+ "duty_uncertainty": 0.005818059308153517,
+ "f_raw_hz": 24003982.738341723,
+ "f_step_corrected_hz": 24004476.310602225,
+ "f_uncertainty_ppm": 13.571937065500975,
+ "half_difference_ppm": -1.6265953880983613e-06,
+ "high_level_min_v": 1.7999882036851287,
+ "low_level_max_v": 7.522719333511969e-07,
+ "max_step_periods": "T/400",
+ "one_per_cycle": true,
+ "periods": 256,
+ "provenance": {
+  "campaign": "tran-fh400,fs400",
+  "deck_sha256": {
+   "fh400": "87d0a876656ec13b0c35f34da50d151b9b15ce4e252ea5752db9c61cdd2ee0e4",
+   "fs400": "dcba18d4fb246c6d240903c4a846434c76c8f9bccad1914865d53a4fc827ee2b"
+  },
+  "engine_version": "47",
+  "instance_type": "m6i.4xlarge",
+  "job_id": "klt-sim-7533f947896b",
+  "klt_version": "0.10.9",
+  "netlist_sha256": "5833a7298699c690a4d52d706f23e436402a86796a50426db2daa8fd8ecb653d",
+  "pdk_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+ },
+ "raw_error_ppm": 165.9474309050335,
+ "record_problem": null,
+ "saved_window_s": [
+  0.0014860001039520268,
+  0.0015
+ ],
+ "toggles_once_per_period": true,
+ "unit": "fs400",
+ "window_one_per_cycle": true,
+ "window_s": [
+  0.0014893016535547172,
+  0.00149996655040915
+ ],
+ "xtal_cycles": 256
+}
