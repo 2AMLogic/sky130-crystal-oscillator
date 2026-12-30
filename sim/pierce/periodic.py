@@ -6,6 +6,7 @@ times measured against them (method: ``harness/orbit.py``).
     klt sim DIR/request.json -o DIR/out --wait-for-capacity 600 --report-out DIR/report.json
     periodic.py collect GRID DIR RECORD_DIR --report DIR/report.json [--trace JSON]...
     periodic.py start   UNIT DIR RECORD_DIR   times of one run.py transient
+    periodic.py freq    UNIT DIR RECORD_DIR   CLK_OUT of one run.py freq run
 
 GRID is a key of ``GRIDS``. ``collect`` writes ``orbit.json`` for N/H and
 ``orbit-s.json`` for S; ``start`` reads the corresponding reference and writes
@@ -26,6 +27,7 @@ import json
 import math
 import sys
 from bisect import bisect_left, bisect_right
+from itertools import pairwise
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -375,40 +377,101 @@ def trap_shift_ppm(div: int) -> float:
     return -((2.0 * math.pi / div) ** 2) / 12.0 * 1e6
 
 
-def clock_tail(t: list[float], clk: list[float], rows: list[dict], vdd: float,
-               div: int, periods: int = FREQ_PERIODS) -> dict:
-    """``CLK_OUT`` over its last ``periods`` whole periods (spec section 5,
-    FREQ): raw frequency, the same with the known step shift removed, the duty
-    range and the number of motional-current cycles in the same span."""
+def freq_reading(t: list[float], im: list[float], clk: list[float], vdd: float,
+                 div: int, periods: int = FREQ_PERIODS, *, solver_points: bool = True) -> dict:
+    """Frequency and duty over the last whole clock periods. Solver-point tails
+    also report level extrema and bounds from the samples bracketing each edge."""
     rises, falls = measure.clock_edges(t, clk, vdd)
     if len(rises) <= periods:
         return {"periods": max(0, len(rises) - 1), "complete": False}
+    xtal, xtal_falls = measure.threshold_edges(t, im, 0.0)
+    if len(xtal) <= periods:
+        return {"periods": periods, "complete": False}
+    for up, down in ((rises, falls), (xtal, xtal_falls)):
+        # Each pair of rises encloses a fall. Both polarities must recur up
+        # to the end of the record, within one solver step of an observed period.
+        period = (up[-1] - up[-periods - 1]) / periods
+        if t[-1] - min(up[-1], down[-1]) > period + run.PERIOD / div:
+            return {"periods": periods, "complete": False}
+
     used = rises[-periods - 1:]
-    duties = []
-    for a, b in zip(used, used[1:]):
-        between = falls[bisect_right(falls, a):bisect_left(falls, b)]
-        duties.append((between[0] - a) / (b - a) if len(between) == 1 else None)
+    # A rise belongs to [crystal rise, next crystal rise). Independently
+    # interpolated coincident edges can differ by two timestamp ULPs.
+    observed = rises if solver_points else used
+    cycle_ids = [bisect_right(xtal, rise + 2 * math.ulp(rise)) for rise in observed]
+    # Include both bounding clock rises. The crystal cycle at either end may
+    # be partial. Consecutive clock rises must still occupy consecutive cycles.
+    measured = cycle_ids[-periods - 1:]
+    all_pulses = run.clock_pulses(observed, falls)
+    pulses = [pulse for pulse in all_pulses if pulse[0] >= used[0]]
+    duties = [(fall - a) / (b - a) for a, fall, b in pulses]
     span = used[-1] - used[0]
     f = periods / span
-    inside = [r for r in rows if used[0] <= r["t_start"] + 0.5 * r["period"] < used[-1]]
-    cycles = len(inside)
-    # A skipped pulse next to an extra one keeps the count, frequency and duty.
-    one_per_cycle = cycles == periods and all(
-        bisect_left(rises, r["t_start"] + r["period"]) - bisect_left(rises, r["t_start"]) == 1
-        for r in inside)
-    good = [d for d in duties if d is not None]
-    return {
+    out = {
         "periods": periods, "complete": True, "window_s": [used[0], used[-1]],
         "f_raw_hz": f, "f_step_corrected_hz": f / (1.0 + trap_shift_ppm(div) * 1e-6),
-        "xtal_cycles": cycles, "one_per_cycle": one_per_cycle,
-        "toggles_once_per_period": len(good) == periods,
-        "duty_min": min(good, default=None), "duty_max": max(good, default=None),
+        "xtal_cycles": measured[-1] - measured[0],
+        "one_per_cycle": all(b == a + 1 for a, b in pairwise(measured)),
+        "toggles_once_per_period": len(pulses) == periods,
+        "duty_min": min(duties, default=None), "duty_max": max(duties, default=None),
     }
+    if not solver_points:
+        return out
+
+    def bracket(x: float) -> float:
+        i = min(max(bisect_right(t, x), 1), len(t) - 1)
+        return t[i] - t[i - 1]
+
+    out["f_uncertainty_ppm"] = (bracket(used[0]) + bracket(used[-1])) / span * 1e6
+    half = periods // 2
+    first = half / (used[half] - used[0])
+    second = (periods - half) / (used[-1] - used[half])
+    out["half_difference_ppm"] = (second - first) / f * 1e6
+    out["duty_uncertainty"] = max(((bracket(a) + bracket(fall) + bracket(b)) / (b - a)
+                                   for a, fall, b in pulses), default=None)
+    out.update(run.clock_levels(t, clk, pulses))
+    # Both endpoints are interpolated VDD/2 crossings.
+    samples = clk[bisect_left(t, used[0]):bisect_right(t, used[-1])]
+    out["clk_min_v"] = min(vdd / 2, min(samples))
+    out["clk_max_v"] = max(vdd / 2, max(samples))
+
+    # This separate diagnostic checks all whole crystal cycles in the saved
+    # trace, including those before the first measured clock period.
+    whole = [i for i in cycle_ids if 0 < i < len(xtal)]
+    out["saved_window_s"] = [t[0], t[-1]]
+    out["window_one_per_cycle"] = (whole == list(range(1, len(xtal)))
+                                   and len(all_pulses) == len(rises) - 1)
+    return out
+
+
+def freq(uid: str, unit: Path) -> dict:
+    name, _, div, tstop, kind = run.TRANSIENTS[uid]
+    if kind != "freq":
+        raise ValueError(f"{uid} is not a freq unit")
+    w = run.read_raw(unit / "out.raw")
+    problem = verdicts.record_problem(
+        w["time"], [w[k] for k in ("vd", "im", "clock", "charge")], tstop)
+    if not problem:  # solver points are never farther apart than the deck's step
+        gap = max(b - a for a, b in pairwise(w["time"]))
+        if gap > run.PERIOD / div * (1.0 + 1e-6):  # rounding of the time points
+            problem = f"samples {gap:.6g} s apart, over the maximum step of T/{div}"
+    out = {"unit": uid, "crystal": name, "max_step_periods": f"T/{div}",
+           "record_problem": problem}
+    if problem:  # nothing is read from a damaged, gapped or short record
+        return {**out, "complete": False}
+    out.update(freq_reading(w["time"], w["im"], w["clock"], 1.8, div))
+    f_mark = fixtures.FIXTURES[name].f_mark
+    if out["complete"]:
+        out["raw_error_ppm"] = (out["f_raw_hz"] / f_mark - 1.0) * 1e6
+        out["corrected_error_ppm"] = (out["f_step_corrected_hz"] / f_mark - 1.0) * 1e6
+    return out
 
 
 def start(uid: str, unit: Path, record: Path, netlist_sha256: str) -> dict:
     """``unit`` is the verified output directory of transient ``uid``."""
-    name, esr, div, _, _ = run.TRANSIENTS[uid]
+    name, esr, div, _, kind = run.TRANSIENTS[uid]
+    if kind != "start":  # a tail-only record never saw the start-up
+        raise ValueError(f"{uid} is not a startup unit")
     w = run.waveforms(unit, uid)
     rows = verdicts.cycles(w)
     for row in rows:
@@ -445,7 +508,7 @@ def start(uid: str, unit: Path, record: Path, netlist_sha256: str) -> dict:
         result["verdict"] = "incomplete"
     else:
         result["verdict"] = grade_start(name, result)
-    result["clock_tail"] = clock_tail(w.t, w.clk, rows, w.vdd, div)
+    result["clock_tail"] = freq_reading(w.t, w.im, w.clk, w.vdd, div, solver_points=False)
     settled = result["t_settled_s"]
     result["clock_periods_after_settled"] = None if settled is None else max(
         0, sum(r >= settled for r in measure.clock_edges(w.t, w.clk, w.vdd)[0]) - 1)
@@ -454,7 +517,7 @@ def start(uid: str, unit: Path, record: Path, netlist_sha256: str) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("decks", "collect", "start"))
+    parser.add_argument("action", choices=("decks", "collect", "start", "freq"))
     parser.add_argument("name")
     parser.add_argument("directory", type=Path)
     parser.add_argument("record", type=Path, nargs="?")
@@ -478,6 +541,11 @@ def main() -> int:
     else:
         if args.name not in verified:
             raise ValueError(f"{args.directory}: no verified output for transient {args.name}")
+        if args.action == "freq":
+            data = freq(args.name, verified[args.name])
+            data["provenance"] = info
+            run.dump(args.record / f"freq-{args.name}.json", data)
+            return 0
         data = start(args.name, verified[args.name], args.record, netlist)
         path = args.record / f"start-{args.name}.json"
     data["provenance"] = info

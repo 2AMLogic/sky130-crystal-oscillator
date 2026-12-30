@@ -37,6 +37,25 @@ must cover its whole record, and each of its last 256 cycles must be within
 frequency is not used: trapezoidal integration moves it by about
 `-(2*pi*step/period)^2/12`, -82 ppm at T/200.
 
+FREQ and DUTY are read from a second, finely sampled copy of each start-up
+run, which keeps only its end (`fn200`, `fn400`, `fh100`, `fh200`, `fs100`,
+`fs200`):
+
+```sh
+python3 sim/pierce/run.py decks tran-fn200,fn400,fs100,fs200,fh100,fh200 /tmp/freq
+klt sim /tmp/freq/request.json -o /tmp/freq/out --wait-for-capacity 600 --report-out /tmp/freq/report.json
+python3 sim/pierce/periodic.py freq fn200 /tmp/freq sim/pierce/records/<id> --report /tmp/freq/report.json   # once per unit
+```
+
+`window_s` spans the last 256 whole clock periods. Frequency, duty, midpoint
+levels and voltage extrema all use this interval. Each bounding clock rise
+belongs to the crystal cycle starting at or before it. `one_per_cycle` checks
+that successive clock rises occupy successive crystal cycles, including the
+partial cycles at the ends. `window_one_per_cycle` checks every whole crystal
+cycle in the longer `saved_window_s` interval. A complete reading requires both
+the clock and the motional current to have crossed in each direction within one
+observed period plus one maximum solver step of the final sample.
+
 `decks` needs the PDK; the requests run on the batch fleet. `collect` takes one
 transient at a time (`collect tran-n200 /tmp/short …`). `decks` writes
 `inputs.json`; keep it with the decks and the job report, because every

@@ -75,6 +75,11 @@ TRANSIENTS = {
     "nfail": ("N", ESR_CONTROL["N"], 200, 0.3e-3, "start"),
     "hfail": ("H", ESR_CONTROL["H"], 200, 0.3e-3, "start"),
     "sfail": ("S", ESR_CONTROL["S"], 200, 0.3e-3, "start"),
+    # The circuit and solver settings of the start run named by dropping the
+    # "f", keeping only its end at the solver's own time points (CLK_OUT).
+    **{f"f{name}": (name[0].upper(), None, int(name[1:]), stop, "freq")
+       for name, stop in (("n200", 1.0e-3), ("n400", 1.0e-3), ("h100", 3.5e-3),
+                          ("h200", 3.5e-3), ("s100", 1.5e-3), ("s200", 1.5e-3))},
     "noff": ("N", None, 50, 2.0e-3, "standby"),
     "hoff": ("H", None, 50, 1.5e-3, "standby"),
 }
@@ -94,6 +99,8 @@ CLOCK_SAVE = 50e-6
 CLOCK_EXPORT = 200
 #: Halved-step pairs: (base run, run at half its maximum step).
 PAIRS = {"n": ("n200", "n400"), "h": ("h100", "h200"), "s": ("s100", "s200")}
+#: Span a ``freq`` run keeps: 256 periods at 24 MHz and a margin.
+FREQ_SAVE = 14e-6
 #: Motional current a standby run starts its ring-down from, A (above the
 #: settled amplitude the start-up runs reach).
 I_RINGDOWN = 2e-3
@@ -211,7 +218,8 @@ def tran_deck(pdk, name: str) -> str:
     fixture = fixtures.FIXTURES[fx]
     if esr:
         fixture = fixture.with_esr(esr)
-    start = kind == "start"
+    start = kind in ("start", "freq")
+    tail = kind == "freq"
     tstep, tmax = PERIOD / EXPORT_PER_PERIOD, PERIOD / div
     return "\n".join([
         *head(f"transient {name}", pdk, "tt", 25, 1.8, "01v8"),
@@ -221,10 +229,11 @@ def tran_deck(pdk, name: str) -> str:
         *(seeded_crystal(fixture) if start else [fixture.crystal().subckt()]),
         "Xx xin xout xtal" + ("" if start else f" i0={I_RINGDOWN!r}"),
         *verdicts.charge_integrator_lines("Vdd"),
-        ".options method=trap interp",
+        ".options method=trap" + ("" if tail else " interp"),
         ".save v(xin) v(xout) i(l.xx.lm) v(clk) v(qsupply)",
         ".control",
-        f"tran {tstep!r} {tstop!r} 0 {tmax!r}" + ("" if start else " uic"),
+        f"tran {tstep!r} {tstop!r} {tstop - FREQ_SAVE if tail else 0!r} {tmax!r}"
+        + ("" if start else " uic"),
         "let vd = v(xin)-v(xout)",
         "let im = i(l.xx.lm)",
         "let clock = v(clk)",
@@ -261,6 +270,26 @@ def clock_deck(pdk, process, temp, vdd, div) -> str:
     ])
 
 
+def clock_pulses(rises, falls):
+    """Complete (rise, fall, rise) triples for the selected clock periods."""
+    pulses = []
+    for a, b in zip(rises, rises[1:]):
+        i = bisect_right(falls, a)
+        if bisect_left(falls, b) == i + 1:
+            pulses.append((a, falls[i], b))
+    return pulses
+
+
+def clock_levels(t, clk, pulses) -> dict:
+    """Worst high and low levels at the midpoint of each pulse's high and low time."""
+    return {
+        "high_level_min_v": min((measure.interpolate(t, clk, (a + f) / 2)
+                                 for a, f, _ in pulses), default=None),
+        "low_level_max_v": max((measure.interpolate(t, clk, (f + b) / 2)
+                                for _, f, b in pulses), default=None),
+    }
+
+
 def clock_figures(t, im, clk, vdd: float) -> dict:
     """``CLK_OUT`` against the motional current over one saved window.
 
@@ -272,30 +301,22 @@ def clock_figures(t, im, clk, vdd: float) -> dict:
     rises, falls = measure.clock_edges(t, clk, vdd)
     xtal = measure.crossings(t, im, 0.0, rising=True)
     per_xtal = [bisect_left(rises, b) - bisect_left(rises, a) for a, b in zip(xtal, xtal[1:])]
-    duties, low, high = [], [], []
-    bad = 0
-    for ra, rb in zip(rises, rises[1:]):
-        between = falls[bisect_left(falls, ra):bisect_left(falls, rb)]
-        if len(between) != 1:
-            bad += 1
-            continue
-        fall = between[0]
-        duties.append((fall - ra) / (rb - ra))
-        high.append(measure.interpolate(t, clk, (ra + fall) / 2))
-        low.append(measure.interpolate(t, clk, (fall + rb) / 2))
+    pulses = clock_pulses(rises, falls)
+    duties = [(f - a) / (b - a) for a, f, b in pulses]
+    periods = max(0, len(rises) - 1)
     irms = [w[2] for w in measure.cycle_rms_windows(t, im)]
     out = {
         "window_s": [t[0], t[-1]],
         "xtal_cycles": len(per_xtal),
-        "clock_cycles": len(duties) + bad,
-        "one_per_cycle": bool(duties) and bad == 0 and all(n == 1 for n in per_xtal),
+        "clock_cycles": periods,
+        "one_per_cycle": bool(duties) and len(pulses) == periods and all(n == 1 for n in per_xtal),
         "clk_min_v": min(clk),
         "clk_max_v": max(clk),
     }
     if duties:
         out.update(
             duty_mean=sum(duties) / len(duties), duty_min=min(duties), duty_max=max(duties),
-            low_level_max_v=max(low), high_level_min_v=min(high))
+            **clock_levels(t, clk, pulses))
     if len(irms) >= 200:
         first, last = sum(irms[:100]) / 100, sum(irms[-100:]) / 100
         out.update(im_rms_a=last, im_rms_change_rel=(last - first) / last)
@@ -547,6 +568,8 @@ def collect_tran(out: Path, name: str, unit: Path | None = None) -> dict:
     """``unit`` is the verified output directory; else it is searched for."""
     unit = unit or unit_dir(out, name)
     fx, esr, div, tstop, kind = TRANSIENTS[name]
+    if kind == "freq":  # analyze() would time a start-up the record never saw
+        raise ValueError(f"{name} keeps only its end: read it with periodic.py freq")
     result: dict = {"name": name, "crystal": fx, "esr_override_ohm": esr,
                     "max_step_periods": f"T/{div}", "stop_s": tstop, "kind": kind}
     if kind == "standby":
