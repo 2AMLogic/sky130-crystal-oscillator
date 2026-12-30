@@ -27,7 +27,9 @@ import json
 import math
 import sys
 from bisect import bisect_left, bisect_right
+from itertools import pairwise
 from pathlib import Path
+from statistics import median_low
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -382,16 +384,23 @@ def clock_tail(t: list[float], clk: list[float], rows: list[dict], vdd: float,
     FREQ): raw frequency, the same with the known step shift removed, the duty
     range and the number of motional-current cycles in the same span.
 
-    The last rising edge and the last crystal cycle must both run up to the
-    final sample: the last periods of a clock or crystal that stopped are not a
+    ``rows`` are the whole crystal cycles; their boundaries are the rising
+    zero crossings of the motional current. Both the clock and the crystal must
+    run up to the final sample: the last periods of one that stopped are not a
     reading of the end of the record."""
     rises, falls = measure.clock_edges(t, clk, vdd)
     if len(rises) <= periods:
         return {"periods": max(0, len(rises) - 1), "complete": False}
-    # The final partial cycle is under one period long (as in run.tail_cycles).
-    if not rows or t[-1] - min(rises[-1], rows[-1]["t_start"] + rows[-1]["period"]) \
-            > 1.5 * run.PERIOD:
-        return {"periods": periods, "complete": False}
+    stopped = {"periods": periods, "complete": False}
+    if len(rows) < periods:
+        return stopped
+    edges = [r["t_start"] for r in rows] + [rows[-1]["t_start"] + rows[-1]["period"]]
+    # The next rise of a running signal lies beyond the record: the final partial
+    # period is no longer than an observed one, to within one solver step.
+    for seen in (rises, edges):
+        period = (seen[-1] - seen[-periods - 1]) / periods
+        if t[-1] - seen[-1] > period + run.PERIOD / div:
+            return stopped
     used = rises[-periods - 1:]
     duties = []
     for a, b in zip(used, used[1:]):
@@ -399,12 +408,19 @@ def clock_tail(t: list[float], clk: list[float], rows: list[dict], vdd: float,
         duties.append((between[0] - a) / (b - a) if len(between) == 1 else None)
     span = used[-1] - used[0]
     f = periods / span
-    inside = [r for r in rows if used[0] <= r["t_start"] + 0.5 * r["period"] < used[-1]]
-    cycles = len(inside)
-    # A skipped pulse next to an extra one keeps the count, frequency and duty.
+    # Crystal crossings of the measured periods, one expected in each. The
+    # window is centred on the usual crossing phase, so that neither end
+    # depends on where the record stops.
+    after = [bisect_left(edges, a) for a in used[:-1]]
+    phase = median_low([edges[i] - a for i, a in zip(after, used) if i < len(edges)])
+    lead = phase - 0.5 * span / periods
+    first = bisect_left(edges, used[0] + lead)
+    cycles = bisect_left(edges, used[-1] + lead) - first
+    # A skipped pulse next to an extra one keeps the count, frequency and duty:
+    # each crossing must also keep that phase to its own clock rise.
     one_per_cycle = cycles == periods and all(
-        bisect_left(rises, r["t_start"] + r["period"]) - bisect_left(rises, r["t_start"]) == 1
-        for r in inside)
+        abs(c - a - phase) <= 0.25 * span / periods
+        for c, a in zip(edges[first:first + periods], used))
     good = [d for d in duties if d is not None]
     return {
         "periods": periods, "complete": True, "window_s": [used[0], used[-1]],
@@ -465,9 +481,13 @@ def freq(uid: str, unit: Path) -> dict:
     w = run.read_raw(unit / "out.raw")
     problem = verdicts.record_problem(
         w["time"], [w[k] for k in ("vd", "im", "clock", "charge")], tstop)
+    if not problem:  # solver points are never farther apart than the deck's step
+        gap = max(b - a for a, b in pairwise(w["time"]))
+        if gap > run.PERIOD / div * (1.0 + 1e-6):  # rounding of the time points
+            problem = f"samples {gap:.6g} s apart, over the maximum step of T/{div}"
     out = {"unit": uid, "crystal": name, "max_step_periods": f"T/{div}",
            "record_problem": problem}
-    if problem:  # nothing is read from a damaged or short record
+    if problem:  # nothing is read from a damaged, gapped or short record
         return {**out, "complete": False}
     out.update(freq_reading(w["time"], w["im"], w["clock"], 1.8, div))
     f_mark = fixtures.FIXTURES[name].f_mark

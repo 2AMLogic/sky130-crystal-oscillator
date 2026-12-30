@@ -443,6 +443,43 @@ class FreqReadingTests(unittest.TestCase):
                                         (im[:keep] + quiet, clk)):
             self.assert_no_reading(self.read_unit(t, stopped_im, stopped_clk))
 
+    def crystal_after_clock(self, end: float, lag: float = 0.2, n: int = 200):
+        """A crystal rising ``lag`` periods after each clock rise, in a record
+        that ends ``end`` periods after a clock rise."""
+        samples = range(n * 300 + round(n * end) + 1)
+        t = [k * T / n for k in samples]
+        clk = [1.8 if (k % n) < 2 * n // 5 else 0.0 for k in samples]
+        im = [math.sin(2.0 * math.pi * (k / n - lag)) for k in samples]
+        return t, im, clk
+
+    def test_the_count_does_not_depend_on_where_the_record_ends(self):
+        for lag in (0.0025, 0.2, 0.5, 0.9975):
+            for end in (0.05, 0.25, 0.7, 0.999):
+                with self.subTest(lag=lag, end=end):
+                    out = self.read_unit(*self.crystal_after_clock(end, lag))
+                    self.assertEqual(out["xtal_cycles"], 256)
+                    self.assertTrue(out["one_per_cycle"])
+
+    def test_one_missing_final_rise_is_a_stopped_trace(self):
+        t, im, clk = self.crystal_after_clock(0.2525, lag=0.9025)
+        for k in range(200 * 300 - 100, len(t)):  # the rises at period 300 are gone
+            clk[k] = 0.0
+        for k in range(round(200 * 299.9025) - 50, len(t)):
+            im[k] = -1.0
+        self.assert_no_reading(self.read_unit(t, im, clk))
+        # The crystal alone, then the clock alone.
+        whole = self.crystal_after_clock(0.2525, lag=0.9025)
+        self.assert_no_reading(self.read_unit(t, im, whole[2]))
+        self.assert_no_reading(self.read_unit(t, whole[1], clk))
+
+    def test_a_gap_inside_the_record_has_no_reading(self):
+        t, im, clk = self.trace()
+        self.assertIsNone(self.read_unit(t, im, clk)["record_problem"])
+        at = 200 * 150
+        out = self.read_unit(*(w[:at] + w[at + 200:] for w in (t, im, clk)))
+        self.assertIn("maximum step", out["record_problem"])
+        self.assert_no_reading(out)
+
     def test_a_damaged_or_short_record_has_no_reading(self):
         t, im, clk = self.trace()
         nan = list(clk)
