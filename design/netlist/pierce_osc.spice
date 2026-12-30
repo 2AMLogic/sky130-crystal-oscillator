@@ -39,9 +39,10 @@ XRF XIN XOUT VSS sky130_fd_pr__res_xhigh_po_0p35 l=140
 XMLIM1 XIN XIN XOUT VSS sky130_fd_pr__nfet_01v8 w=10 l=0.15 m=2
 XMLIM2 XOUT XOUT XIN VSS sky130_fd_pr__nfet_01v8 w=10 l=0.15 m=2
 
-* on-chip load capacitors, 8 pF per pin (eight 22.2 um units, issue #6)
-XC1 XIN VSS sky130_fd_pr__cap_mim_m3_1 w=22.2 l=22.2 mf=8
-XC2 XOUT VSS sky130_fd_pr__cap_mim_m3_1 w=22.2 l=22.2 mf=8
+* on-chip load capacitors, 8 pF per pin (eight 22.2 um units, issue #6).
+* m multiplies the capacitance; mf only averages the model's mismatch term.
+XC1 XIN VSS sky130_fd_pr__cap_mim_m3_1 w=22.2 l=22.2 mf=8 m=8
+XC2 XOUT VSS sky130_fd_pr__cap_mim_m3_1 w=22.2 l=22.2 mf=8 m=8
 
 * standby clamps on both crystal pins
 XMCLIN XIN enb VSS VSS sky130_fd_pr__nfet_01v8 w=10 l=0.15 m=2

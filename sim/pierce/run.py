@@ -47,10 +47,9 @@ DeckUnit = tuple[str, list[str], float]  # deck text, requested outputs, timeout
 #: 2 pF pad with ESD and 0.5 pF stray (draft spec in PR #9). The netlist holds
 #: the 8 pF MIM; device capacitance is in the models.
 C_EXT = {"N": 9e-12 + 2.5e-12, "H": 13e-12 + 2.5e-12, "S": 5e-12 + 2.5e-12}
-#: Small-signal R_neg in ohms at tt, 25 C, 1.80 V with nominal pads.
-#: N and H are the tt rows of records/2026-12-29-01/neg.json.
-#: S is the row of records/2026-12-29-02/neg-s.json.
-R_NEG = {"N": 1236.8644007768082, "H": 337.35488393984724, "S": 486.74111178863143}
+#: Small-signal R_neg in ohms at tt, 25 C, 1.80 V with nominal pads: the tt
+#: rows of records/2026-12-30-04/neg.json.
+R_NEG = {"N": 730.4913372842354, "H": 288.10087682753783, "S": 568.594120217503}
 #: ESR of each must-fail-to-start crystal: twice that (spec section 4).
 ESR_CONTROL = {name: 2.0 * r for name, r in R_NEG.items()}
 #: Seed current in L_m at enable, A (spec section 4, "Startup").
@@ -66,8 +65,9 @@ NEG_FIXTURES = {"neg": ("N", "H", "S"), "neg-s": ("S",)}
 
 #: name: (fixture, ESR override, max step = T/div, stop time s, kind)
 TRANSIENTS = {
-    "n200": ("N", None, 200, 1.0e-3, "start"),
-    "n400": ("N", None, 400, 1.0e-3, "start"),
+    # N grows about 1.7 times slower with 8 pF per pin than it did with 1 pF.
+    "n200": ("N", None, 200, 1.5e-3, "start"),
+    "n400": ("N", None, 400, 1.5e-3, "start"),
     # H grows about nine times slower than N, so it needs a longer record.
     "h100": ("H", None, 100, 3.5e-3, "start"),
     "h200": ("H", None, 200, 3.5e-3, "start"),
@@ -79,7 +79,7 @@ TRANSIENTS = {
     # The circuit and solver settings of the start run named by dropping the
     # "f", keeping only its end at the solver's own time points (CLK_OUT).
     **{f"f{name}": (name[0].upper(), None, int(name[1:]), stop, "freq")
-       for name, stop in (("n200", 1.0e-3), ("n400", 1.0e-3), ("h100", 3.5e-3),
+       for name, stop in (("n200", 1.5e-3), ("n400", 1.5e-3), ("h100", 3.5e-3),
                           ("h200", 3.5e-3), ("s100", 1.5e-3), ("s200", 1.5e-3))},
     "noff": ("N", None, 50, 2.0e-3, "standby"),
     "hoff": ("H", None, 50, 1.5e-3, "standby"),

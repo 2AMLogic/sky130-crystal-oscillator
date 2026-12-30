@@ -1,0 +1,72 @@
+{
+ "clock_periods_after_settled": 29369,
+ "clock_tail": {
+  "complete": true,
+  "duty_max": 0.4999820293601066,
+  "duty_min": 0.4702165739042412,
+  "f_raw_hz": 23997091.634435393,
+  "f_step_corrected_hz": 23999065.478454296,
+  "one_per_cycle": true,
+  "periods": 256,
+  "toggles_once_per_period": true,
+  "window_s": [
+   0.0014892936204224407,
+   0.0014999615798526845
+  ],
+  "xtal_cycles": 256
+ },
+ "crystal": "S",
+ "first_samples_im_a": [
+  0.0,
+  5.002871342845721e-11
+ ],
+ "max_step_periods": "T/200",
+ "provenance": {
+  "campaign": "tran-n200,n400,h100,s200",
+  "deck_sha256": {
+   "h100": "010d2b8525bf932ab52779104ce5fd64e2b7a502d0f2663828d6c3e9c1431ba9",
+   "n200": "7657c1218cec4475c49455e613dd5c00604c3fde32035fad19f5d8d979f83abb",
+   "n400": "3faeabc59870691ca4494a3e2b65c1829a4481dcb59269b357c4b60034b514df",
+   "s200": "c1ac6599ec1bb5eb060d0b2bf4c74650eebbb0ad624fd814d28352a71bc97e27"
+  },
+  "engine_version": "47",
+  "instance_type": "c7i.4xlarge",
+  "job_id": "klt-sim-801c536b74d8",
+  "klt_version": "0.10.9",
+  "netlist_sha256": "75112e8c7b56ef96beeb3322b4f89be14e2d1b5516bfa76a9a93ef15ec79de17",
+  "pdk_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+ },
+ "record_end_s": 0.0014999708266709595,
+ "record_problem": null,
+ "seed_a": 5e-10,
+ "t90_observed_through_s": 0.001498637372427696,
+ "t90_s": [
+  0.00017014186839344587,
+  0.0001701835365450725
+ ],
+ "t_settled_earliest_s": 0.00027285917521265555,
+ "t_settled_s": 0.00027610947214882093,
+ "tail_cycles": {
+  "clock": {
+   "duty": [
+    0.4702165739042412,
+    0.4999820293601066
+   ],
+   "one_per_cycle": true
+  },
+  "count": 256,
+  "irms": [
+   0.0006054012976309625,
+   0.0006054140252952583
+  ],
+  "reaches_end": true,
+  "vpp": [
+   1.0073058727221236,
+   1.0075517089231907
+  ]
+ },
+ "tail_irms_a": 0.0006054077013237669,
+ "tail_vpp_v": 1.0074552900488833,
+ "unit": "s200",
+ "verdict": "not_applicable"
+}

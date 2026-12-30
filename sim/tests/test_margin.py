@@ -24,7 +24,7 @@ def sweep(f_mhz, r_neg, reactance=-1000.0):
     return [[lo + k * step, -r_neg, reactance] for k in range(margin.POINTS)]
 
 
-AC_RECORD = margin.HERE / "records" / "2026-12-29-03"
+AC_RECORD = margin.HERE / "records" / "2026-12-30-04"
 XTAL = margin.fixture("H", 24, 12).crystal()
 
 
@@ -228,9 +228,8 @@ class ProvenanceTests(unittest.TestCase):
         unit = decks / "out" / "H_nominal"
         unit.mkdir(parents=True)
         (unit / "out.raw").touch()
-        old = json.loads((AC_RECORD / "high-esr.json").read_text())
         margin.run.dump(decks / "report.json", {"units": [
-            {"id": unit.name, "deck_sha256": old["cases"][unit.name]["deck_sha256"]}]})
+            {"id": unit.name, "deck_sha256": "0" * 64}]})
         with self.assertRaisesRegex(ValueError, "cannot match simulated deck"):
             margin.esr_collect(AC_RECORD, decks, self.tmp / "result")
 
@@ -263,19 +262,19 @@ class ProvenanceTests(unittest.TestCase):
 
     def test_a_lengthened_window_is_recorded_apart_from_the_control(self):
         decks, result = self.tmp / "long", self.tmp / "record"
-        for only, stop in ((["H_slowest"], margin.ESR_STOP), ([], 1e-3),
-                           (["H_slowest"], margin.ESR_STOP / 2), (["H_other"], 1e-3)):
+        for only, stop in ((["H_leastmargin"], margin.ESR_STOP), ([], 1e-3),
+                           (["H_leastmargin"], margin.ESR_STOP / 2), (["H_other"], 1e-3)):
             with self.assertRaises(ValueError):
                 margin.esr_decks(AC_RECORD, decks, only=only, stop=stop)
-        margin.esr_decks(AC_RECORD, decks, only=["H_slowest"], stop=1e-3)
-        self.assertEqual([p.stem for p in decks.glob("*.spice")], ["H_slowest"])
-        self.assertIn(" 0.001 0 ", (decks / "H_slowest.spice").read_text())
+        margin.esr_decks(AC_RECORD, decks, only=["H_leastmargin"], stop=1e-3)
+        self.assertEqual([p.stem for p in decks.glob("*.spice")], ["H_leastmargin"])
+        self.assertIn(" 0.001 0 ", (decks / "H_leastmargin.spice").read_text())
         margin.esr_collect(AC_RECORD, decks, result)
         self.assertFalse((result / "high-esr.json").exists())
         cases = json.loads((result / "high-esr-window.json").read_text())["cases"]
-        self.assertEqual(list(cases), ["H_slowest"])
-        self.assertEqual(cases["H_slowest"]["stop_s"], 1e-3)
-        self.assertEqual(cases["H_slowest"]["verdict"], "incomplete")
+        self.assertEqual(list(cases), ["H_leastmargin"])
+        self.assertEqual(cases["H_leastmargin"]["stop_s"], 1e-3)
+        self.assertEqual(cases["H_leastmargin"]["verdict"], "incomplete")
 
 
 class DecayTests(unittest.TestCase):
