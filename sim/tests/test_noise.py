@@ -25,17 +25,26 @@ _spec.loader.exec_module(run)
 
 
 class RawFileTests(unittest.TestCase):
-    def read(self, flags: str, values: list[float]) -> dict:
+    def read(self, flags: str, values: list[float], trailing: bytes = b"") -> dict:
         header = (f"Title: t\nFlags: {flags}\nNo. Variables: 2\nNo. Points: 2\n"
                   "Variables:\n\t0\ttime\ttime\n\t1\tv(a)\tvoltage\nBinary:\n")
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "x.raw"
-            path.write_bytes(header.encode() + array.array("d", values).tobytes())
+            path.write_bytes(header.encode() + array.array("d", values).tobytes() + trailing)
             return noise.read_raw(path)
 
     def test_real_and_complex(self):
         self.assertEqual(list(self.read("real", [0, 1, 2, 3])["v(a)"]), [1, 3])
         self.assertEqual(self.read("complex", [0, 0, 1, 2, 3, 0, 4, 5])["v(a)"], [1 + 2j, 4 + 5j])
+
+    def test_real_columns_are_arrays(self):
+        self.assertIsInstance(self.read("real", [0, 1, 2, 3])["v(a)"], array.array)
+        self.assertIsInstance(self.read("complex", [0] * 8)["v(a)"], list)
+
+    def test_only_the_first_plot_is_read(self):
+        second = b"Title: u\nNo. Variables: 9\nBinary:\n\x00"
+        data = self.read("real", [0, 1, 2, 3], trailing=second)
+        self.assertEqual(list(data["v(a)"]), [1, 3])
 
     def test_truncated_file_is_refused(self):
         with self.assertRaises(ValueError):

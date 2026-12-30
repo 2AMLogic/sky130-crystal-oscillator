@@ -99,6 +99,22 @@ class CampaignTests(unittest.TestCase):
             path.write_bytes(header.encode() + body)
             data = run.read_raw(path)
         self.assertEqual(data, {"time": [0.0, 1.0], "im": [1.0, 3.0], "clock": [2.0, 4.0]})
+        self.assertEqual({type(v) for v in data.values()}, {list})
+
+    def test_rawfile_refusals(self):
+        def read(second: str, values: int) -> None:
+            header = ("No. Variables: 2\nNo. Points: 1\nVariables:\n"
+                      f"\t0\ti(im)\tcurrent\n\t1\t{second}\tvoltage\nBinary:\n")
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "out.raw"
+                path.write_bytes(header.encode() + bytes(8 * values))
+                run.read_raw(path)
+
+        for values in (1, 3):
+            with self.assertRaisesRegex(ValueError, "dimensions disagree"):
+                read("v(clock)", values)
+        with self.assertRaisesRegex(ValueError, "duplicate vector name"):
+            read("v(im)", 2)
 
 
 if __name__ == "__main__":
