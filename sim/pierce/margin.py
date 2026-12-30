@@ -14,6 +14,10 @@ with ``alter``.
 
     margin.py esr-decks   RECORD_DIR DIR     high-ESR transients of chosen conditions
     margin.py esr-collect RECORD_DIR DIR [NEW_RECORD_DIR]  (after ``klt sim``)
+
+``esr-decks --case NAME --stop SECONDS`` lengthens the window of chosen cases;
+``esr-collect`` writes those to ``high-esr-window.json``. The decay test is the
+same, over eighths of the longer window.
 """
 
 from __future__ import annotations
@@ -440,7 +444,7 @@ def esr_cases(rows: list[dict]) -> dict[str, dict]:
     return cases
 
 
-def esr_deck(pdk, case: dict, div: int, *, netlist=None) -> str:
+def esr_deck(pdk, case: dict, div: int, *, netlist=None, stop=None) -> str:
     """Start-up at one condition with ``R_m`` = twice that condition's R_neg."""
     xtal = fixture(case["crystal"], case["f_mhz"], case["cl_pf"]).with_esr(2 * case["r_neg_ohm"])
     period = 1.0 / (case["f_mhz"] * 1e6)
@@ -457,7 +461,7 @@ def esr_deck(pdk, case: dict, div: int, *, netlist=None) -> str:
         ".options method=trap interp",
         ".save v(xin) v(xout) i(l.xx.lm) v(clk)",
         ".control",
-        f"tran {period / ESR_EXPORT!r} {ESR_STOP!r} 0 {period / div!r}",
+        f"tran {period / ESR_EXPORT!r} {ESR_STOP if stop is None else stop!r} 0 {period / div!r}",
         "let vd = v(xin)-v(xout)",
         "let im = i(l.xx.lm)",
         "let clock = v(clk)",
@@ -476,7 +480,10 @@ def decay(t, im, clk, vdd: float, stop: float, *, vd=None, export_step=None) -> 
         return {"verdict": "incomplete", "reason": problem}
     if t[0] != 0 or not math.isclose(t[-1], stop, rel_tol=1e-9):
         return {"verdict": "incomplete", "reason": "record does not span enable through stop"}
-    if export_step is not None and any(b - a > export_step * (1 + 1e-6)
+    # ngspice sums its export grid in floating point and then puts the last
+    # point on the stop time, so that interval carries the accumulated error
+    # (4 ppm of a step after 409600 samples). A missing sample doubles one.
+    if export_step is not None and any(b - a > export_step * (1 + 1e-4)
                                        for a, b in itertools.pairwise(t)):
         return {"verdict": "incomplete", "reason": "gap in exported waveform"}
     edges = [i * stop / 8 for i in range(9)]
@@ -524,8 +531,17 @@ def esr_inputs(record: Path) -> tuple[dict, dict]:
     return inputs, esr_cases(read_csv(io.BytesIO(content)))
 
 
-def esr_decks(record: Path, directory: Path) -> None:
+def esr_decks(record: Path, directory: Path, *, only=(), stop: float | None = None) -> None:
+    """All cases at :data:`ESR_STOP`, or the named ones over a longer window."""
     inputs, cases = esr_inputs(record)
+    stop = ESR_STOP if stop is None else stop
+    if bool(only) != (stop != ESR_STOP) or stop < ESR_STOP:
+        raise ValueError("a longer window needs both named cases and a stop above the default")
+    if only:
+        unknown = sorted(set(only) - set(cases))
+        if unknown:
+            raise ValueError(f"unknown ESR cases: {', '.join(unknown)}")
+        cases = {uid: case for uid, case in cases.items() if uid in only}
     source = run.NETLIST.read_bytes()
     if hashlib.sha256(source).hexdigest() != inputs["netlist_sha256"]:
         raise ValueError(f"{record}: checkout netlist differs from the AC netlist")
@@ -534,14 +550,20 @@ def esr_decks(record: Path, directory: Path) -> None:
     units = {}
     for uid, case in cases.items():
         div = ESR_DIV * (2 if uid.endswith("_half") else 1)
-        units[uid] = (esr_deck(pdk, case, div, netlist=netlist), ["out.raw"])
+        units[uid] = (esr_deck(pdk, case, div, netlist=netlist, stop=stop), ["out.raw"])
     write_request(directory, units, "high-esr", {
-        **inputs, "cases": cases, "seed_a": run.I_SEED, "stop_s": ESR_STOP,
+        **inputs, "cases": cases, "seed_a": run.I_SEED, "stop_s": stop,
         "steps_per_period": ESR_DIV, "exports_per_period": ESR_EXPORT})
 
 
 def esr_collect(record: Path, directory: Path, output_record: Path | None = None) -> None:
     inputs, cases = esr_inputs(record)
+    manifest = json.loads((directory / "inputs.json").read_text())
+    lengthened = manifest.get("stop_s", ESR_STOP) != ESR_STOP
+    if lengthened:
+        if manifest["stop_s"] < ESR_STOP or not set(manifest["cases"]) <= set(cases):
+            raise ValueError(f"{directory}: not a lengthened window of the ESR control")
+        cases = {uid: case for uid, case in cases.items() if uid in manifest["cases"]}
     info, units = campaign_inputs(directory, "high-esr", cases, ("out.raw",))
     if any(info[k] != v for k, v in inputs.items()):
         raise ValueError(f"{directory}: transient inputs differ from the AC record")
@@ -573,7 +595,8 @@ def esr_collect(record: Path, directory: Path, output_record: Path | None = None
                 result["cycle_state"] = verdicts.oscillation_state(
                     verdicts.cycles(waves), run.SETTINGS)
         out[uid] = result
-    run.dump(destination / "high-esr.json", {
+    name = "high-esr-window.json" if lengthened else "high-esr.json"
+    run.dump(destination / name, {
         "cases": out, "seed_a": info["seed_a"], "ac_record": record.name, "provenance": info})
 
 
@@ -588,7 +611,11 @@ def main() -> int:
     parser.add_argument("action",
                         choices=("decks", "collect", "esr-decks", "esr-collect", "checksums"))
     parser.add_argument("args", nargs="+")
+    parser.add_argument("--case", action="append", default=[], help="esr-decks: case to run")
+    parser.add_argument("--stop", type=float, help="esr-decks: window, s")
     ns = parser.parse_args()
+    if (ns.case or ns.stop is not None) and ns.action != "esr-decks":
+        parser.error("--case and --stop belong to esr-decks")
     if ns.action == "decks":
         campaign, directory = ns.args
         if campaign not in ("margin", "removed"):
@@ -597,7 +624,7 @@ def main() -> int:
     elif ns.action == "collect":
         collect(*map(Path, ns.args))
     elif ns.action == "esr-decks":
-        esr_decks(*map(Path, ns.args))
+        esr_decks(*map(Path, ns.args), only=ns.case, stop=ns.stop)
     elif ns.action == "esr-collect":
         esr_collect(*map(Path, ns.args))
     else:
