@@ -380,10 +380,18 @@ def clock_tail(t: list[float], clk: list[float], rows: list[dict], vdd: float,
                div: int, periods: int = FREQ_PERIODS) -> dict:
     """``CLK_OUT`` over its last ``periods`` whole periods (spec section 5,
     FREQ): raw frequency, the same with the known step shift removed, the duty
-    range and the number of motional-current cycles in the same span."""
+    range and the number of motional-current cycles in the same span.
+
+    The last rising edge and the last crystal cycle must both run up to the
+    final sample: the last periods of a clock or crystal that stopped are not a
+    reading of the end of the record."""
     rises, falls = measure.clock_edges(t, clk, vdd)
     if len(rises) <= periods:
         return {"periods": max(0, len(rises) - 1), "complete": False}
+    # The final partial cycle is under one period long (as in run.tail_cycles).
+    if not rows or t[-1] - min(rises[-1], rows[-1]["t_start"] + rows[-1]["period"]) \
+            > 1.5 * run.PERIOD:
+        return {"periods": periods, "complete": False}
     used = rises[-periods - 1:]
     duties = []
     for a, b in zip(used, used[1:]):
@@ -455,13 +463,14 @@ def freq(uid: str, unit: Path) -> dict:
     if kind != "freq":
         raise ValueError(f"{uid} is not a freq unit")
     w = run.read_raw(unit / "out.raw")
-    problem = None
-    if w["time"][-1] < tstop * (1.0 - 1e-9):
-        problem = f"record ends at {w['time'][-1]}"
-    f_mark = fixtures.FIXTURES[name].f_mark
+    problem = verdicts.record_problem(
+        w["time"], [w[k] for k in ("vd", "im", "clock", "charge")], tstop)
     out = {"unit": uid, "crystal": name, "max_step_periods": f"T/{div}",
-           "record_problem": problem,
-           **freq_reading(w["time"], w["im"], w["clock"], 1.8, div)}
+           "record_problem": problem}
+    if problem:  # nothing is read from a damaged or short record
+        return {**out, "complete": False}
+    out.update(freq_reading(w["time"], w["im"], w["clock"], 1.8, div))
+    f_mark = fixtures.FIXTURES[name].f_mark
     if out["complete"]:
         out["raw_error_ppm"] = (out["f_raw_hz"] / f_mark - 1.0) * 1e6
         out["corrected_error_ppm"] = (out["f_step_corrected_hz"] / f_mark - 1.0) * 1e6
@@ -470,7 +479,9 @@ def freq(uid: str, unit: Path) -> dict:
 
 def start(uid: str, unit: Path, record: Path, netlist_sha256: str) -> dict:
     """``unit`` is the verified output directory of transient ``uid``."""
-    name, esr, div, _, _ = run.TRANSIENTS[uid]
+    name, esr, div, _, kind = run.TRANSIENTS[uid]
+    if kind != "start":  # a tail-only record never saw the start-up
+        raise ValueError(f"{uid} is not a startup unit")
     w = run.waveforms(unit, uid)
     rows = verdicts.cycles(w)
     for row in rows:

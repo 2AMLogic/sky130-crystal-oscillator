@@ -14,7 +14,7 @@ Netlist SHA-256
 | `nh` | N and H orbit again, to grade it with traces: `periodic.py decks nh` (12) |
 | `tr` | `run.py decks tran-n200,n400,nfail,hfail,s100,s200,h100,h200` (8) |
 | `fr` | `run.py decks tran-fn200,fn400,fs100,fs200,fh100,fh200` (6) |
-| `short` | `tr` and `fr` without the H units, in one job (10) |
+| `short` | `run.py decks tran-n200,n400,nfail,hfail,s100,s200,fn200,fn400,fs100,fs200`: `tr` and `fr` without `h100`, `h200`, `fh100`, `fh200`, in one job (10) |
 
 ## Outcome
 

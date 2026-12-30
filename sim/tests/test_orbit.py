@@ -416,6 +416,64 @@ class FreqReadingTests(unittest.TestCase):
         out = periodic.freq_reading([x / 1.0002 for x in t], im, clk, 1.8, 200)
         self.assertAlmostEqual((out["f_raw_hz"] / F - 1.0) * 1e6, 200.0, delta=0.01)
 
+    def read_unit(self, t, im, clk):
+        """``periodic.freq`` of a synthetic record that ends at the 1 ms of
+        ``fn200``."""
+        shift = 1.0e-3 - t[-1]
+        w = {"time": [x + shift for x in t], "vd": list(im), "im": im,
+             "clock": clk, "charge": list(t)}
+        with patch.object(run, "read_raw", return_value=w):
+            return periodic.freq("fn200", Path("unit"))
+
+    def assert_no_reading(self, out):
+        self.assertFalse(out["complete"])
+        for key in ("f_raw_hz", "duty_min", "raw_error_ppm", "corrected_error_ppm"):
+            self.assertNotIn(key, out)
+
+    def test_a_full_record_is_read(self):
+        out = self.read_unit(*self.trace())
+        self.assertTrue(out["complete"] and out["record_problem"] is None)
+
+    def test_a_clock_or_crystal_that_stops_has_no_reading(self):
+        t, im, clk = self.trace()
+        keep = 200 * 280  # 20 quiet periods, with over 256 before them
+        quiet = [0.0] * (len(t) - keep)
+        for stopped_im, stopped_clk in ((im[:keep] + quiet, clk[:keep] + quiet),
+                                        (im, clk[:keep] + quiet),
+                                        (im[:keep] + quiet, clk)):
+            self.assert_no_reading(self.read_unit(t, stopped_im, stopped_clk))
+
+    def test_a_damaged_or_short_record_has_no_reading(self):
+        t, im, clk = self.trace()
+        nan = list(clk)
+        nan[len(nan) // 2] = math.nan
+        back = list(t)
+        back[1000] = back[999]
+        for bad in ((t, im, nan), (back, im, clk)):
+            out = self.read_unit(*bad)
+            self.assertIsNotNone(out["record_problem"])
+            self.assert_no_reading(out)
+        w = {"time": t, "vd": im, "im": im, "clock": clk, "charge": t}
+        with patch.object(run, "read_raw", return_value=w):  # ends long before 1 ms
+            out = periodic.freq("fn200", Path("unit"))
+        self.assertIn("short of", out["record_problem"])
+        self.assert_no_reading(out)
+
+    def test_a_tail_only_unit_gives_no_startup_times(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "inputs.json").write_text(json.dumps(
+                {"campaign": "tran-fn200", "deck_sha256": {"fn200": "x"}}))
+            argv = ["periodic.py", "start", "fn200", str(tmp), str(tmp)]
+            verified = ({"netlist_sha256": "abc"}, {"fn200": tmp})
+            with patch.object(sys, "argv", argv), \
+                 patch.object(run, "campaign_inputs", return_value=verified), \
+                 self.assertRaisesRegex(ValueError, "not a startup unit"):
+                periodic.main()
+            self.assertFalse((tmp / "start-fn200.json").exists())
+            with self.assertRaisesRegex(ValueError, "periodic.py freq"):
+                run.collect_tran(tmp, "fn200", tmp)
+
     def test_a_tail_deck_differs_only_in_what_it_keeps(self):
         pdk = DeckTests.pdk
         for name in ("n200", "n400", "h100", "h200", "s100", "s200"):

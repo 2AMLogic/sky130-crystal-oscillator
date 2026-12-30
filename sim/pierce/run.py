@@ -556,6 +556,8 @@ def collect_tran(out: Path, name: str, unit: Path | None = None) -> dict:
     """``unit`` is the verified output directory; else it is searched for."""
     unit = unit or unit_dir(out, name)
     fx, esr, div, tstop, kind = TRANSIENTS[name]
+    if kind == "freq":  # analyze() would time a start-up the record never saw
+        raise ValueError(f"{name} keeps only its end: read it with periodic.py freq")
     result: dict = {"name": name, "crystal": fx, "esr_override_ohm": esr,
                     "max_step_periods": f"T/{div}", "stop_s": tstop, "kind": kind}
     if kind == "standby":
