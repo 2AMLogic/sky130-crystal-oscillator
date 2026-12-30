@@ -331,8 +331,8 @@ class ClockTailTests(unittest.TestCase):
         t = [k * T / 200 for k in range(200 * 300 + 1)]
         clk = [1.8 if (k % 200) < 80 else 0.0 for k in range(len(t))]
         # Cycle boundaries a quarter period clear of the clock edges.
-        rows = [{"t_start": (n - 0.25) * T, "period": T} for n in range(300)]
-        tail = periodic.clock_tail(t, clk, rows, 1.8, 200)
+        im = [math.cos(2 * math.pi * k / 200) for k in range(len(t))]
+        tail = periodic.freq_reading(t, im, clk, 1.8, 200, solver_points=False)
         self.assertTrue(tail["complete"] and tail["toggles_once_per_period"])
         self.assertAlmostEqual(tail["f_raw_hz"], F, delta=1.0)
         self.assertAlmostEqual(tail["duty_min"], 0.4, delta=0.006)
@@ -344,11 +344,12 @@ class ClockTailTests(unittest.TestCase):
         base = 200 * 150
         moved[base:base + 80] = [0.0] * 80
         moved[base - 100:base - 20] = [1.8] * 80
-        bad = periodic.clock_tail(t, moved, rows, 1.8, 200)
+        bad = periodic.freq_reading(t, im, moved, 1.8, 200, solver_points=False)
         self.assertAlmostEqual(bad["f_raw_hz"], F, delta=1.0)
         self.assertEqual(bad["xtal_cycles"], 256)
         self.assertFalse(bad["one_per_cycle"])
-        self.assertFalse(periodic.clock_tail(t[:2001], clk[:2001], rows, 1.8, 200)["complete"])
+        short = periodic.freq_reading(t[:2001], im[:2001], clk[:2001], 1.8, 200, solver_points=False)
+        self.assertFalse(short["complete"])
 
 
 class OrbitTests(unittest.TestCase):
@@ -390,6 +391,185 @@ class OrbitTests(unittest.TestCase):
 
     def test_the_interval_is_wide_enough_for_both_steps(self):
         self.assertEqual(hb.interval(10.0, 12.0, 0.5), [7.5, 12.5])
+
+
+class FreqReadingTests(unittest.TestCase):
+    """Known answer: a 40 % clock at 24 MHz with a sinusoidal crystal current."""
+
+    def trace(self, n: int = 200):
+        t = [k * T / n for k in range(n * 300 + 1)]
+        clk = [1.8 if (k % n) < 2 * n // 5 else 0.0 for k in range(len(t))]
+        # Current crosses zero a quarter period clear of the clock edges.
+        im = [math.sin(2.0 * math.pi * (k / n + 0.25)) for k in range(len(t))]
+        return t, im, clk
+
+    def test_frequency_and_its_bounds(self):
+        out = periodic.freq_reading(*self.trace(), 1.8, 200)
+        self.assertTrue(out["complete"] and out["one_per_cycle"] and out["window_one_per_cycle"])
+        self.assertAlmostEqual(out["f_raw_hz"], F, delta=1.0)
+        self.assertAlmostEqual(out["half_difference_ppm"], 0.0, delta=1e-3)
+        # One sample spacing at each end of 256 periods; three in one period.
+        self.assertAlmostEqual(out["f_uncertainty_ppm"], 2 / (200 * 256) * 1e6, delta=1e-3)
+        self.assertAlmostEqual(out["duty_uncertainty"], 3 / 200, delta=1e-9)
+
+    def test_a_clock_offset_by_200_ppm_is_read_as_such(self):
+        t, im, clk = self.trace()
+        out = periodic.freq_reading([x / 1.0002 for x in t], im, clk, 1.8, 200)
+        self.assertAlmostEqual((out["f_raw_hz"] / F - 1.0) * 1e6, 200.0, delta=0.01)
+
+    def read_unit(self, t, im, clk):
+        """``periodic.freq`` of a synthetic record that ends at the 1 ms of
+        ``fn200``."""
+        shift = 1.0e-3 - t[-1]
+        w = {"time": [x + shift for x in t], "vd": list(im), "im": im,
+             "clock": clk, "charge": list(t)}
+        with patch.object(run, "read_raw", return_value=w):
+            return periodic.freq("fn200", Path("unit"))
+
+    def assert_no_reading(self, out):
+        self.assertFalse(out["complete"])
+        for key in ("f_raw_hz", "duty_min", "raw_error_ppm", "corrected_error_ppm"):
+            self.assertNotIn(key, out)
+
+    def test_a_full_record_is_read(self):
+        out = self.read_unit(*self.trace())
+        self.assertTrue(out["complete"] and out["record_problem"] is None)
+
+    def test_a_clock_or_crystal_that_stops_has_no_reading(self):
+        t, im, clk = self.trace()
+        keep = 200 * 280  # 20 quiet periods, with over 256 before them
+        quiet = [0.0] * (len(t) - keep)
+        for stopped_im, stopped_clk in ((im[:keep] + quiet, clk[:keep] + quiet),
+                                        (im, clk[:keep] + quiet),
+                                        (im[:keep] + quiet, clk)):
+            self.assert_no_reading(self.read_unit(t, stopped_im, stopped_clk))
+
+    def crystal_after_clock(self, end: float, lag: float = 0.2, n: int = 200):
+        """A crystal rising ``lag`` periods after each clock rise, in a record
+        that ends ``end`` periods after a clock rise."""
+        samples = range(n * 300 + round(n * end) + 1)
+        t = [k * T / n for k in samples]
+        clk = [1.8 if (k % n) < 2 * n // 5 else 0.0 for k in samples]
+        im = [math.sin(2.0 * math.pi * (k / n - lag)) for k in samples]
+        return t, im, clk
+
+    def test_the_count_does_not_depend_on_where_the_record_ends(self):
+        for lag in (0.0025, 0.2, 0.5, 0.9975):
+            for end in (0.05, 0.25, 0.7, 0.999):
+                with self.subTest(lag=lag, end=end):
+                    out = self.read_unit(*self.crystal_after_clock(end, lag))
+                    self.assertEqual(out["xtal_cycles"], 256)
+                    self.assertTrue(out["one_per_cycle"])
+
+    def test_delaying_a_pulse_across_a_crystal_crossing_breaks_one_per_cycle(self):
+        t, im, clk = self.crystal_after_clock(0.85, lag=0.03)
+        for cycle in (15, 150):
+            with self.subTest(cycle=cycle):
+                moved = clk.copy()
+                i = cycle * 200
+                moved[i:i + 92] = [0.0] * 12 + [1.8] * 80  # delay by 0.06 T
+                out = self.read_unit(t, im, moved)
+                self.assertEqual(out["xtal_cycles"], 256)
+                self.assertTrue(out["complete"] and out["toggles_once_per_period"])
+                self.assertEqual(out["one_per_cycle"], cycle == 15)
+                self.assertFalse(out["window_one_per_cycle"])
+                self.assertEqual(out["saved_window_s"], [1.0e-3 - t[-1], 1.0e-3])
+
+    def test_a_larger_delay_within_one_crystal_cycle_preserves_the_count(self):
+        t, im, clk = self.crystal_after_clock(0.85, lag=0.6)
+        i = 150 * 200
+        clk[i:i + 140] = [0.0] * 60 + [1.8] * 80  # delay by 0.3 T
+        out = self.read_unit(t, im, clk)
+        self.assertEqual(out["xtal_cycles"], 256)
+        self.assertTrue(out["one_per_cycle"] and out["window_one_per_cycle"])
+
+    def test_one_missing_final_rise_is_a_stopped_trace(self):
+        t, im, clk = self.crystal_after_clock(0.2525, lag=0.9025)
+        for k in range(200 * 300 - 100, len(t)):  # the rises at period 300 are gone
+            clk[k] = 0.0
+        for k in range(round(200 * 299.9025) - 50, len(t)):
+            im[k] = -1.0
+        self.assert_no_reading(self.read_unit(t, im, clk))
+        # The crystal alone, then the clock alone.
+        whole = self.crystal_after_clock(0.2525, lag=0.9025)
+        self.assert_no_reading(self.read_unit(t, im, whole[2]))
+        self.assert_no_reading(self.read_unit(t, whole[1], clk))
+
+    def test_one_missing_final_fall_is_a_stopped_trace(self):
+        t, im, clk = self.crystal_after_clock(0.85, lag=0.03)
+        self.assertTrue(self.read_unit(t, im, clk)["complete"])
+        i = 200 * 300 + 20  # both signals have risen and are still high
+        held_clk = clk[:i] + [clk[i]] * (len(t) - i)
+        held_im = im[:i] + [im[i]] * (len(t) - i)
+        self.assert_no_reading(self.read_unit(t, im, held_clk))
+        self.assert_no_reading(self.read_unit(t, held_im, clk))
+
+    def test_level_limits_and_extrema_use_the_same_periods_as_duty(self):
+        t, im, clk = self.crystal_after_clock(0.85)
+        # Distort the prefix and the partial cycle after the final measured rise.
+        for cycle in (15, 300):
+            i = cycle * 200
+            clk[i:i + 80] = [1.0] * 80
+            clk[i + 80:i + 160] = [0.6] * 80
+            clk[i + 5], clk[i + 90] = 2.4, -0.4
+        out = self.read_unit(t, im, clk)
+        self.assertEqual((out["high_level_min_v"], out["low_level_max_v"]), (1.8, 0.0))
+        self.assertEqual((out["clk_max_v"], out["clk_min_v"]), (1.8, 0.0))
+        # Both the first (44) and last (299) whole clock periods contribute.
+        clk[44 * 200:44 * 200 + 80] = [1.4] * 80
+        clk[299 * 200 + 80:300 * 200] = [0.2] * 120
+        clk[44 * 200 + 5], clk[299 * 200 + 90] = 2.1, -0.2
+        out = self.read_unit(t, im, clk)
+        self.assertEqual((out["high_level_min_v"], out["low_level_max_v"]), (1.4, 0.2))
+        self.assertEqual((out["clk_max_v"], out["clk_min_v"]), (2.1, -0.2))
+
+    def test_a_gap_inside_the_record_has_no_reading(self):
+        t, im, clk = self.trace()
+        self.assertIsNone(self.read_unit(t, im, clk)["record_problem"])
+        at = 200 * 150
+        out = self.read_unit(*(w[:at] + w[at + 200:] for w in (t, im, clk)))
+        self.assertIn("maximum step", out["record_problem"])
+        self.assert_no_reading(out)
+
+    def test_a_damaged_or_short_record_has_no_reading(self):
+        t, im, clk = self.trace()
+        nan = list(clk)
+        nan[len(nan) // 2] = math.nan
+        back = list(t)
+        back[1000] = back[999]
+        for bad in ((t, im, nan), (back, im, clk)):
+            out = self.read_unit(*bad)
+            self.assertIsNotNone(out["record_problem"])
+            self.assert_no_reading(out)
+        w = {"time": t, "vd": im, "im": im, "clock": clk, "charge": t}
+        with patch.object(run, "read_raw", return_value=w):  # ends long before 1 ms
+            out = periodic.freq("fn200", Path("unit"))
+        self.assertIn("short of", out["record_problem"])
+        self.assert_no_reading(out)
+
+    def test_a_tail_only_unit_gives_no_startup_times(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "inputs.json").write_text(json.dumps(
+                {"campaign": "tran-fn200", "deck_sha256": {"fn200": "x"}}))
+            argv = ["periodic.py", "start", "fn200", str(tmp), str(tmp)]
+            verified = ({"netlist_sha256": "abc"}, {"fn200": tmp})
+            with patch.object(sys, "argv", argv), \
+                 patch.object(run, "campaign_inputs", return_value=verified), \
+                 self.assertRaisesRegex(ValueError, "not a startup unit"):
+                periodic.main()
+            self.assertFalse((tmp / "start-fn200.json").exists())
+            with self.assertRaisesRegex(ValueError, "periodic.py freq"):
+                run.collect_tran(tmp, "fn200", tmp)
+
+    def test_a_tail_deck_differs_only_in_what_it_keeps(self):
+        pdk = DeckTests.pdk
+        for name in ("n200", "n400", "h100", "h200", "s100", "s200"):
+            full = run.tran_deck(pdk, name).splitlines()[1:]
+            tail = run.tran_deck(pdk, f"f{name}").splitlines()[1:]
+            changed = [a for a, b in zip(full, tail) if a != b]
+            self.assertEqual(len(full), len(tail))
+            self.assertEqual([line.split()[0] for line in changed], [".options", "tran"])
 
 
 class DeckTests(unittest.TestCase):
