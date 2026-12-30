@@ -146,30 +146,11 @@ def deck(pdk, process, res, cap, removed=False, circuits=CIRCUITS, *, netlist=No
     ])
 
 
-def write_request(directory: Path, units: dict, campaign: str, inputs: dict) -> None:
-    """``units`` is ``{id: (deck text, outputs)}``."""
-    directory.mkdir(parents=True, exist_ok=True)
+def write_campaign(directory: Path, units: dict[str, run.DeckUnit], campaign: str,
+                   inputs: dict, *, batch: dict) -> None:
     if (directory / "out").exists() or (directory / "report.json").exists():
         raise ValueError(f"{directory}: existing simulation results, use a fresh deck directory")
-    transient = campaign == "high-esr"
-    spiceinit = [x for x in (SIM / "spiceinit").read_text().splitlines()
-                 if x and not x.startswith("*")] + ["set num_threads=1"]
-    decks = []
-    hashes = {}
-    for uid, (text, outputs) in units.items():
-        content = text.encode()
-        (directory / f"{uid}.spice").write_bytes(content)
-        hashes[uid] = hashlib.sha256(content).hexdigest()
-        decks.append({"id": uid, "deck": f"{uid}.spice", "outputs": outputs,
-                      "timeout_s": 7000 if transient else 1200})
-    request = {
-        "backend": "batch", "models": {"pdk": "sky130A"}, "decks": decks,
-        "options": {"ngspice_init": spiceinit, "max_workers": min(len(decks), 8)},
-    }
-    # A deck list states its whole-job bound; transients need the long profile.
-    request["batch"] = ({"image_profile": "simlong", "job_timeout_s": 7150,
-                         "max_job_seconds": 7200} if transient else {"job_timeout_s": 3500})
-    (directory / "request.json").write_text(json.dumps(request, indent=2) + "\n")
+    hashes = run.write_request(directory, units, max_workers=8, batch=batch)
     run.dump(directory / "inputs.json", {**inputs, "campaign": campaign, "deck_sha256": hashes})
 
 
@@ -179,11 +160,11 @@ def write_decks(campaign: str, directory: Path) -> None:
     netlist = source.decode()
     units = {
         unit_id(p, r, c): (deck(pdk, p, r, c, campaign == "removed", netlist=netlist),
-                           ["op.txt", "ac.txt"])
+                           ["op.txt", "ac.txt"], 1200)
         for p in PROCESSES for r, c in PASSIVES
     }
-    write_request(directory, units, campaign,
-                  {"netlist_sha256": hashlib.sha256(source).hexdigest()})
+    inputs = {"netlist_sha256": hashlib.sha256(source).hexdigest()}
+    write_campaign(directory, units, campaign, inputs, batch={"job_timeout_s": 3500})
 
 
 campaign_inputs = run.campaign_inputs
@@ -550,10 +531,10 @@ def esr_decks(record: Path, directory: Path, *, only=(), stop: float | None = No
     units = {}
     for uid, case in cases.items():
         div = ESR_DIV * (2 if uid.endswith("_half") else 1)
-        units[uid] = (esr_deck(pdk, case, div, netlist=netlist, stop=stop), ["out.raw"])
-    write_request(directory, units, "high-esr", {
-        **inputs, "cases": cases, "seed_a": run.I_SEED, "stop_s": stop,
-        "steps_per_period": ESR_DIV, "exports_per_period": ESR_EXPORT})
+        units[uid] = (esr_deck(pdk, case, div, netlist=netlist, stop=stop), ["out.raw"], 7000)
+    inputs.update(cases=cases, seed_a=run.I_SEED, stop_s=stop,
+                  steps_per_period=ESR_DIV, exports_per_period=ESR_EXPORT)
+    write_campaign(directory, units, "high-esr", inputs, batch=run.SIMLONG_BATCH)
 
 
 def esr_collect(record: Path, directory: Path, output_record: Path | None = None) -> None:

@@ -41,6 +41,8 @@ from harness.pdk import find_pdk  # noqa: E402
 
 NETLIST = REPO / "design" / "netlist" / "pierce_osc.spice"
 PERIOD = 1.0 / 24e6
+SIMLONG_BATCH = {"image_profile": "simlong", "job_timeout_s": 7150, "max_job_seconds": 7200}
+DeckUnit = tuple[str, list[str], float]  # deck text, requested outputs, timeout in seconds
 
 #: Capacitance from each pin to ground outside the netlist: board capacitor,
 #: 2 pF pad with ESD and 0.5 pF stray (draft spec in PR #9). The netlist holds
@@ -344,7 +346,7 @@ def neg_points(campaign: str):
             yield f"neg_{name}_{process}_{temp}_{vdd}", name, process, temp, vdd
 
 
-def units(campaign: str, pdk) -> dict[str, tuple[str, list[str], float]]:
+def units(campaign: str, pdk) -> dict[str, DeckUnit]:
     """``{unit id: (deck, outputs, timeout_s)}``."""
     out: dict = {}
     if campaign == "op":
@@ -373,9 +375,9 @@ def units(campaign: str, pdk) -> dict[str, tuple[str, list[str], float]]:
     return out
 
 
-def write_decks(campaign: str, directory: Path) -> None:
-    pdk = find_pdk()
-    netlist = NETLIST.read_bytes()
+def write_request(directory: Path, units: dict[str, DeckUnit], *, max_workers: int,
+                  batch: dict | None = None) -> dict[str, str]:
+    """Write the KLT request in unit order and return the SHA-256 of each deck."""
     directory.mkdir(parents=True, exist_ok=True)
     spiceinit = [
         line for line in (SIM / "spiceinit").read_text().splitlines()
@@ -383,21 +385,32 @@ def write_decks(campaign: str, directory: Path) -> None:
     ]
     spiceinit.append("set num_threads=1")
     decks = []
-    for uid, (deck, outputs, timeout) in units(campaign, pdk).items():
-        (directory / f"{uid}.spice").write_text(deck)
-        decks.append({"id": uid, "deck": f"{uid}.spice", "outputs": outputs,
+    hashes = {}
+    for uid, (deck, outputs, timeout) in units.items():
+        filename = f"{uid}.spice"
+        content = deck.encode()
+        (directory / filename).write_bytes(content)
+        hashes[uid] = hashlib.sha256(content).hexdigest()
+        decks.append({"id": uid, "deck": filename, "outputs": outputs,
                       "timeout_s": timeout})
     request = {
         "backend": "batch",
         "models": {"pdk": "sky130A"},
         "decks": decks,
-        "options": {"ngspice_init": spiceinit, "max_workers": min(len(decks), 16)},
+        "options": {"ngspice_init": spiceinit, "max_workers": min(len(decks), max_workers)},
     }
-    if campaign.startswith(("tran-", "clk-")):
-        request["batch"] = {"image_profile": "simlong", "job_timeout_s": 7150,
-                            "max_job_seconds": 7200}
+    if batch is not None:
+        request["batch"] = batch
     (directory / "request.json").write_text(json.dumps(request, indent=2) + "\n")
-    write_inputs(directory, campaign, netlist)
+    return hashes
+
+
+def write_decks(campaign: str, directory: Path) -> None:
+    pdk = find_pdk()
+    netlist = NETLIST.read_bytes()
+    batch = SIMLONG_BATCH if campaign.startswith(("tran-", "clk-")) else None
+    hashes = write_request(directory, units(campaign, pdk), max_workers=16, batch=batch)
+    write_inputs(directory, campaign, netlist, hashes)
 
 
 def read_raw(path: Path) -> dict[str, list[float]]:
@@ -619,12 +632,10 @@ def provenance(directory: Path, report: Path | None, unit_ids, *,
     return info
 
 
-def write_inputs(directory: Path, campaign: str, netlist: bytes) -> None:
+def write_inputs(directory: Path, campaign: str, netlist: bytes, hashes: dict[str, str]) -> None:
     """Record, at generation time, the netlist the decks were built from."""
     if NETLIST.read_bytes() != netlist:
         raise ValueError(f"{NETLIST}: changed while the decks were being written")
-    request = json.loads((directory / "request.json").read_text())
-    hashes = deck_hashes(directory, (deck["id"] for deck in request["decks"]))
     dump(directory / "inputs.json", {"campaign": campaign, "deck_sha256": hashes,
                                      "netlist_sha256": hashlib.sha256(netlist).hexdigest()})
 

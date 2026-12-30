@@ -103,27 +103,13 @@ def forced_deck(pdk, name: str, current: float, f: float, div: int) -> str:
 
 def write_decks(grid: str, directory: Path) -> None:
     pdk = find_pdk()
-    directory.mkdir(parents=True, exist_ok=True)
-    spiceinit = [
-        line for line in (run.SIM / "spiceinit").read_text().splitlines()
-        if line and not line.startswith("*")
-    ]
-    spiceinit.append("set num_threads=1")
     netlist = run.NETLIST.read_bytes()
-    decks = []
-    for uid, (name, current, f, div) in unit_ids(grid).items():
-        (directory / f"{uid}.spice").write_text(forced_deck(pdk, name, current, f, div))
-        decks.append({"id": uid, "deck": f"{uid}.spice", "outputs": ["out.raw"],
-                      "timeout_s": 3500})
-    request = {
-        "backend": "batch",
-        "models": {"pdk": "sky130A"},
-        "decks": decks,
-        "options": {"ngspice_init": spiceinit, "max_workers": min(len(decks), 16)},
-        "batch": {"image_profile": "simlong", "job_timeout_s": 7150, "max_job_seconds": 7200},
+    units = {
+        uid: (forced_deck(pdk, name, current, f, div), ["out.raw"], 3500)
+        for uid, (name, current, f, div) in unit_ids(grid).items()
     }
-    (directory / "request.json").write_text(json.dumps(request, indent=2) + "\n")
-    run.write_inputs(directory, f"orbit-{grid}", netlist)
+    hashes = run.write_request(directory, units, max_workers=16, batch=run.SIMLONG_BATCH)
+    run.write_inputs(directory, f"orbit-{grid}", netlist, hashes)
 
 
 def measure_unit(w: dict, name: str, current: float, f: float) -> dict:
