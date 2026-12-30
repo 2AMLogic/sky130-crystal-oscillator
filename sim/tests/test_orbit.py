@@ -434,6 +434,24 @@ class FreqReadingTests(unittest.TestCase):
     def test_a_full_record_is_read(self):
         out = self.read_unit(*self.trace())
         self.assertTrue(out["complete"] and out["record_problem"] is None)
+        self.assertEqual(out["window_amplitude"]["periods"], 256)
+        self.assertEqual(out["window_amplitude"]["window_s"], out["window_s"])
+
+    def test_current_and_swing_cover_each_of_the_measured_clock_periods(self):
+        t, sine, clk = self.crystal_after_clock(0.85, lag=0)
+        # The measured cycles are 44..299. Include a smaller first cycle, a
+        # larger last cycle, and different current and voltage amplitudes.
+        current = {15: 7, 44: 0.5, 299: 1.5, 300: 7}
+        voltage = {15: 8, 44: 2, 299: 0.25, 300: 8}
+        im = [v * current.get(k // 200, 1) for k, v in enumerate(sine)]
+        vd = [v * voltage.get(k // 200, 1) for k, v in enumerate(sine)]
+        out = periodic.freq_reading(t, im, clk, 1.8, 200, vd=vd)
+        amplitude = out["window_amplitude"]
+        self.assertEqual(amplitude["periods"], 256)
+        self.assertEqual(amplitude["window_s"], out["window_s"])
+        self.assertAlmostEqual(amplitude["irms_a"][0], 0.5 / math.sqrt(2), delta=1e-4)
+        self.assertAlmostEqual(amplitude["irms_a"][1], 1.5 / math.sqrt(2), delta=1e-4)
+        self.assertEqual(amplitude["vpp_v"], [0.5, 4.0])
 
     def test_a_clock_or_crystal_that_stops_has_no_reading(self):
         t, im, clk = self.trace()

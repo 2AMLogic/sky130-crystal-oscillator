@@ -1,0 +1,360 @@
+{
+  "schema_version": 4,
+  "mode": "decks",
+  "backend": "batch",
+  "engine": "ngspice",
+  "status": "pass",
+  "unit_count": 8,
+  "passed": 8,
+  "errored": 0,
+  "timed_out": 0,
+  "units": [
+    {
+      "id": "S_i6350_t200",
+      "status": "pass",
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_s": 102.062,
+      "engine_version": "47",
+      "deck": "S_i6350_t200.spice",
+      "deck_sha256": "4be5f7cfd64b9643b87d0acab10fb4f96f975212e44b921a2dbc8d4647ab60a5",
+      "stdout": "S_i6350_t200/stdout.bin",
+      "stderr": "S_i6350_t200/stderr.bin",
+      "outputs": [
+        "out.raw"
+      ],
+      "missing_outputs": [],
+      "host_resolved": [
+        "$PDK_ROOT/sky130A/libs.tech/combined/sky130.lib.spice"
+      ],
+      "diagnostics": [],
+      "output_sha256": {
+        "out.raw": "57d62b6a12d53d99c247ccd04a4b2c2722c01b67499776ff951381e3c14659f7"
+      },
+      "input_sha256": {},
+      "include_sha256": {},
+      "stdout_sha256": null,
+      "stderr_sha256": null
+    },
+    {
+      "id": "S_i6350_t400",
+      "status": "pass",
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_s": 171.319,
+      "engine_version": "47",
+      "deck": "S_i6350_t400.spice",
+      "deck_sha256": "42f4fc9830d4927f441306ed1c689062f952a10253d871560b8f12b98668ad92",
+      "stdout": "S_i6350_t400/stdout.bin",
+      "stderr": "S_i6350_t400/stderr.bin",
+      "outputs": [
+        "out.raw"
+      ],
+      "missing_outputs": [],
+      "host_resolved": [
+        "$PDK_ROOT/sky130A/libs.tech/combined/sky130.lib.spice"
+      ],
+      "diagnostics": [],
+      "output_sha256": {
+        "out.raw": "15b55c4e6f754c9db451bdb490b06a57ea058faaaf7ee7848b3fd4c8dbc4eb50"
+      },
+      "input_sha256": {},
+      "include_sha256": {},
+      "stdout_sha256": null,
+      "stderr_sha256": null
+    },
+    {
+      "id": "S_i6550_t200",
+      "status": "pass",
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_s": 102.014,
+      "engine_version": "47",
+      "deck": "S_i6550_t200.spice",
+      "deck_sha256": "f1fbf4803ce4a836eee954ee38928b3be3c15e292ddb6a1b1b46814c81cc0e71",
+      "stdout": "S_i6550_t200/stdout.bin",
+      "stderr": "S_i6550_t200/stderr.bin",
+      "outputs": [
+        "out.raw"
+      ],
+      "missing_outputs": [],
+      "host_resolved": [
+        "$PDK_ROOT/sky130A/libs.tech/combined/sky130.lib.spice"
+      ],
+      "diagnostics": [],
+      "output_sha256": {
+        "out.raw": "ef09cc95daa3b037c22d51bec2841e378a7f434b8ddae34ae96dab0b817ff934"
+      },
+      "input_sha256": {},
+      "include_sha256": {},
+      "stdout_sha256": null,
+      "stderr_sha256": null
+    },
+    {
+      "id": "S_i6550_t400",
+      "status": "pass",
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_s": 171.423,
+      "engine_version": "47",
+      "deck": "S_i6550_t400.spice",
+      "deck_sha256": "60d7c6114a35ae48f6051d04ab8f7e96186c29ce301ead312b28452f3c59e8e0",
+      "stdout": "S_i6550_t400/stdout.bin",
+      "stderr": "S_i6550_t400/stderr.bin",
+      "outputs": [
+        "out.raw"
+      ],
+      "missing_outputs": [],
+      "host_resolved": [
+        "$PDK_ROOT/sky130A/libs.tech/combined/sky130.lib.spice"
+      ],
+      "diagnostics": [],
+      "output_sha256": {
+        "out.raw": "982ac4ce0a8c0284ff7ca49e2100116ed43c37218419ea492198e8a009d161b5"
+      },
+      "input_sha256": {},
+      "include_sha256": {},
+      "stdout_sha256": null,
+      "stderr_sha256": null
+    },
+    {
+      "id": "S_i6750_t200",
+      "status": "pass",
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_s": 103.999,
+      "engine_version": "47",
+      "deck": "S_i6750_t200.spice",
+      "deck_sha256": "18a32888a8b83dd535a6ea815beb662331bcfe80faf886f383c2462815f20fe4",
+      "stdout": "S_i6750_t200/stdout.bin",
+      "stderr": "S_i6750_t200/stderr.bin",
+      "outputs": [
+        "out.raw"
+      ],
+      "missing_outputs": [],
+      "host_resolved": [
+        "$PDK_ROOT/sky130A/libs.tech/combined/sky130.lib.spice"
+      ],
+      "diagnostics": [],
+      "output_sha256": {
+        "out.raw": "f9d1166cfb4ddef3a906c0f00e7e8cb50c2425dbda004b730135c2a4ba4de6eb"
+      },
+      "input_sha256": {},
+      "include_sha256": {},
+      "stdout_sha256": null,
+      "stderr_sha256": null
+    },
+    {
+      "id": "S_i6750_t400",
+      "status": "pass",
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_s": 171.098,
+      "engine_version": "47",
+      "deck": "S_i6750_t400.spice",
+      "deck_sha256": "139cb3887ac1b0fc987befc9aac0de65d19c0d0726822e51bdaa2be6eb3ecdc0",
+      "stdout": "S_i6750_t400/stdout.bin",
+      "stderr": "S_i6750_t400/stderr.bin",
+      "outputs": [
+        "out.raw"
+      ],
+      "missing_outputs": [],
+      "host_resolved": [
+        "$PDK_ROOT/sky130A/libs.tech/combined/sky130.lib.spice"
+      ],
+      "diagnostics": [],
+      "output_sha256": {
+        "out.raw": "4b20fe918c56267e5c81f74d3741f2cb66bea6a773dabbcef485714aa785c358"
+      },
+      "input_sha256": {},
+      "include_sha256": {},
+      "stdout_sha256": null,
+      "stderr_sha256": null
+    },
+    {
+      "id": "S_i6950_t200",
+      "status": "pass",
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_s": 104.585,
+      "engine_version": "47",
+      "deck": "S_i6950_t200.spice",
+      "deck_sha256": "1c705b0cf9e15f1c7d2b5e4e77b203d1505f8028a9e940e05562e411b5200caa",
+      "stdout": "S_i6950_t200/stdout.bin",
+      "stderr": "S_i6950_t200/stderr.bin",
+      "outputs": [
+        "out.raw"
+      ],
+      "missing_outputs": [],
+      "host_resolved": [
+        "$PDK_ROOT/sky130A/libs.tech/combined/sky130.lib.spice"
+      ],
+      "diagnostics": [],
+      "output_sha256": {
+        "out.raw": "981fa0ff79013301b7cbcf78aa04542d1528103727b0354d7ea455764b3744ec"
+      },
+      "input_sha256": {},
+      "include_sha256": {},
+      "stdout_sha256": null,
+      "stderr_sha256": null
+    },
+    {
+      "id": "S_i6950_t400",
+      "status": "pass",
+      "exit_code": 0,
+      "timed_out": false,
+      "duration_s": 170.737,
+      "engine_version": "47",
+      "deck": "S_i6950_t400.spice",
+      "deck_sha256": "9fc0b8afe21f68b8cfdfb823faaf0a95587c2330a4c4ca69ab33e2c2fe87aeed",
+      "stdout": "S_i6950_t400/stdout.bin",
+      "stderr": "S_i6950_t400/stderr.bin",
+      "outputs": [
+        "out.raw"
+      ],
+      "missing_outputs": [],
+      "host_resolved": [
+        "$PDK_ROOT/sky130A/libs.tech/combined/sky130.lib.spice"
+      ],
+      "diagnostics": [],
+      "output_sha256": {
+        "out.raw": "15774d5acce34cdd4abf72d2489ee859992e7f98706a3ab3d8983c2d0d22df15"
+      },
+      "input_sha256": {},
+      "include_sha256": {},
+      "stdout_sha256": null,
+      "stderr_sha256": null
+    }
+  ],
+  "outdir": {
+    "path": null,
+    "scope": "external"
+  },
+  "environment": {
+    "engine": "ngspice",
+    "engine_version": "47",
+    "ngspice_binary": "/usr/local/bin/ngspice",
+    "klt_version": "0.10.9",
+    "max_workers": 8,
+    "threads_per_worker": 1,
+    "ngspice_init": {
+      "source": "request",
+      "lines": [
+        "set num_threads=1",
+        "set ngbehavior=hsa",
+        "set ng_nomodcheck",
+        "set num_threads=1"
+      ],
+      "sha256": "sha256:bf3cb49fb06953d897f4ada90b336b3ba4f01fb04c2a4e5bbf3efa81531b9df6"
+    },
+    "engine_host": "worker",
+    "remote": {
+      "provider": "aws-batch-fleet",
+      "job_id": "klt-sim-b87961f4cf49",
+      "capacity": "spot",
+      "image_profile": "simlong",
+      "region": "us-east-1",
+      "instance_type": "m6i.4xlarge",
+      "lifecycle": "spot",
+      "spot": true,
+      "state": "done",
+      "exit_code": "0",
+      "concurrency": "1",
+      "physical_cores": "8",
+      "elapsed_seconds": 184,
+      "runner_klt_version": "0.10.9",
+      "client_klt_version": "0.10.17.dev447+g2de17c9b9cf9",
+      "runner_compatibility": "match",
+      "runner_request_features": {
+        "required": [
+          "options.ngspice_init",
+          "decks[] options.ngspice_init",
+          "decks"
+        ],
+        "missing": [],
+        "status": "supported"
+      },
+      "worker_environment": {
+        "capture": "ok",
+        "simulator": {
+          "requested_binary": "ngspice",
+          "binary_source": "PATH",
+          "selected_path": "/usr/local/bin/ngspice",
+          "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Sat Dec 26 16:39:28 UTC 2026\n******\n",
+          "version_probe": "ok",
+          "binary_sha256": "8b94cdad49b3cf0e3ff5ce20421ac44e9051e6aa4f1756d1d6144542ac3aaa3c",
+          "binary_kind": "binary"
+        },
+        "pdk": {
+          "variant": "sky130A",
+          "root": "/opt/pdk",
+          "stamp_scheme": "sources-sha256",
+          "stamp_sha256": "4ca10280ae9f293aa1ff69f0060a52e0026929111bda881503717469b429ce67",
+          "stamp_text": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+          "models_staged": false,
+          "stamp_scope": "executed",
+          "install": null,
+          "store_layout": "flat"
+        },
+        "cpu_model": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+        "omp_num_threads": null,
+        "image_manifest": null,
+        "model_inputs": null,
+        "model_inputs_closure": null,
+        "diagnostics": [],
+        "pdk_stamp_comparison": {
+          "status": "match"
+        },
+        "ngspice_init": {
+          "source": "request",
+          "lines": [
+            "set num_threads=1",
+            "set ngbehavior=hsa",
+            "set ng_nomodcheck",
+            "set num_threads=1"
+          ],
+          "sha256": "sha256:bf3cb49fb06953d897f4ada90b336b3ba4f01fb04c2a4e5bbf3efa81531b9df6"
+        },
+        "threads_per_worker": 1
+      },
+      "runner_model_inputs": null,
+      "capacity_wait": {
+        "requested_s": 600.0,
+        "source": "flag",
+        "waited_s": 66.513,
+        "attempts": 2
+      },
+      "client_submitted_at": "2026-12-30T10:44:40.467718Z",
+      "client_launched_at": "2026-12-30T10:53:07.052196Z",
+      "client_status_terminal_at": "2026-12-30T10:56:17.541476Z",
+      "client_collected_at": "2026-12-30T10:56:19.793402Z",
+      "job_ceiling": {
+        "basis": "caller_job_timeout",
+        "unit_count": 8,
+        "per_unit_timeout_s": 3500.0,
+        "overhead_s": 0.0,
+        "job_bound_s": 7150.0,
+        "max_job_seconds": 7200.0,
+        "max_job_seconds_source": "request",
+        "exceeds_ceiling": false,
+        "check": "warn",
+        "max_units_per_job": 8,
+        "recommended_hosts": 1,
+        "image_profile": "simlong"
+      },
+      "models_lib_comparison": {
+        "status": "not_comparable",
+        "reason": "runner_hash_unavailable"
+      }
+    },
+    "engine_build": {
+      "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Sat Dec 26 16:39:28 UTC 2026\n******",
+      "binary_sha256": "8b94cdad49b3cf0e3ff5ce20421ac44e9051e6aa4f1756d1d6144542ac3aaa3c",
+      "probe": "ok",
+      "reason": null,
+      "binary_kind": "binary",
+      "launcher_target": null,
+      "launcher_target_sha256": null
+    }
+  }
+}
