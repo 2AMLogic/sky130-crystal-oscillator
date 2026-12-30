@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "sha256": "2947390c53b4f75415bb26248a6da6ca478624a19c14652d628a20ca5ba5203b",
+      "size": 70705666,
+      "kind": "evidence",
+      "producer": {
+        "tool": "klt",
+        "version": "0.10.16.dev541+ge96ed5910d8b",
+        "loom.repo": "2AMLogic/sky130-crystal-oscillator",
+        "commit": "b915eaebfc031751b0c3c9b912676818c1636cc4"
+      },
+      "uri": "artifact:evidence/2AMLogic__sky130-crystal-oscillator/29/2947390c53b4f75415bb26248a6da6ca478624a19c14652d628a20ca5ba5203b",
+      "name": "issue16/s-klt-sim-78b5090125b9.tar.gz",
+      "media_type": "application/gzip"
+    },
+    {
+      "sha256": "1da5aee5b7c4934921e6cce7b9ea4bcabafefa93cf67ead67827eaa2ec538737",
+      "size": 354303915,
+      "kind": "evidence",
+      "producer": {
+        "tool": "klt",
+        "version": "0.10.17.dev216+g4ac442252d42",
+        "loom.repo": "2AMLogic/sky130-crystal-oscillator",
+        "commit": "b915eaebfc031751b0c3c9b912676818c1636cc4"
+      },
+      "uri": "artifact:evidence/2AMLogic__sky130-crystal-oscillator/1d/1da5aee5b7c4934921e6cce7b9ea4bcabafefa93cf67ead67827eaa2ec538737",
+      "name": "issue16/transients-klt-sim-ae737b725d68.tar.gz",
+      "media_type": "application/gzip"
+    }
+  ]
+}

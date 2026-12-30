@@ -1,0 +1,133 @@
+{
+  "backend": "batch",
+  "models": {
+    "pdk": "sky130A"
+  },
+  "decks": [
+    {
+      "id": "n200",
+      "deck": "n200.spice",
+      "outputs": [
+        "out.raw"
+      ],
+      "timeout_s": 7000
+    },
+    {
+      "id": "n400",
+      "deck": "n400.spice",
+      "outputs": [
+        "out.raw"
+      ],
+      "timeout_s": 7000
+    },
+    {
+      "id": "h100",
+      "deck": "h100.spice",
+      "outputs": [
+        "out.raw"
+      ],
+      "timeout_s": 7000
+    },
+    {
+      "id": "h200",
+      "deck": "h200.spice",
+      "outputs": [
+        "out.raw"
+      ],
+      "timeout_s": 7000
+    },
+    {
+      "id": "s100",
+      "deck": "s100.spice",
+      "outputs": [
+        "out.raw"
+      ],
+      "timeout_s": 7000
+    },
+    {
+      "id": "s200",
+      "deck": "s200.spice",
+      "outputs": [
+        "out.raw"
+      ],
+      "timeout_s": 7000
+    },
+    {
+      "id": "nfail",
+      "deck": "nfail.spice",
+      "outputs": [
+        "out.raw"
+      ],
+      "timeout_s": 7000
+    },
+    {
+      "id": "hfail",
+      "deck": "hfail.spice",
+      "outputs": [
+        "out.raw"
+      ],
+      "timeout_s": 7000
+    },
+    {
+      "id": "fn200",
+      "deck": "fn200.spice",
+      "outputs": [
+        "out.raw"
+      ],
+      "timeout_s": 7000
+    },
+    {
+      "id": "fn400",
+      "deck": "fn400.spice",
+      "outputs": [
+        "out.raw"
+      ],
+      "timeout_s": 7000
+    },
+    {
+      "id": "fh100",
+      "deck": "fh100.spice",
+      "outputs": [
+        "out.raw"
+      ],
+      "timeout_s": 7000
+    },
+    {
+      "id": "fh200",
+      "deck": "fh200.spice",
+      "outputs": [
+        "out.raw"
+      ],
+      "timeout_s": 7000
+    },
+    {
+      "id": "fs100",
+      "deck": "fs100.spice",
+      "outputs": [
+        "out.raw"
+      ],
+      "timeout_s": 7000
+    },
+    {
+      "id": "fs200",
+      "deck": "fs200.spice",
+      "outputs": [
+        "out.raw"
+      ],
+      "timeout_s": 7000
+    }
+  ],
+  "options": {
+    "ngspice_init": [
+      "set ngbehavior=hsa",
+      "set ng_nomodcheck",
+      "set num_threads=1"
+    ],
+    "max_workers": 14
+  },
+  "batch": {
+    "image_profile": "simlong",
+    "job_timeout_s": 7150,
+    "max_job_seconds": 7200
+  }
+}
