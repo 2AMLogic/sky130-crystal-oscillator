@@ -23,6 +23,7 @@ SOURCE = HERE.parent / "2026-12-31-03"
 NETLIST_SHA256 = "9d16fd9a862edf1bb1068c82ae4cbb50f9cc4c95507983111d7f86899cc442d0"
 ENGINE_VERSION = "47"
 GROUPS = ("frequency", "orbit", "startup", "standby", "passive", "passive-orbit", "control", "clock-control")
+SEED_PREFIX = "* passive seed "
 
 
 def load(path):
@@ -96,7 +97,24 @@ def passive_seed(unit):
             "irms_a": unit["clock"]["window_amplitude"]["irms_a"]}
 
 
-def plans(group):
+def check_receipt(group, meta, info):
+    if info.get("exit_code") != 0:
+        raise ValueError("simulator receipt lacks a successful exit")
+    if info.get("job_id") == "local-54-" + group:
+        # Local subprocess receipts record the exit code directly.
+        info = {"unit_status": "pass", **info}
+    elif not (info.get("job_id") or "").startswith("klt-sim-"):
+        raise ValueError("missing or invalid fleet job ID")
+    pvt.check_report(group, meta, info)
+
+
+def orbit_grid(rms):
+    # The real-Q current only seeds the independent forced-port search.
+    center = math.sqrt(2) * sum(rms) / 2
+    return [center * factor for factor in pvt.AROUND]
+
+
+def plans(group, work=None):
     measured = load(SOURCE / "startup-cases.json.gz")
     previous = load(SOURCE / "summary.json")
     required, _ = pvt.required_cases()
@@ -110,24 +128,29 @@ def plans(group):
     unbracketed = {uid for uid, case in measured.items() if "no stable root" in case["reason"]}
     sigma = pvt.growth_rates()
     if group in ("orbit", "passive-orbit"):
+        seed_lines = {}
         if group == "orbit":
             seeds = {uid: measured[uid]["clock"]["window_amplitude"]["irms_a"]
                      for uid in freq | missed | unbracketed}
         else:
             trials = passive_trials(measured)
-            saved = load(HERE / "passive-seeds.json")
+            seed_file = (work or HERE) / "passive-seeds.json"
+            saved = load(seed_file if seed_file.is_file() else HERE / "passive-seeds.json")
             if {uid: row["condition"] for uid, row in saved.items()} != trials:
                 raise ValueError("passive orbit selection differs from the real-Q trials")
             seeds = {uid: row["irms_a"] for uid, row in saved.items()}
+            if work is not None and seed_file.is_file():
+                # The worker's deck hash covers the exact seed receipt, even if
+                # two different trials happened to measure the same current.
+                seed_lines = {uid: SEED_PREFIX + json.dumps(row, sort_keys=True, separators=(",", ":")) + "\n"
+                              for uid, row in saved.items()}
         for uid, rms in sorted(seeds.items()):
             c = required[uid]
-            # Only a search seed. The independent forced-port solves must
-            # bracket R_m at both steps and retain interpolation uncertainty.
-            center = math.sqrt(2) * sum(rms) / 2
-            grid = [center * factor for factor in pvt.AROUND]
+            grid = orbit_grid(rms)
             for i, current in enumerate(grid):
                 for div in pvt.periodic.DIVS:
-                    yield f"{uid}_i{i}_t{div}", pvt.forced_deck(pdk, c, current, div, netlist), {
+                    deck = pvt.forced_deck(pdk, c, current, div, netlist)
+                    yield f"{uid}_i{i}_t{div}", seed_lines.get(uid, "") + deck, {
                         "condition": c, "div": div, "grid_a": grid, "current_a": current}
     elif group == "frequency":
         for uid in sorted(freq):
@@ -185,7 +208,7 @@ def write_unit(group, dest, plan):
 
 
 def write(group, dest, selected=None):
-    units = {plan[0]: plan for plan in plans(group)}
+    units = {plan[0]: plan for plan in plans(group, dest)}
     return [write_unit(group, dest, units[k]) for k in dict.fromkeys(selected or units)]
 
 
@@ -199,7 +222,7 @@ def deck_outputs(deck):
 
 def write_jobs(group, dest, selected=None):
     """One ``klt sim`` request per batch job; ``collect.py --fleet`` reads them back."""
-    units = {plan[0]: plan for plan in plans(group)}
+    units = {plan[0]: plan for plan in plans(group, dest)}
     ids = list(dict.fromkeys(selected or units))
     netlist = pvt.run.NETLIST.read_bytes()
     long = group in LONG

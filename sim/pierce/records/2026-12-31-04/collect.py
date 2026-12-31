@@ -1,6 +1,7 @@
-"""Reduce locally simulated decks, verifying source, condition and waveform identities."""
+"""Reduce local and fleet simulations, verifying source, condition and waveform identities."""
 import argparse
 import hashlib
+import json
 import math
 import os
 import tempfile
@@ -80,22 +81,33 @@ def reduce(path, group, plan):
     if (campaign.load(path / "meta.json") != dict(meta, uid=uid, kind=group, deck_sha256=digest)
             or (path / "deck.spice").read_text() != deck or info["deck_sha256"] != digest
             or info["netlist_sha256"] != campaign.NETLIST_SHA256 or info["pdk_stamp"] != pvt.find_pdk().version
-            or info["engine_version"] != campaign.ENGINE_VERSION or info["exit_code"] != 0
+            or info["engine_version"] != campaign.ENGINE_VERSION
             or info["job_id"] != "local-54-" + group
             or info["ngspice_init"] != campaign.ngspice_init()
             or (path / ".spiceinit").read_text().splitlines() != info["ngspice_init"]):
         raise ValueError(f"{uid}: input, worker or simulator receipt mismatch")
 
-    return measure(path, group, uid, meta, info)
+    campaign.check_receipt(group, meta, info)
+    return measure(path, group, uid, meta, info, path / "deck.spice")
 
 
-def measure(path, group, uid, meta, info):
+def measure(path, group, uid, meta, info, deck_path):
     """Numerical measurements of one unit whose inputs have been verified."""
     def read(raw):
-        return pvt.run.read_raw(raw, expected_sha256=info["output_sha256"][raw.name])
+        return pvt.run.read_raw(raw, expected_sha256=pvt.waveform_digest(info, raw.name))
 
     if group in ("orbit", "passive-orbit"):
         data = pvt.orbit_unit(path, meta, read)
+        if group == "passive-orbit":
+            deck = deck_path.read_bytes()
+            if hashlib.sha256(deck).hexdigest() != info["deck_sha256"]:
+                raise ValueError(f"{uid}: passive orbit deck differs from its receipt")
+            title = deck.split(b"\n", 1)[0].decode()
+            if title.startswith(campaign.SEED_PREFIX):
+                data["passive_seed"] = json.loads(title.removeprefix(campaign.SEED_PREFIX))
+            elif info["job_id"] != "local-54-passive-orbit":
+                # Untagged decks used the original record's search currents.
+                data["passive_seed"] = campaign.load(campaign.HERE / "passive-seeds.json")[pvt.key(meta["condition"])]
     elif group == "standby":
         data = pvt.standby_unit(path, meta, read)
     elif group in ("frequency", "clock-control"):
@@ -119,7 +131,11 @@ def store(cache, group, uid, data):
     with tempfile.TemporaryDirectory(dir=target.parent) as scratch:
         temporary = Path(scratch) / target.name
         pvt.run.dump(temporary, data)
-        os.replace(temporary, target)
+        try:
+            os.link(temporary, target)
+        except FileExistsError:
+            if campaign.load(target) != campaign.load(temporary):
+                raise ValueError(f"{target}: conflicting reduction for {uid}; collect the repeat in a fresh cache")
     print(group, uid, flush=True)
 
 
@@ -131,32 +147,50 @@ def collect_fleet(work, cache, groups):
                 continue
             meta = campaign.load(where / "meta.json")
             report = campaign.load(where / "report.json")
-            outputs = {n for u in meta for n in campaign.deck_outputs((where / f"{u}.spice").read_text())}
+            outputs = {name for unit in meta.values() for name in pvt.waveform_names(group, unit)}
             info, dirs = pvt.run.campaign_inputs(where, group, meta, outputs, report)
             results = {u["id"]: u for u in report["units"]}
+            if len(results) != len(report["units"]):
+                raise ValueError(f"{where}: duplicate unit in simulator report")
             if (info["netlist_sha256"] != campaign.NETLIST_SHA256 or info["pdk_stamp"] != pvt.find_pdk().version
-                    or info["engine_version"] != campaign.ENGINE_VERSION or not info["job_id"]):
+                    or info["engine_version"] != campaign.ENGINE_VERSION
+                    or not (info["job_id"] or "").startswith("klt-sim-")):
                 raise ValueError(f"{where}: netlist, worker or simulator mismatch")
             for uid, path in dirs.items():
                 result = results.get(uid, {})
-                if result.get("exit_code") != 0 or result.get("deck_sha256") != meta[uid]["deck_sha256"]:
-                    print(group, uid, "not reduced: unit failed or unreported", flush=True)
+                digest = info["deck_sha256"][uid]
+                if meta[uid]["deck_sha256"] != digest:
+                    raise ValueError(f"{uid}: metadata belongs to another deck")
+                if result.get("deck_sha256") != digest:
+                    print(group, uid, "not reduced: deck digest missing or different", flush=True)
                     continue
                 receipt = {k: info.get(k) for k in (*pvt.PROVENANCE, "job_id")}
-                receipt.update(deck_sha256=meta[uid]["deck_sha256"], exit_code=0,
-                               output_sha256=result["output_sha256"])
+                receipt.update(deck_sha256=digest, exit_code=result.get("exit_code"),
+                               unit_status=result.get("status"), timed_out=result.get("timed_out"),
+                               output_sha256=result.get("output_sha256"))
+                try:
+                    campaign.check_receipt(group, meta[uid], receipt)
+                except ValueError as exc:
+                    print(group, uid, "not reduced:", exc, flush=True)
+                    continue
                 unit_meta = {k: v for k, v in meta[uid].items() if k not in ("uid", "kind", "deck_sha256")}
-                store(cache, group, uid, measure(path, group, uid, unit_meta, receipt))
+                store(cache, group, uid, measure(path, group, uid, unit_meta, receipt, where / f"{uid}.spice"))
 
 
 def collect(work, cache, groups, *, new_only=False):
     for group in groups:
-        for plan in campaign.plans(group):
+        for plan in campaign.plans(group, work):
             uid = plan[0]
             path = work / group / uid
             target = cache / group / (uid + ".json.gz")
-            if not (path / "receipt.json").exists() or (new_only and target.exists()):
+            receipt = path / "receipt.json"
+            if not receipt.exists():
                 continue
+            if new_only and target.exists():
+                existing = campaign.load(target)
+                if (existing["provenance"] == campaign.load(receipt)
+                        and all(existing.get(k) == v for k, v in plan[2].items())):
+                    continue
             store(cache, group, uid, reduce(path, group, plan))
 
 
@@ -167,6 +201,7 @@ def passive_seeds(cache, target):
         unit = campaign.load(cache / "passive" / (uid + ".json.gz"))
         if unit["condition"] != c or unit["uid"] != uid or unit["kind"] != "passive":
             raise ValueError(f"{uid}: wrong passive trial")
+        campaign.check_receipt("passive", unit, unit["provenance"])
         seeds[uid] = campaign.passive_seed(unit)
     pvt.run.dump(target, seeds)
 

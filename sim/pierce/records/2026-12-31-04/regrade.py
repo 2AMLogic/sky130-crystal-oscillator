@@ -46,6 +46,29 @@ def baseline(required):
     return measured, standby
 
 
+def verify_measurements(units):
+    """Bind each passive orbit point to the real-Q receipt that supplied its grid."""
+    for uid, unit in units.items():
+        kind, info = unit["kind"], unit["provenance"]
+        campaign.check_receipt(kind, unit, info)
+        if kind != "passive-orbit":
+            continue
+        key = pvt.key(unit["condition"])
+        seed = unit.get("passive_seed")
+        if "passive_seed" not in unit and info["job_id"] == "local-54-passive-orbit":
+            # The original local reductions predate per-deck seed metadata.
+            seed = load(HERE / "passive-seeds.json").get(key)
+        trial = units.get(key)
+        if not trial or trial["kind"] != "passive" or seed != campaign.passive_seed(trial):
+            raise ValueError(f"{uid}: passive orbit seed differs from the measured real-Q input")
+        grid = campaign.orbit_grid(seed["irms_a"])
+        div = unit["div"]
+        points = {f"{key}_i{i}_t{div}": current for i, current in enumerate(grid)}
+        if (seed["condition"] != unit["condition"] or div not in pvt.periodic.DIVS
+                or unit["grid_a"] != grid or uid not in points or unit["current_a"] != points[uid]):
+            raise ValueError(f"{uid}: forced current or grid differs from the passive orbit seed")
+
+
 def pack(cache, destination):
     """Keep numerical measurements. Fold the full-cycle envelopes against their named reference."""
     units = {}
@@ -55,6 +78,7 @@ def pack(cache, destination):
         if uid in units:
             raise ValueError(f"duplicate unit {uid}")
         units[uid] = unit
+    verify_measurements(units)
     for unit in units.values():
         if "cycles" not in unit:
             continue
@@ -225,18 +249,12 @@ def regrade(directory, inputs):
     fleet_attempt = load(HERE / "fleet-attempt.json")
     standby_targets = {uid for uid, case in old_standby.items() if case["reason"] == "not shown settled when EN fell"}
     units = load(inputs)
-    if any(u["kind"] == "passive-orbit" for u in units.values()):
-        saved_seeds = load(HERE / "passive-seeds.json")
-        actual = {uid: campaign.passive_seed(u) for uid, u in units.items() if u["kind"] == "passive"}
-        if actual != saved_seeds:
-            raise ValueError("passive orbit seeds differ from the measured real-Q inputs")
+    verify_measurements(units)
     orbits = {}
     for uid, u in units.items():
         c = u["condition"]
         key = pvt.key(c)
-        job = u["provenance"]["job_id"]
         if (u["uid"] != uid or c != required[key]
-                or not (job == "local-54-" + u["kind"] or job.startswith("klt-sim-"))
                 or any(u["provenance"][k] != prior["provenance"][k] for k in ("netlist_sha256", "pdk_stamp", "engine_version"))):
             raise ValueError(f"{uid}: incompatible unit identity, condition or provenance")
         if u["kind"] in ("orbit", "passive-orbit"):

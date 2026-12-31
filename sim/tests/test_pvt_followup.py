@@ -2,7 +2,6 @@
 import csv
 import gzip
 import hashlib
-import json
 import math
 import sys
 import tempfile
@@ -46,10 +45,25 @@ class SettledDutyTests(unittest.TestCase):
         self.assertEqual(regrade.grade.duty_from_suffix(self.suffix(missing=14), measurement), "incomplete")
 
 
+def returned_job(job, waveform, *, job_id="klt-sim-test", stamp="stamp"):
+    """A passing fleet report with one valid, single-sample rawfile per unit."""
+    raw = b"No. Variables: 1\nNo. Points: 1\nVariables:\n0 time time\nBinary:\n" + bytes(8)
+    digest = hashlib.sha256(raw).hexdigest()
+    units = []
+    for uid, meta in campaign.load(job / "meta.json").items():
+        path = job / "out" / uid / waveform
+        path.parent.mkdir(parents=True)
+        path.write_bytes(raw)
+        units.append({"id": uid, "deck_sha256": meta["deck_sha256"], "status": "pass",
+                      "exit_code": 0, "output_sha256": {waveform: digest}})
+    return {"units": units, "environment": {"engine_version": "47", "remote": {
+        "job_id": job_id, "worker_environment": {"pdk": {"stamp_text": stamp}}}}}
+
+
 class FleetTests(unittest.TestCase):
     """A group goes to the fleet as ``klt sim`` requests and comes back bound to its decks."""
 
-    def plans(self, group):
+    def plans(self, group, work=None):
         for i in range(20):
             yield f"u{i:02d}", f"* deck {i}\nwrite tail.raw vd im clock\n", {"div": 200}
 
@@ -67,28 +81,138 @@ class FleetTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(campaign, "plans", self.plans):
             work, cache = Path(tmp) / "work", Path(tmp) / "cache"
             job = campaign.write_jobs("frequency", work, ["u00", "u01"])[0]
-            meta = campaign.load(job / "meta.json")
-            units = []
-            for uid, m in meta.items():
-                (job / "out" / uid).mkdir(parents=True)
-                (job / "out" / uid / "tail.raw").write_bytes(b"x")
-                units.append({"id": uid, "deck_sha256": m["deck_sha256"], "exit_code": int(uid == "u01"),
-                              "output_sha256": {"tail.raw": hashlib.sha256(b"x").hexdigest()}})
-            report = {"units": units, "environment": {"engine_version": "47", "remote": {
-                "job_id": "klt-sim-test", "worker_environment": {"pdk": {"stamp_text": "stamp"}}}}}
-            (job / "report.json").write_text(json.dumps(report))
+            report = returned_job(job, "tail.raw")
+            report["units"][1]["exit_code"] = 1
+            pvt.run.dump(job / "report.json", report)
             with mock.patch.object(collect.pvt, "find_pdk", return_value=SimpleNamespace(version="stamp")), \
-                    mock.patch.object(collect, "measure", lambda path, group, uid, m, info: info):
+                    mock.patch.object(collect, "clock_unit", return_value={"reading": 1}):
                 collect.collect_fleet(work, cache, ["frequency"])
                 self.assertEqual([p.name for p in cache.rglob("*.gz")], ["u00.json.gz"])
-                self.assertEqual(campaign.load(cache / "frequency/u00.json.gz")["job_id"], "klt-sim-test")
+                info = campaign.load(cache / "frequency/u00.json.gz")["provenance"]
+                self.assertEqual((info["job_id"], info["unit_status"]), ("klt-sim-test", "pass"))
                 report["environment"]["engine_version"] = "46"
-                (job / "report.json").write_text(json.dumps(report))
+                pvt.run.dump(job / "report.json", report)
                 with self.assertRaisesRegex(ValueError, "simulator mismatch"):
                     collect.collect_fleet(work, cache, ["frequency"])
 
+    def test_failed_or_unverifiable_fleet_units_never_enter_the_cache(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(campaign, "plans", self.plans), \
+                mock.patch.object(pvt, "find_pdk", return_value=SimpleNamespace(version="stamp")), \
+                mock.patch.object(collect, "clock_unit") as measure:
+            work, cache = Path(tmp) / "work", Path(tmp) / "cache"
+            job = campaign.write_jobs("frequency", work, ["u00"])[0]
+            report = returned_job(job, "tail.raw")
+            good, = report["units"]
+            for change in ({"status": "error"}, {"status": None}, {"timed_out": True},
+                           {"output_sha256": {}}, {"output_sha256": {"tail.raw": None}},
+                           {"output_sha256": {"tail.raw": "bad"}}):
+                with self.subTest(change=change):
+                    pvt.run.dump(job / "report.json", {**report, "units": [{**good, **change}]})
+                    collect.collect_fleet(work, cache, ["frequency"])
+                    measure.assert_not_called()
+                    self.assertFalse(list(cache.rglob("*.gz")))
+            (job / "out/u00/tail.raw").write_bytes(b"changed")
+            pvt.run.dump(job / "report.json", report)
+            with self.assertRaisesRegex(ValueError, "tail.raw: waveform differs"):
+                collect.collect_fleet(work, cache, ["frequency"])
+            measure.assert_not_called()
+            self.assertFalse(list(cache.rglob("*.gz")))
+
+    def test_recollecting_a_unit_never_overwrites_a_conflicting_receipt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = Path(tmp)
+            first = {"uid": "u00", "kind": "clock-control", "reading": 1, "provenance": {
+                "job_id": "klt-sim-first", "deck_sha256": "a" * 64, "output_sha256": {"tail.raw": "b" * 64}}}
+
+            def store(unit):
+                collect.store(cache, "clock-control", "u00", unit)
+
+            store(first)
+            target = cache / "clock-control/u00.json.gz"
+            original = target.read_bytes()
+            store(first)
+            for change in ({"job_id": "klt-sim-next"}, {"deck_sha256": "c" * 64},
+                           {"output_sha256": {"tail.raw": "d" * 64}}):
+                with self.subTest(change=change), self.assertRaisesRegex(ValueError, "conflicting reduction"):
+                    store({**first, "reading": 2, "provenance": {**first["provenance"], **change}})
+                self.assertEqual(target.read_bytes(), original)
+
 
 class RecordTests(unittest.TestCase):
+    def test_every_waveform_used_by_the_reducer_requires_its_own_digest(self):
+        required = {"startup": ("out.raw", "tail.raw", "solver.raw"), "passive": ("out.raw", "tail.raw", "solver.raw"),
+                    "standby": ("fall.raw", "window.raw"), "orbit": ("out.raw",), "passive-orbit": ("out.raw",),
+                    "control": ("out.raw",), "frequency": ("tail.raw",), "clock-control": ("tail.raw",)}
+        units = {u["kind"]: u for u in regrade.load(RECORD / "measurements.json.gz").values()}
+        for kind, names in required.items():
+            unit = units[kind]
+            receipt = dict(unit["provenance"], job_id="klt-sim-repeat", unit_status="pass")
+            for name in names:
+                with self.subTest(group=kind, waveform=name), self.assertRaisesRegex(ValueError, name):
+                    hashes = {**receipt["output_sha256"], name: None}
+                    campaign.check_receipt(kind, unit, {**receipt, "output_sha256": hashes})
+        clock = units["frequency"]
+        clock["provenance"]["job_id"] = "klt-sim-old-cache"
+        with self.assertRaisesRegex(ValueError, "unit status"):
+            regrade.verify_measurements({clock["uid"]: clock})
+
+    def test_fleet_passive_repeat_binds_the_generated_grid_to_its_own_trial(self):
+        archive = regrade.load(RECORD / "measurements.json.gz")
+        trials = {uid: u for uid, u in archive.items() if u["kind"] == "passive"}
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            cache = work / "reductions"
+            for uid, trial in trials.items():
+                trial["provenance"].update(job_id="klt-sim-trials", unit_status="pass")
+                # A fresh measurement, including a slightly different search current.
+                trial["provenance"]["output_sha256"]["tail.raw"] = "d" * 64
+                amplitude = trial["clock"]["window_amplitude"]
+                amplitude["irms_a"] = [i * 1.000001 for i in amplitude["irms_a"]]
+                times = trial.pop("startup_measurement")["times"]
+                trial["cycles"] = [[times["record_end_s"], times["tail_vpp_v"], times["tail_irms_a"]]]
+                pvt.run.dump(cache / "passive" / (uid + ".json.gz"), trial)
+            collect.passive_seeds(cache, work / "passive-seeds.json")
+            pdk = SimpleNamespace(version=trial["provenance"]["pdk_stamp"])
+            with mock.patch.object(pvt, "find_pdk", return_value=pdk), \
+                    mock.patch.object(pvt, "circuit", return_value=["* test circuit"]):
+                job, = campaign.write_jobs("passive-orbit", work)
+            meta = campaign.load(job / "meta.json")
+            self.assertEqual(len(meta), 24)
+            for uid, point in meta.items():
+                self.assertNotEqual(point["grid_a"], archive[uid]["grid_a"])
+                self.assertIn(f"Im xin xout sin(0 {point['current_a']!r} ", (job / f"{uid}.spice").read_text())
+            report = returned_job(job, "out.raw", job_id="klt-sim-orbits", stamp=pdk.version)
+            pvt.run.dump(job / "report.json", report)
+            # Supply the recorded port measurements while exercising the real job and cache paths.
+            with mock.patch.object(pvt, "find_pdk", return_value=pdk), \
+                    mock.patch.object(pvt, "orbit_unit", side_effect=lambda path, m, read: archive[path.name].copy()):
+                collect.collect_fleet(work, cache, ["passive-orbit"])
+
+            packed = work / "record/measurements.json.gz"
+            regrade.pack(cache, packed)
+            regrade.regrade(packed.parent, packed)
+            cases = campaign.load(packed.parent / "startup-cases.json.gz")
+            for key in trials:
+                case = cases[key]
+                self.assertEqual(case["input"]["job_id"], "klt-sim-trials")
+                self.assertEqual({r["job_id"] for r in case["orbit_inputs"].values()}, {"klt-sim-orbits"})
+                self.assertEqual(case["verdict"]["DRIVE"], "pass")
+
+            units = campaign.load(packed)
+            uid = next(iter(meta))
+            point = units[uid]
+            for change in ({"input": {**point["passive_seed"]["input"], "job_id": "klt-sim-other"}},
+                           {"tail_sha256": "e" * 64}):
+                with self.subTest(change=change), self.assertRaisesRegex(ValueError, "real-Q input"):
+                    foreign = {**point["passive_seed"], **change}
+                    regrade.verify_measurements({**units, uid: {**point, "passive_seed": foreign}})
+            with self.assertRaisesRegex(ValueError, "current or grid"):
+                regrade.verify_measurements({**units, uid: {**point, "grid_a": archive[uid]["grid_a"]}})
+            deck = job / f"{uid}.spice"
+            deck.write_text(deck.read_text().replace("klt-sim-trials", "klt-sim-other"))
+            with self.assertRaisesRegex(ValueError, "decks differ"):
+                pvt.run.campaign_inputs(job, "passive-orbit", meta, ["out.raw"])
+
     def test_repeat_cannot_cross_a_load_or_pad_condition(self):
         units = regrade.load(RECORD / "measurements.json.gz")
         coarse, fine = (units[f"lc0_t{d}"] for d in (200, 400))

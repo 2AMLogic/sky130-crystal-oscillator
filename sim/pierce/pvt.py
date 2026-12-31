@@ -600,6 +600,10 @@ REDUCE = {"start": start_unit, "standby": standby_unit, "scan": orbit_unit, "orb
 
 
 def waveform_names(kind: str, meta: dict) -> tuple[str, ...]:
+    if kind in ("frequency", "clock-control"):
+        return ("tail.raw",)
+    if kind in ("startup", "passive"):
+        return ("out.raw", "tail.raw", "solver.raw")
     if kind == "standby":
         return ("fall.raw",) if meta["run"] == "ctl-enabled" else ("fall.raw", "window.raw")
     if kind == "start" and not meta.get("esr_ohm"):
@@ -607,22 +611,28 @@ def waveform_names(kind: str, meta: dict) -> tuple[str, ...]:
     return ("out.raw",)
 
 
+def waveform_digest(info: dict, name: str) -> str:
+    hashes = info.get("output_sha256")
+    digest = hashes.get(name) if isinstance(hashes, dict) else None
+    if not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest):
+        raise ValueError(f"{name}: missing waveform digest in simulator report")
+    return digest
+
+
 def check_report(kind: str, meta: dict, info: dict) -> None:
     if info.get("unit_status") != "pass":
         raise ValueError(f"simulator report unit status: {info.get('unit_status')}")
     if info.get("timed_out") or info.get("exit_code") not in (0, None):
         raise ValueError("simulator report records a timeout or unsuccessful exit")
-    hashes = info.get("output_sha256") or {}
     for name in waveform_names(kind, meta):
-        if not re.fullmatch("[0-9a-f]{64}", hashes.get(name) or ""):
-            raise ValueError(f"{name}: missing waveform digest in simulator report")
+        waveform_digest(info, name)
 
 
 def reduce_one(job: tuple) -> None:
     kind, uid, unit, meta, info, target = job
 
     def verified_raw(path):
-        return run.read_raw(path, expected_sha256=info["output_sha256"][path.name])
+        return run.read_raw(path, expected_sha256=waveform_digest(info, path.name))
 
     try:
         check_report(kind, meta, info)

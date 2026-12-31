@@ -190,7 +190,29 @@ python3 collect.py --fleet "$work" "$work/reductions" frequency
 `campaign.py GROUP DIR` prints one submission command for each job of a group.
 The other groups are listed by `campaign.py --help`. `--debug-unit UID` runs a
 single unit locally, and `collect.py` without `--fleet` reduces it.
-Both collection paths check each deck against its recorded digest and
-read waveforms by their reported SHA-256. With the full set of local
-reductions, `python3 regrade.py --pack "$work/reductions" --out "$work/record"`
-recomputes the compact archive and the combined grades.
+Both collection paths check each deck and waveform against its reported SHA-256.
+Fleet units also need a passing status, a zero exit code and no timeout.
+Recollecting an identical reduction is safe. Collect a different run of the same
+unit in a fresh cache. The collector rejects conflicting receipts before writing.
+
+To repeat the four real-Q passive trials and their forced-orbit grids, run
+the submission commands printed by each `campaign.py` call and wait for
+their reports before collecting that group.
+
+```sh
+python3 campaign.py passive "$work"
+# Submit the passive jobs and wait for their reports.
+python3 collect.py --fleet "$work" "$work/reductions" passive --passive-seeds "$work/passive-seeds.json"
+python3 campaign.py passive-orbit "$work"
+# Submit the passive-orbit jobs and wait for their reports.
+python3 collect.py --fleet "$work" "$work/reductions" passive-orbit
+```
+
+With `$work/passive-seeds.json` present, each orbit deck includes its trial's
+condition, job ID, deck and tail hashes, and measured RMS-current interval.
+The worker's deck hash covers that seed. Packing and grading check the seed and
+forced-current grid against the selected trial. An empty work directory uses
+the committed seed manifest to reproduce the original decks.
+
+`python3 regrade.py --pack "$work/reductions" --out "$work/record"` writes
+the compact measurements and grades for the collected units.
