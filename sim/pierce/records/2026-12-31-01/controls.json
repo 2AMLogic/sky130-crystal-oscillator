@@ -1,0 +1,168 @@
+{
+ "+200 ppm clock": {
+  "row": "FREQ",
+  "verdict": "fail"
+ },
+ "0.2-0.8 VDD swing": {
+  "row": "DUTY / LEVEL",
+  "verdict": "fail"
+ },
+ "2 mA RMS in 60 ohm": {
+  "row": "DRIVE",
+  "verdict": "fail"
+ },
+ "2.1 ms N start-up": {
+  "row": "START",
+  "verdict": "fail"
+ },
+ "60 % duty": {
+  "row": "DUTY / LEVEL",
+  "verdict": "fail"
+ },
+ "coverage without 1.62 V": {
+  "row": "SUPPLY / EN",
+  "verdict": "incomplete"
+ },
+ "coverage without 16 MHz": {
+  "row": "CRYSTAL",
+  "verdict": "incomplete"
+ },
+ "coverage without 32 MHz": {
+  "row": "CRYSTAL",
+  "verdict": "incomplete"
+ },
+ "ctl-clkhigh": {
+  "check": "clock",
+  "clk_10_110us_max_v": 1.8,
+  "row": "SUPPLY / EN",
+  "verdict": "fail",
+  "xin_v": [
+   -8.95614212423324e-09,
+   8.346661572308984e-09
+  ],
+  "xout_v": [
+   -3.81782733967826e-09,
+   1.3492861368341805e-08
+  ]
+ },
+ "ctl-enabled": {
+  "check": "clock",
+  "clk_10_110us_max_v": 1.802564001512382,
+  "row": "SUPPLY / EN",
+  "verdict": "fail",
+  "xin_v": [
+   0.25857735686486194,
+   0.6799448479205239
+  ],
+  "xout_v": [
+   0.1899842860527683,
+   0.7057435013750251
+  ]
+ },
+ "ctl-noclamp-xin": {
+  "check": "pins",
+  "clk_10_110us_max_v": 1.9312430952090386e-07,
+  "row": "SUPPLY / EN",
+  "verdict": "fail",
+  "xin_v": [
+   0.5813869369534911,
+   0.5814203291411307
+  ],
+  "xout_v": [
+   0.00033096867680223893,
+   0.0003339390872164396
+  ]
+ },
+ "ctl-noclamp-xout": {
+  "check": "pins",
+  "clk_10_110us_max_v": 1.730943761758772e-07,
+  "row": "SUPPLY / EN",
+  "verdict": "fail",
+  "xin_v": [
+   0.00037385940081573546,
+   0.0003775075780576304
+  ],
+  "xout_v": [
+   0.5814484383340118,
+   0.5814756677410124
+  ]
+ },
+ "doubled clock": {
+  "row": "CRYSTAL",
+  "verdict": "fail"
+ },
+ "high-ESR H": {
+  "condition": {
+   "cap": "nom",
+   "cl_pf": 12,
+   "crystal": "H",
+   "f_mhz": 24,
+   "pad_xin": 2,
+   "pad_xout": 2,
+   "process": "tt",
+   "res": "nom",
+   "temp_c": 25,
+   "vdd": 1.8
+  },
+  "decay": {
+   "clock_edges_last_quarter": 0,
+   "clock_edges_total": 4,
+   "im_peak_a_per_eighth": [
+    3.1836898467967264e-08,
+    3.4670050844094856e-09,
+    1.7457014850011082e-09,
+    8.755786488875806e-10,
+    4.391080576204911e-10,
+    2.2099426343332525e-10,
+    1.1039046629090052e-10,
+    5.57476809847171e-11
+   ],
+   "reason": "",
+   "verdict": "fail"
+  },
+  "r_m_ohm": 713.463936820962,
+  "row": "START (section 4)",
+  "verdict": "fail"
+ },
+ "high-ESR N": {
+  "condition": {
+   "cap": "nom",
+   "cl_pf": 10,
+   "crystal": "N",
+   "f_mhz": 24,
+   "pad_xin": 2,
+   "pad_xout": 2,
+   "process": "tt",
+   "res": "nom",
+   "temp_c": 25,
+   "vdd": 1.8
+  },
+  "decay": {
+   "clock_edges_last_quarter": 0,
+   "clock_edges_total": 4,
+   "im_peak_a_per_eighth": [
+    3.945119505817411e-08,
+    3.12445354018626e-09,
+    4.2930997234887045e-10,
+    5.985788882192415e-11,
+    8.200148232281198e-12,
+    1.1439957126036588e-12,
+    1.5772943126819338e-13,
+    2.1590687671759233e-14
+   ],
+   "reason": "",
+   "verdict": "fail"
+  },
+  "r_m_ohm": 2048.5355632089518,
+  "row": "START (section 4)",
+  "verdict": "fail"
+ },
+ "nominal trace (must pass)": {
+  "row": "all",
+  "verdict": "pass"
+ },
+ "slow-settling trace": {
+  "row": "START",
+  "verdict": "fail"
+ }
+}
