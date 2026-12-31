@@ -33,13 +33,19 @@ Design stage: schematic-sim
      — describing what this repo has produced and recorded evidence for, never
      what it is aiming at. One token; not a range, not a hedge, not prose. -->
 
-**First candidate simulated at schematic level.** A netlist
-([`design/`](design/)) and its first simulation record
-([`sim/pierce/`](sim/pierce/)) exist. No row of the draft table below is shown
-as met yet, nothing has been taped out, and nothing has been measured.
+**Schematic-level verification.** The current [Pierce netlist](design/netlist/pierce_osc.spice)
+passed the AC portion of MARGIN at all 33,750 run 1 conditions, including the
+passive and pad capacitance sweeps
+([record 2026-12-30-06](sim/pierce/records/2026-12-30-06/README.md)).
+Typical-corner clock measurements on earlier netlists passed the duty check
+for N and H. FREQ remained incomplete because the halved-step repeat could
+not be resolved to ±10 ppm
+([record 2026-12-30-07](sim/pierce/records/2026-12-30-07/README.md)).
+The current netlist still needs its own settled clock measurements, the
+large-signal PVT and standby campaign, and the mismatch campaign.
 
-**What does not exist yet:** no xschem schematic, no oscillator layout, and no
-simulation over passive corners, pad capacitance or mismatch.
+The design is represented by a SPICE netlist. Oscillator layout, tape-out
+and silicon measurements are pending.
 
 **Not being built yet, and what it waits on:**
 
@@ -88,7 +94,9 @@ spec differ, the spec governs. Only the load capacitance row is marked
 | RMS period jitter | OPEN ([#5](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/5)) | — | no demonstrated method |
 | Area, load capacitors included | ≤ 0.030 mm² (estimate) | ≤ 0.015 mm² | DR-0001; [#6](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/6) draws the capacitor |
 
-`OPEN` means no value is proposed. No row has been met or simulated on a circuit.
+`OPEN` means no value is proposed. The simulation records above document
+coverage of individual checks. Issue #12 tracks which of the seven rows awaiting
+circuit test results can be submitted for ratification.
 
 A separate EE reviewer and a separate market reviewer, neither the author of the
 PR or of the design, read centrally pinned instructions and record their reviews
@@ -99,7 +107,7 @@ this repo, and a new push to the PR starts the reviews over.
 ## Repo layout
 
 ```
-design/        schematics (xschem)
+design/        circuit design and SPICE netlist
 layout/        physical verification (DRC/LVS) + its tooling; artifact locations set by the adopted flow
 measurements/  silicon characterization (empty until tape-out)
 sim/           analog testbenches + PVT corner results
