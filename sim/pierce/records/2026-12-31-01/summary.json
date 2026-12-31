@@ -158,6 +158,7 @@
   "klt-sim-b891eb4275a4",
   "klt-sim-d0ff2c4c78e7",
   "klt-sim-dae40092fd61",
+  "klt-sim-e3b9756e81b6",
   "klt-sim-ed016286996e",
   "klt-sim-fd11c64b82a2",
   "klt-sim-fd66c831c2af"
@@ -183,12 +184,12 @@
   },
   "DRIVE": {
    "counts": {
-    "incomplete": 4433,
-    "pass": 48
+    "incomplete": 4428,
+    "pass": 53
    },
    "counts_of_run_cases": {
-    "incomplete": 74,
-    "pass": 48
+    "incomplete": 69,
+    "pass": 53
    },
    "not_run": 4359,
    "required": 4481,
@@ -196,12 +197,12 @@
   },
   "DUTY / LEVEL": {
    "counts": {
-    "incomplete": 4433,
-    "pass": 48
+    "incomplete": 4428,
+    "pass": 53
    },
    "counts_of_run_cases": {
-    "incomplete": 74,
-    "pass": 48
+    "incomplete": 69,
+    "pass": 53
    },
    "not_run": 4359,
    "required": 4481,
@@ -220,12 +221,12 @@
   },
   "START": {
    "counts": {
-    "incomplete": 4433,
-    "pass": 48
+    "incomplete": 4428,
+    "pass": 53
    },
    "counts_of_run_cases": {
-    "incomplete": 74,
-    "pass": 48
+    "incomplete": 69,
+    "pass": 53
    },
    "not_run": 4359,
    "required": 4481,
