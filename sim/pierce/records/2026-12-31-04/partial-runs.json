@@ -1,0 +1,59 @@
+{
+ "cutoff_utc": "2026-12-31T17:05:54+00:00",
+ "unfinished": {
+  "quiet_H_f24_cl12_ff_rnom_cnom_t125_v198_p22": {
+   "condition": {
+    "cap": "nom",
+    "cl_pf": 12,
+    "crystal": "H",
+    "f_mhz": 24,
+    "pad_xin": 2,
+    "pad_xout": 2,
+    "process": "ff",
+    "res": "nom",
+    "temp_c": 125,
+    "vdd": 1.98
+   },
+   "deck_sha256": "8954720b12ad87b1b27241015db361c9e6876e74c2af7068f747ba01664e28f8",
+   "kind": "standby",
+   "last_reported_time_s": 0.000823859,
+   "stop_s": 0.00483657866606015
+  },
+  "xin_H_f24_cl12_ff_rnom_cnom_t125_v198_p22": {
+   "condition": {
+    "cap": "nom",
+    "cl_pf": 12,
+    "crystal": "H",
+    "f_mhz": 24,
+    "pad_xin": 2,
+    "pad_xout": 2,
+    "process": "ff",
+    "res": "nom",
+    "temp_c": 125,
+    "vdd": 1.98
+   },
+   "deck_sha256": "96338d3d9b458074d7e622f45ff6b95c383f7cf279045a35aa8c2282bd9c924a",
+   "kind": "standby",
+   "last_reported_time_s": 0.000763276,
+   "stop_s": 0.00483657866606015
+  },
+  "xout_H_f24_cl12_ff_rnom_cnom_t125_v198_p22": {
+   "condition": {
+    "cap": "nom",
+    "cl_pf": 12,
+    "crystal": "H",
+    "f_mhz": 24,
+    "pad_xin": 2,
+    "pad_xout": 2,
+    "process": "ff",
+    "res": "nom",
+    "temp_c": 125,
+    "vdd": 1.98
+   },
+   "deck_sha256": "d1108ed754699474ea0dab195834b3a7065ef44b4638d9dd52ffd5879920bd02",
+   "kind": "standby",
+   "last_reported_time_s": 0.000763159,
+   "stop_s": 0.00483657866606015
+  }
+ }
+}

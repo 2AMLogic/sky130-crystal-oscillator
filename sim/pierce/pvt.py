@@ -182,7 +182,8 @@ VECTORS = ["let vd = v(xin)-v(xout)", "let im = i(l.xx.lm)", "let clock = v(clk)
 SAVE = ".save v(xin) v(xout) i(l.xx.lm) v(clk) v(qsupply)"
 
 
-def start_deck(pdk, c: dict, div: int, stop: float, netlist: str, esr: float | None = None) -> str:
+def start_deck(pdk, c: dict, div: int, stop: float, netlist: str, esr: float | None = None,
+               *, save_solver: bool = False) -> str:
     fixture = xtal(c)
     if esr:
         fixture = fixture.with_esr(esr)
@@ -197,6 +198,7 @@ def start_deck(pdk, c: dict, div: int, stop: float, netlist: str, esr: float | N
         ".control",
         f"tran {period / EXPORT!r} {stop!r} 0 {period / div!r}",
         *VECTORS,
+        *(["write solver.raw vd im clock"] if save_solver else []),
         *slice_lines("tail.raw", f"length(time) - {TAIL_PERIODS * div}", "length(time) - 1"),
         "setplot tran1",
         "linearize vd im clock charge",
@@ -411,6 +413,14 @@ def write_decks(kind: str, directory: Path, scan: Path | None, selection: Path |
 
 # -- reduce one unit ---------------------------------------------------------------
 
+def native_tail(waves: verdicts.Waveforms, rows: list[dict]) -> dict:
+    """Arrival on whole motional cycles at solver points, through the final partial cycle."""
+    tail = run.tail_cycles(rows, waves.t, waves.clk, waves.vdd)
+    tail["last_cycle_end_s"] = rows[-1]["t_end"] if rows else None
+    tail["reaches_end"] = bool(rows and waves.t[-1] - rows[-1]["t_end"] <= rows[-1]["period"] + waves.tmax)
+    return tail
+
+
 def start_unit(unit: Path, meta: dict, read_raw=run.read_raw) -> dict:
     c, stop = meta["condition"], meta["stop_s"]
     w = read_raw(unit / "out.raw")
@@ -428,7 +438,9 @@ def start_unit(unit: Path, meta: dict, read_raw=run.read_raw) -> dict:
         out["decay"] = margin.decay(t, w["im"], w["clock"], vdd, t[-1], vd=w["vd"],
                                     export_step=1 / (c["f_mhz"] * 1e6) / EXPORT)
         return out
-    out["tail_cycles"] = run.tail_cycles(rows, t, w["clock"], vdd)
+    # The quadratic swing estimate on the T/20 export can overshoot the native
+    # extrema by more than the 1% arrival band. Retain it for comparison only.
+    out["linearized_tail"] = run.tail_cycles(rows, t, w["clock"], vdd)
     # Compact per-cycle envelope: START is graded after the orbit is known.
     out["cycles"] = [[float(f"{r['t_end']:.9g}"), float(f"{r['vpp']:.6g}"),
                       float(f"{r['irms']:.6g}")] for r in rows]
@@ -445,6 +457,9 @@ def start_unit(unit: Path, meta: dict, read_raw=run.read_raw) -> dict:
     if any(b - a > max_step * (1 + 1e-6) for a, b in pairwise(tail["time"])):
         out["tail_problem"] = "gap in solver-point clock tail"
         return out
+    native = verdicts.Waveforms(tail["time"], tail["vd"], tail["im"], tail["clock"], None,
+                                vdd, tail["time"][-1], max_step)
+    out["tail_cycles"] = native_tail(native, verdicts.cycles(native))
     out["clock"] = clock_reading(tail, c, meta["div"])
     return out
 

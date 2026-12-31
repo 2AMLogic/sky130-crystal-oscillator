@@ -2,6 +2,8 @@
 
 Campaigns for candidate v1 ([`design/netlist/pierce_osc.spice`](../../design/netlist/pierce_osc.spice)).
 Results are in [`records/`](records/) (append-only).
+The [run 2 follow-up](records/2026-12-31-04/README.md) gives the PVT and
+passive coverage, settled-orbit measurements and bounded clock repeats.
 
 ```sh
 python3 sim/pierce/run.py decks op  /tmp/op          # headroom, EN-low current

@@ -349,6 +349,10 @@ def grade_case(c: dict, units: dict) -> dict:
     if c["crystal"] == "S":
         return out
     v["DRIVE"] = orbit["verdict"]["drive"]
+    if "linearized_tail" in unit and not periodic.arrives(
+            trace_of({"tail_cycles": unit["linearized_tail"]}), interval):
+        out["reason"] = "native cycles reach the orbit but the linearized timing envelope does not"
+        return out
     cycles = [{"t_end": a, "vpp": b, "irms": i} for a, b, i in unit.get("cycles", [])]
     times = periodic.start_times(cycles, interval)
     out["start"] = {k: times[k] for k in ("t90_s", "t_settled_s", "t_settled_earliest_s", "record_end_s")}
