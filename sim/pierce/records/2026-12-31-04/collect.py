@@ -91,37 +91,56 @@ def reduce(path, group, plan):
     return measure(path, group, uid, meta, info, path / "deck.spice")
 
 
+def measure_waveforms(path, group, meta, read):
+    if group in ("orbit", "passive-orbit"):
+        return pvt.orbit_unit(path, meta, read)
+    if group == "standby":
+        return pvt.standby_unit(path, meta, read)
+    if group in ("frequency", "clock-control"):
+        return clock_unit(read(path / "tail.raw"), meta)
+    data = pvt.start_unit(path, meta, read)
+    if group != "control" and not data.get("record_problem"):
+        # Compare the old T/20 export with native solver cycles from the very same transient.
+        data["linearized_tail"]["last_cycle_end_s"] = data["cycles"][-1][0] if data["cycles"] else None
+        w = waveform(read(path / "solver.raw"), meta, from_enable=True)
+        rows = pvt.verdicts.cycles(w)
+        data.update(tail_cycles=pvt.native_tail(w, rows), duty_suffix=duty_suffix(w, rows),
+                    cycles=[[r["t_end"], r["vpp"], r["irms"]] for r in rows])
+    return data
+
+
+class WaveformReadError(ValueError):
+    """The waveform could not be authenticated or decoded."""
+
+
 def measure(path, group, uid, meta, info, deck_path):
     """Numerical measurements of one unit whose inputs have been verified."""
     def read(raw):
-        return pvt.run.read_raw(raw, expected_sha256=pvt.waveform_digest(info, raw.name))
+        try:
+            wave = pvt.run.read_raw(raw, expected_sha256=pvt.waveform_digest(info, raw.name))
+        except ValueError as exc:
+            raise WaveformReadError(str(exc)) from exc
+        if not wave["time"]:
+            raise ValueError(f"{raw.name}: empty waveform")
+        return wave
 
-    if group in ("orbit", "passive-orbit"):
-        data = pvt.orbit_unit(path, meta, read)
-        if group == "passive-orbit":
-            deck = deck_path.read_bytes()
-            if hashlib.sha256(deck).hexdigest() != info["deck_sha256"]:
-                raise ValueError(f"{uid}: passive orbit deck differs from its receipt")
-            title = deck.split(b"\n", 1)[0].decode()
-            if title.startswith(campaign.SEED_PREFIX):
-                data["passive_seed"] = json.loads(title.removeprefix(campaign.SEED_PREFIX))
-            elif info["job_id"] != "local-54-passive-orbit":
-                # Untagged decks used the original record's search currents.
-                data["passive_seed"] = campaign.load(campaign.HERE / "passive-seeds.json")[pvt.key(meta["condition"])]
-    elif group == "standby":
-        data = pvt.standby_unit(path, meta, read)
-    elif group in ("frequency", "clock-control"):
-        raw = read(path / "tail.raw")
-        data = clock_unit(raw, meta)
-    else:
-        data = pvt.start_unit(path, meta, read)
-        if group != "control" and not data.get("record_problem"):
-            # Compare the old T/20 export with native solver cycles from the very same transient.
-            data["linearized_tail"]["last_cycle_end_s"] = data["cycles"][-1][0] if data["cycles"] else None
-            w = waveform(read(path / "solver.raw"), meta, from_enable=True)
-            rows = pvt.verdicts.cycles(w)
-            data.update(tail_cycles=pvt.native_tail(w, rows), duty_suffix=duty_suffix(w, rows),
-                        cycles=[[r["t_end"], r["vpp"], r["irms"]] for r in rows])
+    try:
+        data = measure_waveforms(path, group, meta, read)
+    except WaveformReadError:
+        raise
+    except ValueError as exc:
+        data = {"record_problem": str(exc)}
+
+    if group == "passive-orbit":
+        deck = deck_path.read_bytes()
+        if hashlib.sha256(deck).hexdigest() != info["deck_sha256"]:
+            raise ValueError(f"{uid}: passive orbit deck differs from its receipt")
+        title = deck.split(b"\n", 1)[0].decode()
+        if title.startswith(campaign.SEED_PREFIX):
+            data["passive_seed"] = json.loads(title.removeprefix(campaign.SEED_PREFIX))
+        elif info["job_id"] != "local-54-passive-orbit":
+            # Untagged decks used the original record's search currents.
+            data["passive_seed"] = campaign.load(campaign.HERE / "passive-seeds.json")[pvt.key(meta["condition"])]
     return dict(data, **meta, uid=uid, kind=group, provenance=info)
 
 

@@ -192,6 +192,9 @@ The other groups are listed by `campaign.py --help`. `--debug-unit UID` runs a
 single unit locally, and `collect.py` without `--fleet` reduces it.
 Both collection paths check each deck and waveform against its reported SHA-256.
 Fleet units also need a passing status, a zero exit code and no timeout.
+A verified trace that ends too early for the measurement is saved with the
+unit's receipt and the numerical reason. Collection continues with the other
+units. The packed summary lists these diagnostics under `waveform_problems`.
 Recollecting an identical reduction is safe. Collect a different run of the same
 unit in a fresh cache. The collector rejects conflicting receipts before writing.
 
@@ -215,4 +218,6 @@ forced-current grid against the selected trial. An empty work directory uses
 the committed seed manifest to reproduce the original decks.
 
 `python3 regrade.py --pack "$work/reductions" --out "$work/record"` writes
-the compact measurements and grades for the collected units.
+the compact measurements and grades for the collected units. Packing requires
+a nonempty reduction cache and a separate new or empty output directory. It
+grades the staged record before publishing the directory.

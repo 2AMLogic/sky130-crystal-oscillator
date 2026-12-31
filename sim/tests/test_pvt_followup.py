@@ -2,11 +2,14 @@
 import csv
 import gzip
 import hashlib
+import io
 import math
 import sys
 import tempfile
 import unittest
+from array import array
 from collections import Counter
+from contextlib import redirect_stderr
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -95,6 +98,54 @@ class FleetTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "simulator mismatch"):
                     collect.collect_fleet(work, cache, ["frequency"])
 
+    def test_short_waveform_preserves_the_unit_and_the_next_clock_reading(self):
+        c = pvt.condition("H")
+        period = 1 / (c["f_mhz"] * 1e6)
+        ids = ["lc200_t200", "lc200_t400"]
+        stamp = campaign.load(campaign.SOURCE / "summary.json")["provenance"]["pdk_stamp"]
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(pvt, "find_pdk", return_value=SimpleNamespace(version=stamp)):
+            work = Path(tmp)
+            cache = work / "reductions"
+            job, = campaign.write_jobs("clock-control", work, ids)
+            report = returned_job(job, "tail.raw", stamp=stamp)
+            self.assertEqual([u["id"] for u in report["units"]], ids)
+            for receipt, div, cycles in zip(report["units"], (200, 400), (250, 500)):
+                samples = div + 1
+                points = cycles * samples + 1
+                values = array("d")
+                for i in range(points):
+                    t = i * period / samples
+                    phase = (t / period * 1.0002) % 1
+                    signal = math.sin(math.tau * phase)
+                    clock = c["vdd"] if 0.25 < phase < 0.75 else 0.0
+                    values.extend((t, signal, signal, clock))
+                raw = (f"No. Variables: 4\nNo. Points: {points}\n"
+                       "Variables:\n0 time time\n1 vd voltage\n2 im current\n3 clock voltage\n"
+                       "Binary:\n").encode() + values.tobytes()
+                (job / "out" / receipt["id"] / "tail.raw").write_bytes(raw)
+                receipt["output_sha256"]["tail.raw"] = hashlib.sha256(raw).hexdigest()
+            pvt.run.dump(job / "report.json", report)
+            collect.collect_fleet(work, cache, ["clock-control"])
+
+            output = work / "record"
+            regrade.pack(cache, output)
+            units = campaign.load(output / "measurements.json.gz")
+            self.assertEqual(set(units), set(ids))
+            short, complete = (units[uid] for uid in ids)
+            self.assertIn("short of", short["record_problem"])
+            self.assertEqual(short["provenance"]["output_sha256"], report["units"][0]["output_sha256"])
+            self.assertNotIn("clock", short)
+            self.assertTrue(complete["clock"]["complete"])
+            self.assertAlmostEqual(complete["clock"]["corrected_error_ppm"], 200, delta=25)
+            summary = campaign.load(output / "summary.json")
+            self.assertEqual(summary["waveform_problems"][ids[0]], {
+                "kind": "clock-control", "input": pvt.input_ref(short), "reason": short["record_problem"]})
+            pair = summary["controls"]["LC +200 ppm"]
+            self.assertEqual(pair["verdict"], "incomplete")
+            self.assertIn(short["record_problem"], pair["reason"])
+            self.assertEqual(pair["corrected_ppm"], [None, complete["clock"]["corrected_error_ppm"]])
+
     def test_failed_or_unverifiable_fleet_units_never_enter_the_cache(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(campaign, "plans", self.plans), \
                 mock.patch.object(pvt, "find_pdk", return_value=SimpleNamespace(version="stamp")), \
@@ -139,6 +190,45 @@ class FleetTests(unittest.TestCase):
 
 
 class RecordTests(unittest.TestCase):
+    def test_pack_requires_a_separate_output_and_a_nonempty_valid_cache(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            cache = work / "reductions"
+            out = work / "record"
+            published = work / "published"
+            published.mkdir()
+            original = (RECORD / "measurements.json.gz").read_bytes()
+            archive = published / "measurements.json.gz"
+            archive.write_bytes(original)
+            alias = work / "alias"
+            alias.symlink_to(published, target_is_directory=True)
+
+            def pack(*args):
+                argv = ["regrade.py", "--pack", str(cache), *args]
+                with mock.patch.object(sys, "argv", argv), redirect_stderr(io.StringIO()) as stderr, \
+                        self.assertRaises(SystemExit) as exit_status:
+                    regrade.main()
+                self.assertNotEqual(exit_status.exception.code, 0)
+                return stderr.getvalue()
+
+            with mock.patch.object(regrade, "HERE", published):
+                self.assertIn("--pack requires --out", pack())
+                self.assertIn("separate", pack("--out", str(alias)))
+            self.assertEqual(archive.read_bytes(), original)
+            self.assertIn("cache is not a directory", pack("--out", str(out)))
+            self.assertFalse(out.exists())
+            cache.mkdir()
+            self.assertIn("cache is empty", pack("--out", str(out)))
+            self.assertFalse(out.exists())
+
+            unit = campaign.load(RECORD / "measurements.json.gz")["lc200_t200"]
+            unit["provenance"]["engine_version"] = "wrong-engine"
+            pvt.run.dump(cache / "clock-control/lc200_t200.json.gz", unit)
+            out.mkdir()
+            self.assertIn("incompatible unit identity, condition or provenance", pack("--out", str(out)))
+            self.assertEqual(list(out.iterdir()), [])
+            self.assertEqual(list(work.glob(".pack-*")), [])
+
     def test_every_waveform_used_by_the_reducer_requires_its_own_digest(self):
         required = {"startup": ("out.raw", "tail.raw", "solver.raw"), "passive": ("out.raw", "tail.raw", "solver.raw"),
                     "standby": ("fall.raw", "window.raw"), "orbit": ("out.raw",), "passive-orbit": ("out.raw",),
@@ -189,8 +279,7 @@ class RecordTests(unittest.TestCase):
                 collect.collect_fleet(work, cache, ["passive-orbit"])
 
             packed = work / "record/measurements.json.gz"
-            regrade.pack(cache, packed)
-            regrade.regrade(packed.parent, packed)
+            regrade.pack(cache, packed.parent)
             cases = campaign.load(packed.parent / "startup-cases.json.gz")
             for key in trials:
                 case = cases[key]

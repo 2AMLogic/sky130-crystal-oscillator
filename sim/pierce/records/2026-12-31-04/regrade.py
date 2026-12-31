@@ -1,10 +1,11 @@
-"""Regrade run 2 from record 03 and the compact local measurements. No PDK needed."""
+"""Regrade run 2 from record 03 and the compact measurements. No PDK needed."""
 import argparse
 import csv
 import gzip
 import hashlib
 import io
 import math
+import tempfile
 from collections import Counter
 from pathlib import Path
 
@@ -69,8 +70,10 @@ def verify_measurements(units):
             raise ValueError(f"{uid}: forced current or grid differs from the passive orbit seed")
 
 
-def pack(cache, destination):
+def pack_measurements(cache):
     """Keep numerical measurements. Fold the full-cycle envelopes against their named reference."""
+    if not cache.is_dir():
+        raise ValueError(f"{cache}: reduction cache is not a directory")
     units = {}
     for path in sorted(cache.glob("*/*.json.gz")):
         unit = load(path)
@@ -78,6 +81,8 @@ def pack(cache, destination):
         if uid in units:
             raise ValueError(f"duplicate unit {uid}")
         units[uid] = unit
+    if not units:
+        raise ValueError(f"{cache}: reduction cache is empty")
     verify_measurements(units)
     for unit in units.values():
         if "cycles" not in unit:
@@ -97,7 +102,22 @@ def pack(cache, destination):
             unit["startup_measurement"] = dict(reference=reference, orbit_inputs=orbit["inputs"],
                                                earliest_cycle_start_s=previous if earliest is not None else None,
                                                times=times, whole_cycles=len(cycles))
-    pvt.run.dump(destination, units)
+    return units
+
+
+def pack(cache, directory):
+    """Validate a packed record in staging and publish all its files together."""
+    directory = directory.resolve()
+    if directory == HERE or (directory.exists() and (not directory.is_dir() or any(directory.iterdir()))):
+        raise ValueError(f"{directory}: packing requires a separate new or empty output directory")
+    units = pack_measurements(cache)
+    directory.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".pack-", dir=directory.parent) as scratch:
+        staged = Path(scratch) / "record"
+        inputs = staged / "measurements.json.gz"
+        pvt.run.dump(inputs, units)
+        regrade(staged, inputs)
+        staged.rename(directory)
 
 
 def compare_arrival(unit, reference):
@@ -113,12 +133,14 @@ def compare_arrival(unit, reference):
 
 
 def frequency(c, coarse, fine, orbit):
-    pair = grade.pair_agrees(coarse["clock"], fine["clock"])
-    pair.update(condition=c, verdict="incomplete", inputs=[pvt.input_ref(u) for u in (coarse, fine)],
+    units = (coarse, fine)
+    clocks = [u.get("clock", {}) for u in units]
+    pair = grade.pair_agrees(*clocks)
+    pair.update(condition=c, verdict="incomplete", inputs=[pvt.input_ref(u) for u in units],
                 orbit_inputs=orbit.get("inputs", {}),
-                corrected_ppm=[u["clock"].get("corrected_error_ppm") for u in (coarse, fine)],
-                crossing_bounds_ppm=[u["clock"].get("f_uncertainty_ppm") for u in (coarse, fine)])
-    if (any(u["condition"] != c for u in (coarse, fine)) or fine["div"] != 2 * coarse["div"]
+                corrected_ppm=[clock.get("corrected_error_ppm") for clock in clocks],
+                crossing_bounds_ppm=[clock.get("f_uncertainty_ppm") for clock in clocks])
+    if (any(u["condition"] != c for u in units) or fine["div"] != 2 * coarse["div"]
             or coarse["stop_s"] != fine["stop_s"]):
         raise ValueError(f"{pvt.key(c)}: incompatible repeat")
     reference = orbit.get("interval", {})
@@ -126,8 +148,11 @@ def frequency(c, coarse, fine, orbit):
         pair["forced_orbit_error_ppm"] = reference["frequency_error_ppm"]
     pair["settled_windows"] = [
         bool(reference and orbit["pair"]["agrees"] and grade.settled_clock(u, reference,
-             pvt.periodic.arrives(grade.trace_of(u), reference))) for u in (coarse, fine)]
-    if not all(pair["settled_windows"]):
+             pvt.periodic.arrives(grade.trace_of(u), reference))) for u in units]
+    problems = [f"{u['uid']}: {u['record_problem']}" for u in units if u.get("record_problem")]
+    if problems:
+        pair["reason"] = " | ".join(problems)
+    elif not all(pair["settled_windows"]):
         pair["reason"] = orbit.get("error", "both windows must reach the agreeing reference")
     elif not pair["agrees"]:
         pair.setdefault("reason", "repeat including both crossing bounds exceeds 10 ppm")
@@ -194,7 +219,7 @@ def clock_pairs(prior, units, orbits, cases):
         case["verdict"]["FREQ"] = pair["verdict"]
         case["freq_reason"] = pair.get("reason", "")
         if c["crystal"] != "S":
-            observed = grade.overall([grade.grade_crystal(units[k]["clock"]) for k in ids])
+            observed = grade.overall([grade.grade_crystal(units[k].get("clock", {})) for k in ids])
             if observed != "incomplete":
                 case["verdict"]["CRYSTAL"] = observed
                 case.pop("crystal_reason", None)
@@ -230,7 +255,8 @@ def control_results(units):
         if uid in units:
             unit = units[uid]
             controls[uid] = {"condition": unit["condition"], "esr_ohm": unit["esr_ohm"], "input": pvt.input_ref(unit),
-                             "decay": unit["decay"]}
+                             **({"verdict": "incomplete", "reason": unit["record_problem"]}
+                                if unit.get("record_problem") else {"decay": unit["decay"]})}
     return controls
 
 
@@ -323,6 +349,14 @@ def regrade(directory, inputs):
                    scope={"unbracketed": sorted(unbracketed), "non_arrivals": sorted(missed),
                           "standby": sorted(standby_targets), "previously_unrun_passive": len(missing_passive),
                           "new_passive_results": sorted(missing_passive & units.keys())})
+    waveform_problems = {}
+    for uid, unit in units.items():
+        reason = unit.get("record_problem") or unit.get("tail_problem") or " | ".join(
+            f"{name}: {problem}" for name, problem in unit.get("window_problems", {}).items())
+        if reason:
+            waveform_problems[uid] = {"kind": unit["kind"], "input": pvt.input_ref(unit), "reason": reason}
+    if waveform_problems:
+        summary["waveform_problems"] = waveform_problems
     outcomes = Counter()
     for uid in unbracketed:
         orbit = orbits.get(uid, {})
@@ -364,13 +398,21 @@ def regrade(directory, inputs):
               "previously-unrun-passive": missing_passive}, pairs)
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pack", type=Path, help="first pack the verified per-unit reductions from this cache")
-    parser.add_argument("--out", type=Path, default=HERE)
+    parser.add_argument("--out", type=Path, help="output directory (required and new or empty with --pack)")
     args = parser.parse_args()
-    inputs = HERE / "measurements.json.gz"
-    if args.pack:
-        inputs = args.out / inputs.name
-        pack(args.pack, inputs)
-    regrade(args.out, inputs)
+    if args.pack is None:
+        regrade(args.out or HERE, HERE / "measurements.json.gz")
+    else:
+        if args.out is None:
+            parser.error("--pack requires --out")
+        try:
+            pack(args.pack, args.out)
+        except (OSError, ValueError) as exc:
+            parser.exit(1, f"{parser.prog}: {exc}\n")
+
+
+if __name__ == "__main__":
+    main()

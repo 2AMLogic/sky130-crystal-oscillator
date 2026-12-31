@@ -235,7 +235,7 @@ def orbit_of(c: dict, units: dict, trace: dict | None) -> dict:
     solved = {}
     grid = None
     for div, rows in by_step.items():
-        if len(rows) != len(pvt.AROUND) or any("error" in r for r in rows):
+        if len(rows) != len(pvt.AROUND) or any("error" in r or r.get("record_problem") for r in rows):
             return {"inputs": inputs, "error": f"orbit units missing or unmeasured at T/{div}"}
         currents = [r["current_a"] for r in rows]
         if (sorted(set(currents)) != currents or (grid is not None and currents != grid)
