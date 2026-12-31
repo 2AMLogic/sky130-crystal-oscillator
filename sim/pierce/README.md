@@ -101,6 +101,9 @@ python3 sim/pierce/window.py grade sim/pierce/records/<id> grade \
 
 ## Spec run 2 (`pvt.py`, `pvt_record.py`)
 
+Use [record 2026-12-31-02](records/2026-12-31-02/README.md) for the current
+verdicts and coverage. It regrades the fleet campaign in record 2026-12-31-01.
+
 ```sh
 python3 sim/pierce/pvt.py decks start   /tmp/run2      # one directory per batch job (also: standby, scan)
 klt sim /tmp/run2/start-00/request.json -o /tmp/run2/start-00/out \
@@ -116,6 +119,20 @@ trace at 20 samples per period and its last periods at the solver's own points,
 so START and `CLK_OUT` come from one real-Q transient. A standby unit starts
 from enable, drops `EN`, and saves the fall and the standby window. Required
 cases with no result are written to `coverage.csv.gz` as `incomplete`.
+
+Each reduction is keyed by unit ID, fleet job ID and deck SHA-256. Recollect
+older work directories into a fresh directory to obtain these identities.
+If several jobs returned the same unit, pass `--selection choices.json` to
+`record` (or `decks orbit` for duplicate scans). Map each disputed unit ID to
+the exact `{"job_id": "...", "deck_sha256": "..."}` from the intended grid.
+Both timesteps must use the same currents. The case JSON records every selected
+orbit input, and the coverage CSV identifies the transient deck and job.
+
+Start-up reductions retain the 257 rises, intervening falls, 256 period lengths
+and per-period clock extrema in the solver-point tail. A typical and a worst
+observed frequency comparison both need settled base and half-step windows.
+DUTY / LEVEL also needs coverage back to the first possibly settled cycle.
+The quiet standby current is retained with a separate comparison status.
 
 ## Spec run 1 (`margin.py`)
 

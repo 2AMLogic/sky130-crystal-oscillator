@@ -1,0 +1,4997 @@
+{
+ "quiet_H_f24_cl12_ff_rnom_cnom_t-40_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00024019880438046066,
+   "irms_a": [
+    0.0006692365379481249,
+    0.00066928557193935
+   ],
+   "vpp_v": [
+    0.7641432624724445,
+    0.7656779339894513
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.5671429146522178e-08,
+  "evidence": "quiet_H_f24_cl12_ff_rnom_cnom_t-40_v162_p22",
+  "i_off_a": 3.6405895671936075e-10,
+  "input": {
+   "deck_sha256": "c5aa352b025907cf2ae73b2a9c948534a36a31fe538109290bf581cbf273e7c9",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -9.125110948912836e-08,
+   9.095456708564827e-08
+  ],
+  "xout_v": [
+   -8.859201127313701e-08,
+   9.365476867442021e-08
+  ]
+ },
+ "quiet_H_f24_cl12_ff_rnom_cnom_t-40_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.000247087062527292,
+   "irms_a": [
+    0.000668314025059683,
+    0.0006683599048498033
+   ],
+   "vpp_v": [
+    0.7631011160413266,
+    0.7647222019987083
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.5873708793808815e-08,
+  "evidence": "quiet_H_f24_cl12_ff_rnom_cnom_t-40_v180_p22",
+  "i_off_a": 5.161719148317285e-10,
+  "input": {
+   "deck_sha256": "647540628f85820153cf265aa9119a9e56a3a772afc731850247926a75049a42",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.3190064342767822e-07,
+   1.3163456914137665e-07
+  ],
+  "xout_v": [
+   -1.2901605964463344e-07,
+   1.3457229936772236e-07
+  ]
+ },
+ "quiet_H_f24_cl12_ff_rnom_cnom_t-40_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00025613869861778975,
+   "irms_a": [
+    0.0006644882873069121,
+    0.00066452503978412
+   ],
+   "vpp_v": [
+    0.7590391658854188,
+    0.7601719911459099
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.4470750781979925e-08,
+  "evidence": "quiet_H_f24_cl12_ff_rnom_cnom_t-40_v198_p22",
+  "i_off_a": 7.965825235389378e-10,
+  "input": {
+   "deck_sha256": "1eeb8ae27f22aae45251e210ff5be903f84d4bc22be7b42675b3b775169f70ef",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.5809717778089878e-07,
+   1.5785741909338583e-07
+  ],
+  "xout_v": [
+   -1.5439181083238044e-07,
+   1.6162067883321372e-07
+  ]
+ },
+ "quiet_H_f24_cl12_ff_rnom_cnom_t125_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00041992170132305645,
+   "irms_a": [
+    0.0010066105054604272,
+    0.0010066659592358493
+   ],
+   "vpp_v": [
+    1.1795508150896126,
+    1.182100412168353
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 0.00023864108244183108,
+  "evidence": "quiet_H_f24_cl12_ff_rnom_cnom_t125_v162_p22",
+  "i_off_a": 1.0064310722580556e-06,
+  "input": {
+   "deck_sha256": "9de7a1f95f14abb0cb4043a05963b5e591366333428d265e5a1ce68db0e984aa",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -8.995520755472169e-10,
+   8.002909912606886e-10
+  ],
+  "xout_v": [
+   5.02362660121435e-09,
+   6.724735769310813e-09
+  ]
+ },
+ "quiet_H_f24_cl12_ff_rnom_cnom_t125_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0004326736310406345,
+   "irms_a": [
+    0.0010101597919170483,
+    0.0010101974771065912
+   ],
+   "vpp_v": [
+    1.185598500337079,
+    1.1875106120471628
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 0.0003206568780047556,
+  "evidence": "quiet_H_f24_cl12_ff_rnom_cnom_t125_v180_p22",
+  "i_off_a": 1.4702448198219718e-06,
+  "input": {
+   "deck_sha256": "0d4304d8da5032989badf7ec13c9d1f8493426cea826f1dc49076a6233fb1a8a",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.6613714315235554e-09,
+   1.577567462395028e-09
+  ],
+  "xout_v": [
+   4.870582605725076e-09,
+   8.111814043098995e-09
+  ]
+ },
+ "quiet_H_f24_cl12_ff_rnom_cnom_t125_v198_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0004462137645889619,
+   "irms_a": [
+    0.001012030444353141,
+    0.001012085521263249
+   ],
+   "vpp_v": [
+    1.1883999223095145,
+    1.1904725665136766
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 0.00044594608393702965,
+  "evidence": "quiet_H_f24_cl12_ff_rnom_cnom_t125_v198_p22",
+  "i_off_a": 2.1584706032992923e-06,
+  "input": {
+   "deck_sha256": "8954720b12ad87b1b27241015db361c9e6876e74c2af7068f747ba01664e28f8",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -2.431711052202338e-09,
+   2.3688326959228905e-09
+  ],
+  "xout_v": [
+   5.961981733490372e-09,
+   1.0765484660958139e-08
+  ]
+ },
+ "quiet_H_f24_cl12_ff_rnom_cnom_t25_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00028839461492730437,
+   "irms_a": [
+    0.0007930200684874313,
+    0.0007930607230680678
+   ],
+   "vpp_v": [
+    0.9054977218936529,
+    0.9075219007642801
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.9351720725288743e-06,
+  "evidence": "quiet_H_f24_cl12_ff_rnom_cnom_t25_v162_p22",
+  "i_off_a": 1.3940081713013707e-08,
+  "input": {
+   "deck_sha256": "993ab51748a68e452745333783042128395c6524eb9a4539b685bcbd47fc9b74",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.3628475923092506e-08,
+   1.3043557831537381e-08
+  ],
+  "xout_v": [
+   -9.591182744332182e-09,
+   1.709236307042544e-08
+  ]
+ },
+ "quiet_H_f24_cl12_ff_rnom_cnom_t25_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002968001084212102,
+   "irms_a": [
+    0.0007934429894772789,
+    0.0007934959357251596
+   ],
+   "vpp_v": [
+    0.906079024708724,
+    0.9081291686037645
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.9797498743284242e-06,
+  "evidence": "quiet_H_f24_cl12_ff_rnom_cnom_t25_v180_p22",
+  "i_off_a": 2.2489792227108616e-08,
+  "input": {
+   "deck_sha256": "68b8627c08c3b6238936f78da6a7ce4bb1bc2b5b05f35fcde9270b75e0a22471",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.7716423796802858e-08,
+   1.717937526634597e-08
+  ],
+  "xout_v": [
+   -1.3136457659497665e-08,
+   2.1773389295319176e-08
+  ]
+ },
+ "quiet_H_f24_cl12_ff_rnom_cnom_t25_v198_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00030685700987796466,
+   "irms_a": [
+    0.0007915890931164263,
+    0.000791642759119756
+   ],
+   "vpp_v": [
+    0.9041084218663116,
+    0.9059472308759098
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.746441868663317e-06,
+  "evidence": "quiet_H_f24_cl12_ff_rnom_cnom_t25_v198_p22",
+  "i_off_a": 3.6040129271495595e-08,
+  "input": {
+   "deck_sha256": "40aca29735932dc51c883ff10d6ec15b921290fea7818f95fd2b9c30097da1bd",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.8688220802570883e-08,
+   1.8210030002679435e-08
+  ],
+  "xout_v": [
+   -1.260386717868948e-08,
+   2.43097088245603e-08
+  ]
+ },
+ "quiet_H_f24_cl12_fs_rnom_cnom_t-40_v162_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00024455910742877203,
+   "irms_a": [
+    0.0006757294585999378,
+    0.0006757645472742514
+   ],
+   "vpp_v": [
+    0.771376333760557,
+    0.7730221020730283
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 5.145409275022074e-09,
+  "evidence": "quiet_H_f24_cl12_fs_rnom_cnom_t-40_v162_p22",
+  "i_off_a": 2.5121181282802753e-10,
+  "input": {
+   "deck_sha256": "3a412eaf4b308c2d07d91a3597bf1ef754b5da98178775c102ae423ee8c51e15",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.622754364024215e-08,
+   1.5843634916556156e-08
+  ],
+  "xout_v": [
+   -1.2487993528025358e-08,
+   1.9597200859667924e-08
+  ]
+ },
+ "quiet_H_f24_cl12_fs_rnom_cnom_t-40_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00024993411661196986,
+   "irms_a": [
+    0.0006748841973268059,
+    0.0006749265846681192
+   ],
+   "vpp_v": [
+    0.7707563828124933,
+    0.7721028008575104
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.869669183121071e-09,
+  "evidence": "quiet_H_f24_cl12_fs_rnom_cnom_t-40_v180_p22",
+  "i_off_a": 2.9603331191493834e-10,
+  "input": {
+   "deck_sha256": "b220d07221a0f5c860fdbdb2a9e2688678c682e74dd29834488391f5c4b4e81f",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -2.5408769881130836e-08,
+   2.50630697567881e-08
+  ],
+  "xout_v": [
+   -2.1277969351372276e-08,
+   2.9210667983765577e-08
+  ]
+ },
+ "quiet_H_f24_cl12_fs_rnom_cnom_t-40_v198_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0002567244448825352,
+   "irms_a": [
+    0.0006712653950368386,
+    0.0006713068763918122
+   ],
+   "vpp_v": [
+    0.76636642452317,
+    0.7677847458502072
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 7.879315266431722e-09,
+  "evidence": "quiet_H_f24_cl12_fs_rnom_cnom_t-40_v198_p22",
+  "i_off_a": 3.8000626730467493e-10,
+  "input": {
+   "deck_sha256": "065fe69f59e33cf70f492dc5b2593296cf9ffa71195ef5e2ba2eec92c4f29129",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -3.172713149254998e-08,
+   3.1413797118315465e-08
+  ],
+  "xout_v": [
+   -2.6337757137575646e-08,
+   3.682287338410792e-08
+  ]
+ },
+ "quiet_H_f24_cl12_fs_rnom_cnom_t125_v162_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0003879886114721681,
+   "irms_a": [
+    0.0010234361557791818,
+    0.0010234722279357168
+   ],
+   "vpp_v": [
+    1.1777233360242292,
+    1.180110660699036
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 7.41246525637068e-05,
+  "evidence": "quiet_H_f24_cl12_fs_rnom_cnom_t125_v162_p22",
+  "i_off_a": 3.322882249762307e-07,
+  "input": {
+   "deck_sha256": "253ddb45d08e1f00aaca55e8b7a4daa4f8b054fa3ed1c8c9a3552c667261aa30",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -8.376212009289724e-10,
+   2.2006140304394627e-10
+  ],
+  "xout_v": [
+   6.011517359033109e-09,
+   7.069983515848108e-09
+  ]
+ },
+ "quiet_H_f24_cl12_fs_rnom_cnom_t125_v180_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00039737383234963964,
+   "irms_a": [
+    0.0010265219549365353,
+    0.0010265839206665245
+   ],
+   "vpp_v": [
+    1.182654067701563,
+    1.1843703280484803
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 8.69186498759398e-05,
+  "evidence": "quiet_H_f24_cl12_fs_rnom_cnom_t125_v180_p22",
+  "i_off_a": 4.293731638544604e-07,
+  "input": {
+   "deck_sha256": "7c3a1062baaebaee6065f39c65a538e23dcd0fb7e11aca6391ddb1c412fa968b",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.4503226399485388e-09,
+   9.170097496339393e-10
+  ],
+  "xout_v": [
+   5.893471874168442e-09,
+   8.262328474780519e-09
+  ]
+ },
+ "quiet_H_f24_cl12_fs_rnom_cnom_t125_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00040706595787762007,
+   "irms_a": [
+    0.0010280090059266486,
+    0.0010280544347447875
+   ],
+   "vpp_v": [
+    1.184225328282892,
+    1.1862992329549726
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 0.00010465295327961037,
+  "evidence": "quiet_H_f24_cl12_fs_rnom_cnom_t125_v198_p22",
+  "i_off_a": 5.534138486477438e-07,
+  "input": {
+   "deck_sha256": "60006d74e30b31d47deeea5a67f32865a3f99b8542b71754338c119927b0733a",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -2.223723463570473e-09,
+   1.790620178865397e-09
+  ],
+  "xout_v": [
+   6.9364758468048366e-09,
+   1.0953182886645903e-08
+  ]
+ },
+ "quiet_H_f24_cl12_fs_rnom_cnom_t25_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00029166055685668377,
+   "irms_a": [
+    0.0007995502860811565,
+    0.000799580478295834
+   ],
+   "vpp_v": [
+    0.9128166915594491,
+    0.9147065566780128
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 5.534743034597648e-07,
+  "evidence": "quiet_H_f24_cl12_fs_rnom_cnom_t25_v162_p22",
+  "i_off_a": 3.43207014931869e-09,
+  "input": {
+   "deck_sha256": "14666a54fb225719607703c7e48e59553f41790b6cd72d43de03a4cc87f9439d",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -3.7349945787523654e-09,
+   3.007843968089608e-09
+  ],
+  "xout_v": [
+   1.1989041908758361e-09,
+   7.946758375438414e-09
+  ]
+ },
+ "quiet_H_f24_cl12_fs_rnom_cnom_t25_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00029824280720166575,
+   "irms_a": [
+    0.0008000018436698832,
+    0.0008000669421379163
+   ],
+   "vpp_v": [
+    0.91339354581865,
+    0.9152938313446981
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 7.455545256185812e-07,
+  "evidence": "quiet_H_f24_cl12_fs_rnom_cnom_t25_v180_p22",
+  "i_off_a": 5.022634074682578e-09,
+  "input": {
+   "deck_sha256": "4659cd2e0827338ee82966ac3678825f20ba166021b66c94d15bcc6def76d850",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -6.794196630551864e-09,
+   6.146784697419949e-09
+  ],
+  "xout_v": [
+   -1.4281238947600253e-09,
+   1.1519098858909458e-08
+  ]
+ },
+ "quiet_H_f24_cl12_fs_rnom_cnom_t25_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00030652231583824254,
+   "irms_a": [
+    0.0007983155058112568,
+    0.0007983840243686461
+   ],
+   "vpp_v": [
+    0.9116534823548079,
+    0.9132270506033251
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.0216799494052353e-06,
+  "evidence": "quiet_H_f24_cl12_fs_rnom_cnom_t25_v198_p22",
+  "i_off_a": 7.265520165463849e-09,
+  "input": {
+   "deck_sha256": "35801f5a7ccdfc3be735c404d4d9c4c63d5ef64b38df97d08d08724862b726c1",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -9.762875788452575e-09,
+   9.194353169686116e-09
+  ],
+  "xout_v": [
+   -2.91079245375447e-09,
+   1.6058100722003886e-08
+  ]
+ },
+ "quiet_H_f24_cl12_sf_rnom_cnom_t-40_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00023581165112267061,
+   "irms_a": [
+    0.0006688053162873584,
+    0.0006688484396687084
+   ],
+   "vpp_v": [
+    0.7637947878688891,
+    0.7652271290911159
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.929085647257109e-09,
+  "evidence": "quiet_H_f24_cl12_sf_rnom_cnom_t-40_v162_p22",
+  "i_off_a": 2.4661359494748626e-10,
+  "input": {
+   "deck_sha256": "58968d28d283c6acdb6acb40826b03fb525cff341f94499de8356227acffc777",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -2.7074153302901385e-08,
+   2.6697146866469512e-08
+  ],
+  "xout_v": [
+   -2.364908330379804e-08,
+   3.014362377628822e-08
+  ]
+ },
+ "quiet_H_f24_cl12_sf_rnom_cnom_t-40_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002408055638235691,
+   "irms_a": [
+    0.0006697148380639806,
+    0.0006697513792633509
+   ],
+   "vpp_v": [
+    0.7649060872153939,
+    0.7663489870132167
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.392276908249567e-09,
+  "evidence": "quiet_H_f24_cl12_sf_rnom_cnom_t-40_v180_p22",
+  "i_off_a": 2.8216306799431037e-10,
+  "input": {
+   "deck_sha256": "57a4005b6f1a2d9cce9f6e76bb9354c1b0a950d4d7d7c80d733a27b171f59aca",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -3.9235091929556726e-08,
+   3.889110678195317e-08
+  ],
+  "xout_v": [
+   -3.542985455579485e-08,
+   4.2729319948973975e-08
+  ]
+ },
+ "quiet_H_f24_cl12_sf_rnom_cnom_t-40_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002467452340122549,
+   "irms_a": [
+    0.0006674343074328683,
+    0.0006674901287853765
+   ],
+   "vpp_v": [
+    0.7621397592057662,
+    0.763733235460407
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.330774665872047e-09,
+  "evidence": "quiet_H_f24_cl12_sf_rnom_cnom_t-40_v198_p22",
+  "i_off_a": 3.481842262697144e-10,
+  "input": {
+   "deck_sha256": "d83e8689068e20e33762351f42632a1c5c22a682034fc58309bb8fdc25a79418",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -4.702746101727367e-08,
+   4.671171333921588e-08
+  ],
+  "xout_v": [
+   -4.202776209796984e-08,
+   5.174158320556604e-08
+  ]
+ },
+ "quiet_H_f24_cl12_sf_rnom_cnom_t125_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00042959119442568665,
+   "irms_a": [
+    0.0010103316435437573,
+    0.0010103673353032661
+   ],
+   "vpp_v": [
+    1.1920860912775595,
+    1.1937024066434674
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.0275121729840208e-05,
+  "evidence": "quiet_H_f24_cl12_sf_rnom_cnom_t125_v162_p22",
+  "i_off_a": 5.417331218532235e-08,
+  "input": {
+   "deck_sha256": "710525135ba3402b55a680420b464fadc7f25efc6fa9068feb9b49f6f64c793b",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.1843785914678214e-09,
+   1.1458003912089346e-09
+  ],
+  "xout_v": [
+   4.2882153145431744e-09,
+   6.620098274161193e-09
+  ]
+ },
+ "quiet_H_f24_cl12_sf_rnom_cnom_t125_v180_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0004418718817495893,
+   "irms_a": [
+    0.0010150702251825203,
+    0.0010151191904585661
+   ],
+   "vpp_v": [
+    1.1996711049113742,
+    1.200847025481096
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.2852045614789276e-05,
+  "evidence": "quiet_H_f24_cl12_sf_rnom_cnom_t125_v180_p22",
+  "i_off_a": 7.274820000866144e-08,
+  "input": {
+   "deck_sha256": "67a224ebb62b5337623c5dcaa3073a00c29b395ca2a411651c3c3042caa37617",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -2.3140324847739364e-09,
+   2.2811228023755553e-09
+  ],
+  "xout_v": [
+   3.7474941954382205e-09,
+   8.346349345779902e-09
+  ]
+ },
+ "quiet_H_f24_cl12_sf_rnom_cnom_t125_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00045412316283314537,
+   "irms_a": [
+    0.0010182165366128188,
+    0.0010182670818334259
+   ],
+   "vpp_v": [
+    1.2044450396156208,
+    1.2059183077175817
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.6286535865945167e-05,
+  "evidence": "quiet_H_f24_cl12_sf_rnom_cnom_t125_v198_p22",
+  "i_off_a": 9.688224429840996e-08,
+  "input": {
+   "deck_sha256": "798e2ac24f9a97f2074c0ebc64b097c65b88dc26543f82c07cbb64a435303c88",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -3.6053458271010632e-09,
+   3.5815460991587915e-09
+  ],
+  "xout_v": [
+   4.2538674204143745e-09,
+   1.1444866945792249e-08
+  ]
+ },
+ "quiet_H_f24_cl12_sf_rnom_cnom_t25_v162_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002831697280764629,
+   "irms_a": [
+    0.0007939438114491517,
+    0.0007939949454466759
+   ],
+   "vpp_v": [
+    0.9073194471524317,
+    0.9087041312182578
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.2658862148355647e-08,
+  "evidence": "quiet_H_f24_cl12_sf_rnom_cnom_t25_v162_p22",
+  "i_off_a": 3.9076497486883804e-10,
+  "input": {
+   "deck_sha256": "4be5ce3e5652a467867bcfb95c1e82a91443c802e464f41f8275d9c56d66d05b",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -6.897563297245503e-09,
+   6.257741039244905e-09
+  ],
+  "xout_v": [
+   -2.409583800096207e-09,
+   1.0753016083950913e-08
+  ]
+ },
+ "quiet_H_f24_cl12_sf_rnom_cnom_t25_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002892319039138629,
+   "irms_a": [
+    0.0007960262457501333,
+    0.0007960761188531426
+   ],
+   "vpp_v": [
+    0.9094518344512466,
+    0.9112537880357223
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 3.2283478935512036e-08,
+  "evidence": "quiet_H_f24_cl12_sf_rnom_cnom_t25_v180_p22",
+  "i_off_a": 5.108594364184151e-10,
+  "input": {
+   "deck_sha256": "288f38b5a76e4944639cce096c54c386f19bc1c9f291e36877f6cebf6d88956c",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.1579455458547781e-08,
+   1.101102372473605e-08
+  ],
+  "xout_v": [
+   -6.653057980734287e-09,
+   1.5948295776714485e-08
+  ]
+ },
+ "quiet_H_f24_cl12_sf_rnom_cnom_t25_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002965317090606782,
+   "irms_a": [
+    0.0007956674775305554,
+    0.0007957165979578757
+   ],
+   "vpp_v": [
+    0.9089382069749803,
+    0.9108872722609362
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.962204833706355e-08,
+  "evidence": "quiet_H_f24_cl12_sf_rnom_cnom_t25_v198_p22",
+  "i_off_a": 7.226121929288214e-10,
+  "input": {
+   "deck_sha256": "67801b122d640fb8d9b09fbaf7571f40a739018c1cc466b3f1668b95f5fca3ee",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.5728352518263938e-08,
+   1.524104912406705e-08
+  ],
+  "xout_v": [
+   -9.39604175124263e-09,
+   2.1585874448576934e-08
+  ]
+ },
+ "quiet_H_f24_cl12_ss_rnom_cnom_t-40_v162_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00024047503781144953,
+   "irms_a": [
+    0.0006753747423453258,
+    0.0006754036449407288
+   ],
+   "vpp_v": [
+    0.7712441428387109,
+    0.7725987760971833
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 3.757070186869757e-09,
+  "evidence": "quiet_H_f24_cl12_ss_rnom_cnom_t-40_v162_p22",
+  "i_off_a": 2.408242803953072e-10,
+  "input": {
+   "deck_sha256": "658b68bfb41c29b349863b4ccd72aa69e89159d313391e2f865f691a5cdfa2dc",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -8.420321255981104e-09,
+   7.976489758358251e-09
+  ],
+  "xout_v": [
+   -4.249706847967642e-09,
+   1.2154134337504858e-08
+  ]
+ },
+ "quiet_H_f24_cl12_ss_rnom_cnom_t-40_v180_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00024529591548790334,
+   "irms_a": [
+    0.0006761533810125885,
+    0.0006761854499404105
+   ],
+   "vpp_v": [
+    0.7721763189142621,
+    0.7736146010049367
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 3.2935701352809715e-09,
+  "evidence": "quiet_H_f24_cl12_ss_rnom_cnom_t-40_v180_p22",
+  "i_off_a": 2.7467255341262443e-10,
+  "input": {
+   "deck_sha256": "4109f8eb81ffc3948ba9b100a5ebe7960ba32999efe7223d9356bbb82431e0d7",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.612229812110108e-08,
+   1.5742342869133922e-08
+  ],
+  "xout_v": [
+   -1.1628003692824737e-08,
+   2.024827495603743e-08
+  ]
+ },
+ "quiet_H_f24_cl12_ss_rnom_cnom_t-40_v198_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00025021362721600456,
+   "irms_a": [
+    0.0006737832250512479,
+    0.0006738291067656107
+   ],
+   "vpp_v": [
+    0.7696051013476364,
+    0.7708521810829296
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.9490175168969485e-09,
+  "evidence": "quiet_H_f24_cl12_ss_rnom_cnom_t-40_v198_p22",
+  "i_off_a": 3.4161407333631777e-10,
+  "input": {
+   "deck_sha256": "fa6a7cbc72f0ea2543d7223e84e33286c11b842586725015089fc093185c07bc",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -2.4351281778213973e-08,
+   2.4006525031191944e-08
+  ],
+  "xout_v": [
+   -1.8622100309616203e-08,
+   2.9755195326029238e-08
+  ]
+ },
+ "quiet_H_f24_cl12_ss_rnom_cnom_t125_v162_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00038698695731848086,
+   "irms_a": [
+    0.0010293564338027187,
+    0.001029415767256286
+   ],
+   "vpp_v": [
+    1.188263721673934,
+    1.1909310139719338
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.0369023378779485e-06,
+  "evidence": "quiet_H_f24_cl12_ss_rnom_cnom_t125_v162_p22",
+  "i_off_a": 1.883113866375769e-08,
+  "input": {
+   "deck_sha256": "8d2f99014f13800528e9913ffcf37f31b66aa5c2bf915c3c6ff8d20843f5eb50",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -5.998438794950664e-10,
+   4.343701377605729e-11
+  ],
+  "xout_v": [
+   6.090335249966114e-09,
+   6.734103536454886e-09
+  ]
+ },
+ "quiet_H_f24_cl12_ss_rnom_cnom_t125_v180_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0003953132720564057,
+   "irms_a": [
+    0.0010340265902453666,
+    0.0010341100287516267
+   ],
+   "vpp_v": [
+    1.1955460105336897,
+    1.1974260498056424
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.717289150010671e-06,
+  "evidence": "quiet_H_f24_cl12_ss_rnom_cnom_t125_v180_p22",
+  "i_off_a": 2.4019220010022043e-08,
+  "input": {
+   "deck_sha256": "98a1ae4307f65c1bc5f63d39120b3d45206fcf915d7868d92cc62aaebde5409c",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.0127386380240865e-09,
+   5.330487951503372e-10
+  ],
+  "xout_v": [
+   6.2373596351770206e-09,
+   7.784167600827372e-09
+  ]
+ },
+ "quiet_H_f24_cl12_ss_rnom_cnom_t125_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0004039168125591349,
+   "irms_a": [
+    0.0010370856819242812,
+    0.0010370876131417896
+   ],
+   "vpp_v": [
+    1.2010971346291655,
+    1.2014250829529942
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 5.628817144714094e-06,
+  "evidence": "quiet_H_f24_cl12_ss_rnom_cnom_t125_v198_p22",
+  "i_off_a": 3.0552763952857044e-08,
+  "input": {
+   "deck_sha256": "469ea2ed1b70d737d92bd38f61a88832239163753961f7d93798e21717385978",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.6034838331731023e-09,
+   1.21339172680177e-09
+  ],
+  "xout_v": [
+   7.604143528932724e-09,
+   1.0422904127140925e-08
+  ]
+ },
+ "quiet_H_f24_cl12_ss_rnom_cnom_t25_v162_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002874770656449439,
+   "irms_a": [
+    0.0008006072700266674,
+    0.000800642289395135
+   ],
+   "vpp_v": [
+    0.914087206196541,
+    0.9159485787712356
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.0819211430854509e-08,
+  "evidence": "quiet_H_f24_cl12_ss_rnom_cnom_t25_v162_p22",
+  "i_off_a": 2.91765199714601e-10,
+  "input": {
+   "deck_sha256": "950f621a5107c21045a571a25b2ef18be3a3d5cc4f4cd08dfede6ccbd993c249",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -2.578326216408583e-09,
+   1.8140473201076778e-09
+  ],
+  "xout_v": [
+   2.6420177317530736e-09,
+   7.036932691027084e-09
+  ]
+ },
+ "quiet_H_f24_cl12_ss_rnom_cnom_t25_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002927383196480009,
+   "irms_a": [
+    0.0008027035660551034,
+    0.0008027361539351233
+   ],
+   "vpp_v": [
+    0.9165887887649546,
+    0.918487972283387
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.0620456246349492e-08,
+  "evidence": "quiet_H_f24_cl12_ss_rnom_cnom_t25_v180_p22",
+  "i_off_a": 3.381753143880432e-10,
+  "input": {
+   "deck_sha256": "5b6cbe7f48ae21ddb43aa772e85541972d022d04b17107976b880647379892e5",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -5.130716851104843e-09,
+   4.460737135186354e-09
+  ],
+  "xout_v": [
+   4.868971801686128e-10,
+   1.0084455296491345e-08
+  ]
+ },
+ "quiet_H_f24_cl12_ss_rnom_cnom_t25_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.000299077395436081,
+   "irms_a": [
+    0.0008024750165349898,
+    0.0008025335068023695
+   ],
+   "vpp_v": [
+    0.9165899478198867,
+    0.9183251318460748
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.2094076650195709e-08,
+  "evidence": "quiet_H_f24_cl12_ss_rnom_cnom_t25_v198_p22",
+  "i_off_a": 4.235068153339691e-10,
+  "input": {
+   "deck_sha256": "d3eeebfee9170c2f8d22252dcfd397e3bebd5d8c92a3c021c8c01d37b83d15ed",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -8.280383940258325e-09,
+   7.695500299769332e-09
+  ],
+  "xout_v": [
+   -1.1653775592850176e-09,
+   1.481833740355802e-08
+  ]
+ },
+ "quiet_H_f24_cl12_tt_rnom_cnom_t-40_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0002400780745101471,
+   "irms_a": [
+    0.0006723164628431196,
+    0.0006723400871878633
+   ],
+   "vpp_v": [
+    0.7676563663553537,
+    0.7691119882111508
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.7523664044414104e-09,
+  "evidence": "quiet_H_f24_cl12_tt_rnom_cnom_t-40_v162_p22",
+  "i_off_a": 2.433528960890099e-10,
+  "input": {
+   "deck_sha256": "251cfa34c2a6c21405db3c681b39fb7db8aabf1fff1ff18827612c73ab636ecb",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -2.1246745117832824e-08,
+   2.0879977984973727e-08
+  ],
+  "xout_v": [
+   -1.7683491689156377e-08,
+   2.4464291785449943e-08
+  ]
+ },
+ "quiet_H_f24_cl12_tt_rnom_cnom_t-40_v180_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0002451933126191282,
+   "irms_a": [
+    0.000672277020411786,
+    0.0006723284904281023
+   ],
+   "vpp_v": [
+    0.7680294528201586,
+    0.7692340088538572
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.502433895944986e-09,
+  "evidence": "quiet_H_f24_cl12_tt_rnom_cnom_t-40_v180_p22",
+  "i_off_a": 2.796712516470011e-10,
+  "input": {
+   "deck_sha256": "ed789150a141b787a684ca4da2342885c93573780e0300cdc00f2d1b44b4ecac",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -3.192752731780938e-08,
+   3.158367132882539e-08
+  ],
+  "xout_v": [
+   -2.796813039111979e-08,
+   3.556836278206587e-08
+  ]
+ },
+ "quiet_H_f24_cl12_tt_rnom_cnom_t-40_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00025155295185345976,
+   "irms_a": [
+    0.0006693583096931655,
+    0.0006693889552780034
+   ],
+   "vpp_v": [
+    0.7641726006584975,
+    0.7657599702423568
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.908639463397492e-09,
+  "evidence": "quiet_H_f24_cl12_tt_rnom_cnom_t-40_v198_p22",
+  "i_off_a": 3.4822187900180224e-10,
+  "input": {
+   "deck_sha256": "7f6b0ab52d4a6b05e9b73e3a9c46b0f5d8d8e797abc4ab893d4d224164c8e402",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -3.8963690863059834e-08,
+   3.8642348227453573e-08
+  ],
+  "xout_v": [
+   -3.3781776101921316e-08,
+   4.385513197358612e-08
+  ]
+ },
+ "quiet_H_f24_cl12_tt_rnom_cnom_t125_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00040058829561071116,
+   "irms_a": [
+    0.0010200728034988377,
+    0.0010201286887167819
+   ],
+   "vpp_v": [
+    1.1858958886577966,
+    1.1882546568386374
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.9047848333826775e-05,
+  "evidence": "quiet_H_f24_cl12_tt_rnom_cnom_t125_v162_p22",
+  "i_off_a": 1.3797757272410025e-07,
+  "input": {
+   "deck_sha256": "caf6f44980adbf09a89115cdffdb2c32743d026bcda89b6c10891056e1aef4f3",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -9.420296926266318e-10,
+   6.578516153452367e-10
+  ],
+  "xout_v": [
+   5.049310792646332e-09,
+   6.6504351813361615e-09
+  ]
+ },
+ "quiet_H_f24_cl12_tt_rnom_cnom_t125_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0004104666255327787,
+   "irms_a": [
+    0.0010241048930653932,
+    0.001024170460544193
+   ],
+   "vpp_v": [
+    1.1916045676043154,
+    1.1942160827780413
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 3.485679506089204e-05,
+  "evidence": "quiet_H_f24_cl12_tt_rnom_cnom_t125_v180_p22",
+  "i_off_a": 1.8110927494349838e-07,
+  "input": {
+   "deck_sha256": "1dd1c6f495712203b4afc066251887fccb3784d71f9068a47d66c73060aa6b1d",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.796611524417809e-09,
+   1.5533984067560758e-09
+  ],
+  "xout_v": [
+   4.752244580479223e-09,
+   8.10433480884301e-09
+  ]
+ },
+ "quiet_H_f24_cl12_tt_rnom_cnom_t125_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00042091120507712775,
+   "irms_a": [
+    0.0010265129475988195,
+    0.0010265497954243341
+   ],
+   "vpp_v": [
+    1.1951101594133604,
+    1.1975431292825647
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.266379426583982e-05,
+  "evidence": "quiet_H_f24_cl12_tt_rnom_cnom_t125_v198_p22",
+  "i_off_a": 2.360761387143645e-07,
+  "input": {
+   "deck_sha256": "cadb61f6859b03071514f737f0190ef3f0b4d7b8ee2207ed4dbb024285210570",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -2.8150056205790137e-09,
+   2.621961194282385e-09
+  ],
+  "xout_v": [
+   5.550006842412927e-09,
+   1.0990915919785194e-08
+  ]
+ },
+ "quiet_H_f24_cl12_tt_rnom_cnom_t25_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0002872969629968997,
+   "irms_a": [
+    0.0007967445448312383,
+    0.0007967778315313302
+   ],
+   "vpp_v": [
+    0.9096229209768296,
+    0.9116435959988394
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.1796137922148624e-07,
+  "evidence": "quiet_H_f24_cl12_tt_rnom_cnom_t25_v162_p22",
+  "i_off_a": 9.544563168382156e-10,
+  "input": {
+   "deck_sha256": "e348c1639237cbc4a155036c0ceb56ea76ed024ac5d042059d9cff64d9cf5974",
+   "job_id": "klt-sim-16f7eefc21a0"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -5.1308838395100974e-09,
+   4.445950811294446e-09
+  ],
+  "xout_v": [
+   -4.296026681036396e-10,
+   9.153297397674499e-09
+  ]
+ },
+ "quiet_H_f24_cl12_tt_rnom_cnom_t25_v180_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00029372721194561056,
+   "irms_a": [
+    0.0007979631136489978,
+    0.000798028085666536
+   ],
+   "vpp_v": [
+    0.9111726680621643,
+    0.9130079662882906
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.7162468130536044e-07,
+  "evidence": "quiet_H_f24_cl12_tt_rnom_cnom_t25_v180_p22",
+  "i_off_a": 1.4186401593992777e-09,
+  "input": {
+   "deck_sha256": "c597c9df30f63afec489bc9f9c4169187c4f7888796c91d0926276247929c562",
+   "job_id": "klt-sim-8568bb0dcf06"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -8.948398484207704e-09,
+   8.339148416182558e-09
+  ],
+  "xout_v": [
+   -3.810202722181373e-09,
+   1.3485229623389622e-08
+  ]
+ },
+ "quiet_H_f24_cl12_tt_rnom_cnom_t25_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0003014106499661073,
+   "irms_a": [
+    0.0007969153395119565,
+    0.0007969806828623761
+   ],
+   "vpp_v": [
+    0.9101950143464421,
+    0.9118667972984724
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.536120465718642e-07,
+  "evidence": "quiet_H_f24_cl12_tt_rnom_cnom_t25_v198_p22",
+  "i_off_a": 2.1367384862236102e-09,
+  "input": {
+   "deck_sha256": "4ce728f9a3439f8f3a0dbb19e22cd3a5e0cf8894030d61f4e1b2357a4c2cafb5",
+   "job_id": "klt-sim-ed016286996e"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.2502163250583472e-08,
+   1.196886601462189e-08
+  ],
+  "xout_v": [
+   -5.915237889578059e-09,
+   1.8568187989573373e-08
+  ]
+ },
+ "xin_H_f24_cl12_ff_rnom_cnom_t-40_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00024019880438046066,
+   "irms_a": [
+    0.0006692365379481249,
+    0.00066928557193935
+   ],
+   "vpp_v": [
+    0.7641432624724445,
+    0.7656779339894513
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.5671429146522178e-08,
+  "evidence": "xin_H_f24_cl12_ff_rnom_cnom_t-40_v162_p22",
+  "i_off_a": 3.643503858164019e-10,
+  "input": {
+   "deck_sha256": "3939c2fe644c33959fa062ec7d4e5f01f7419f6678fccd98f594efb9af7c80a4",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.00023717584858694773,
+   0.00023736182837212226
+  ],
+  "xout_v": [
+   -8.49835499902395e-08,
+   1.0095106797963598e-07
+  ]
+ },
+ "xin_H_f24_cl12_ff_rnom_cnom_t-40_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.000247087062527292,
+   "irms_a": [
+    0.000668314025059683,
+    0.0006683599048498033
+   ],
+   "vpp_v": [
+    0.7631011160413266,
+    0.7647222019987083
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.5873708793808815e-08,
+  "evidence": "xin_H_f24_cl12_ff_rnom_cnom_t-40_v180_p22",
+  "i_off_a": 5.164590865294185e-10,
+  "input": {
+   "deck_sha256": "e770f4631d02e781b4add404076c9357c65c031e4622e0ca96040007e1c7c022",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.00021655963435975164,
+   0.00021681926777662882
+  ],
+  "xout_v": [
+   -1.2247098187652893e-07,
+   1.3713034601522e-07
+  ]
+ },
+ "xin_H_f24_cl12_ff_rnom_cnom_t-40_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00025613869861778975,
+   "irms_a": [
+    0.0006644882873069121,
+    0.00066452503978412
+   ],
+   "vpp_v": [
+    0.7590391658854188,
+    0.7601719911459099
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.4470750781979925e-08,
+  "evidence": "xin_H_f24_cl12_ff_rnom_cnom_t-40_v198_p22",
+  "i_off_a": 7.968896873317653e-10,
+  "input": {
+   "deck_sha256": "23dd04c821b34824d13fcd4664e2c20e1ad610032edf6f5dbda29cad602344e0",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.00020595043565058927,
+   0.0002062638793327604
+  ],
+  "xout_v": [
+   -1.489780182542999e-07,
+   1.644361076300505e-07
+  ]
+ },
+ "xin_H_f24_cl12_ff_rnom_cnom_t125_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00041992170132305645,
+   "irms_a": [
+    0.0010066105054604272,
+    0.0010066659592358493
+   ],
+   "vpp_v": [
+    1.1795508150896126,
+    1.182100412168353
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 0.00023864108244183108,
+  "evidence": "xin_H_f24_cl12_ff_rnom_cnom_t125_v162_p22",
+  "i_off_a": 1.0064349154180615e-06,
+  "input": {
+   "deck_sha256": "7022e19856ab65c069d91b7330bf72bd0b6df3a836e86fc10c2a068389ddea70",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0005207524042189337,
+   0.0005207734122695104
+  ],
+  "xout_v": [
+   2.1669188513228884e-08,
+   4.2677173910882845e-08
+  ]
+ },
+ "xin_H_f24_cl12_ff_rnom_cnom_t125_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0004326736310406345,
+   "irms_a": [
+    0.0010101597919170483,
+    0.0010101974771065912
+   ],
+   "vpp_v": [
+    1.185598500337079,
+    1.1875106120471628
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 0.0003206568780047556,
+  "evidence": "xin_H_f24_cl12_ff_rnom_cnom_t125_v180_p22",
+  "i_off_a": 1.4702485334261708e-06,
+  "input": {
+   "deck_sha256": "bd038657ac13d65a2f1e4a41777f72e130703ce2e24716cdc64ddb15f26479a2",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.00048324720372092285,
+   0.0004832632923701465
+  ],
+  "xout_v": [
+   2.1092761647056087e-08,
+   3.718554046522088e-08
+  ]
+ },
+ "xin_H_f24_cl12_ff_rnom_cnom_t125_v198_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0004462137645889619,
+   "irms_a": [
+    0.001012030444353141,
+    0.001012085521263249
+   ],
+   "vpp_v": [
+    1.1883999223095145,
+    1.1904725665136766
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 0.00044594608393702965,
+  "evidence": "xin_H_f24_cl12_ff_rnom_cnom_t125_v198_p22",
+  "i_off_a": 2.1584743506323432e-06,
+  "input": {
+   "deck_sha256": "96338d3d9b458074d7e622f45ff6b95c383f7cf279045a35aa8c2282bd9c924a",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0004606976959745635,
+   0.0004607164282664062
+  ],
+  "xout_v": [
+   1.9582312792780477e-08,
+   3.831689474700407e-08
+  ]
+ },
+ "xin_H_f24_cl12_ff_rnom_cnom_t25_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00028839461492730437,
+   "irms_a": [
+    0.0007930200684874313,
+    0.0007930607230680678
+   ],
+   "vpp_v": [
+    0.9054977218936529,
+    0.9075219007642801
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.9351720725288743e-06,
+  "evidence": "xin_H_f24_cl12_ff_rnom_cnom_t25_v162_p22",
+  "i_off_a": 1.3940539695257958e-08,
+  "input": {
+   "deck_sha256": "515b242e0879e79d4cc88e7bc807713ce5eadfb6b88eb12b977b5c1de9cf6652",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.00035146427828562524,
+   0.0003514938857123814
+  ],
+  "xout_v": [
+   9.110045357754064e-10,
+   3.051470799359088e-08
+  ]
+ },
+ "xin_H_f24_cl12_ff_rnom_cnom_t25_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002968001084212102,
+   "irms_a": [
+    0.0007934429894772789,
+    0.0007934959357251596
+   ],
+   "vpp_v": [
+    0.906079024708724,
+    0.9081291686037645
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.9797498743284242e-06,
+  "evidence": "xin_H_f24_cl12_ff_rnom_cnom_t25_v180_p22",
+  "i_off_a": 2.2490261968287757e-08,
+  "input": {
+   "deck_sha256": "45eea62ebb94dce117cb80be62e8ce36e20e60457ca26e6aecc9f444b4c0aae5",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0003368459044072556,
+   0.00033687272413579435
+  ],
+  "xout_v": [
+   1.89823474050255e-09,
+   2.8719814143708796e-08
+  ]
+ },
+ "xin_H_f24_cl12_ff_rnom_cnom_t25_v198_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00030685700987796466,
+   "irms_a": [
+    0.0007915890931164263,
+    0.000791642759119756
+   ],
+   "vpp_v": [
+    0.9041084218663116,
+    0.9059472308759098
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.746441868663317e-06,
+  "evidence": "xin_H_f24_cl12_ff_rnom_cnom_t25_v198_p22",
+  "i_off_a": 3.604064530090772e-08,
+  "input": {
+   "deck_sha256": "e4cbde0db7f1bbfacd0e9f88b17aacc2ad671fe36f7475a3d738cc8bd89aa846",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.00033370501539891316,
+   0.0003337502887669799
+  ],
+  "xout_v": [
+   -6.001936455652754e-09,
+   3.927574966170193e-08
+  ]
+ },
+ "xin_H_f24_cl12_fs_rnom_cnom_t-40_v162_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00024455910742877203,
+   "irms_a": [
+    0.0006757294585999378,
+    0.0006757645472742514
+   ],
+   "vpp_v": [
+    0.771376333760557,
+    0.7730221020730283
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 5.145409275022074e-09,
+  "evidence": "xin_H_f24_cl12_fs_rnom_cnom_t-40_v162_p22",
+  "i_off_a": 2.515792843079084e-10,
+  "input": {
+   "deck_sha256": "c0983239a6d8a786b427d91cea2ddcc178385554ab6ccbb180adc28dc6e83a5a",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0003327800086408471,
+   0.00033281941065467345
+  ],
+  "xout_v": [
+   -5.415493944372452e-09,
+   3.397517601654823e-08
+  ]
+ },
+ "xin_H_f24_cl12_fs_rnom_cnom_t-40_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00024993411661196986,
+   "irms_a": [
+    0.0006748841973268059,
+    0.0006749265846681192
+   ],
+   "vpp_v": [
+    0.7707563828124933,
+    0.7721028008575104
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.869669183121071e-09,
+  "evidence": "xin_H_f24_cl12_fs_rnom_cnom_t-40_v180_p22",
+  "i_off_a": 2.963996684877024e-10,
+  "input": {
+   "deck_sha256": "29339c42f83f3d0d6a62aecaad3510938b05aac0cc353acd93a1520a473a92fb",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0003079937087410308,
+   0.0003080364525778202
+  ],
+  "xout_v": [
+   -8.21476125458068e-09,
+   3.452178640728763e-08
+  ]
+ },
+ "xin_H_f24_cl12_fs_rnom_cnom_t-40_v198_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0002567244448825352,
+   "irms_a": [
+    0.0006712653950368386,
+    0.0006713068763918122
+   ],
+   "vpp_v": [
+    0.76636642452317,
+    0.7677847458502072
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 7.879315266431722e-09,
+  "evidence": "xin_H_f24_cl12_fs_rnom_cnom_t-40_v198_p22",
+  "i_off_a": 3.8038651521777396e-10,
+  "input": {
+   "deck_sha256": "e5feadf3137105bab88c6112f0c84bb18a9aea79fe9b5b0f039fc8a6c6d7123d",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.00029549311614284564,
+   0.00029556208780804466
+  ],
+  "xout_v": [
+   -2.0786915445115756e-08,
+   4.818279932171051e-08
+  ]
+ },
+ "xin_H_f24_cl12_fs_rnom_cnom_t125_v162_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0003879886114721681,
+   "irms_a": [
+    0.0010234361557791818,
+    0.0010234722279357168
+   ],
+   "vpp_v": [
+    1.1777233360242292,
+    1.180110660699036
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 7.41246525637068e-05,
+  "evidence": "xin_H_f24_cl12_fs_rnom_cnom_t125_v162_p22",
+  "i_off_a": 3.3229048373358016e-07,
+  "input": {
+   "deck_sha256": "3523b542ac7a47e214fcb0229f0204ddea2c53867b061c50d9e4a261456f77db",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.000550134664394289,
+   0.0005501582672593356
+  ],
+  "xout_v": [
+   2.407651643686852e-08,
+   4.767695127458555e-08
+  ]
+ },
+ "xin_H_f24_cl12_fs_rnom_cnom_t125_v180_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00039737383234963964,
+   "irms_a": [
+    0.0010265219549365353,
+    0.0010265839206665245
+   ],
+   "vpp_v": [
+    1.182654067701563,
+    1.1843703280484803
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 8.69186498759398e-05,
+  "evidence": "xin_H_f24_cl12_fs_rnom_cnom_t125_v180_p22",
+  "i_off_a": 4.2937529809161385e-07,
+  "input": {
+   "deck_sha256": "26eeedae810511ce150985952bcfaca9e2d98c9d892374f27e44ffcd784bba98",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0005023558060630049,
+   0.0005023745008549029
+  ],
+  "xout_v": [
+   2.219303975723499e-08,
+   4.088897839067652e-08
+  ]
+ },
+ "xin_H_f24_cl12_fs_rnom_cnom_t125_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00040706595787762007,
+   "irms_a": [
+    0.0010280090059266486,
+    0.0010280544347447875
+   ],
+   "vpp_v": [
+    1.184225328282892,
+    1.1862992329549726
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 0.00010465295327961037,
+  "evidence": "xin_H_f24_cl12_fs_rnom_cnom_t125_v198_p22",
+  "i_off_a": 5.534159494758002e-07,
+  "input": {
+   "deck_sha256": "53303fa01c222c4eed805ecd57f1da169eb97f3e17a2a2273b2c140dbaaac61d",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.00047182920137719216,
+   0.000471851482998545
+  ],
+  "xout_v": [
+   1.9381793966824262e-08,
+   4.1669372231818757e-08
+  ]
+ },
+ "xin_H_f24_cl12_fs_rnom_cnom_t25_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00029166055685668377,
+   "irms_a": [
+    0.0007995502860811565,
+    0.000799580478295834
+   ],
+   "vpp_v": [
+    0.9128166915594491,
+    0.9147065566780128
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 5.534743034597648e-07,
+  "evidence": "xin_H_f24_cl12_fs_rnom_cnom_t25_v162_p22",
+  "i_off_a": 3.432602621757905e-09,
+  "input": {
+   "deck_sha256": "7c6be830ff97352980b0f85a040a4312afc0ecbc4c2230306d68a38fa629aebf",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.00042805278633561376,
+   0.0004280725643160881
+  ],
+  "xout_v": [
+   1.242629911624583e-08,
+   3.2201977331699117e-08
+  ]
+ },
+ "xin_H_f24_cl12_fs_rnom_cnom_t25_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00029824280720166575,
+   "irms_a": [
+    0.0008000018436698832,
+    0.0008000669421379163
+   ],
+   "vpp_v": [
+    0.91339354581865,
+    0.9152938313446981
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 7.455545256185812e-07,
+  "evidence": "xin_H_f24_cl12_fs_rnom_cnom_t25_v180_p22",
+  "i_off_a": 5.0231487255485824e-09,
+  "input": {
+   "deck_sha256": "1d6ea091f16b2e2b447ce577c6e9b335afb2300cee84178b586caef8a9aade96",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.000391809975050297,
+   0.0003918240491461488
+  ],
+  "xout_v": [
+   1.2873933644092861e-08,
+   2.6947684293570902e-08
+  ]
+ },
+ "xin_H_f24_cl12_fs_rnom_cnom_t25_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00030652231583824254,
+   "irms_a": [
+    0.0007983155058112568,
+    0.0007983840243686461
+   ],
+   "vpp_v": [
+    0.9116534823548079,
+    0.9132270506033251
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.0216799494052353e-06,
+  "evidence": "xin_H_f24_cl12_fs_rnom_cnom_t25_v198_p22",
+  "i_off_a": 7.266043208308779e-09,
+  "input": {
+   "deck_sha256": "f30d251e376f8fc78e1d9c9570836ce7be8470ac921225ec7af708118a268292",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.00037064043085242556,
+   0.00037067095205399464
+  ],
+  "xout_v": [
+   4.617637310208296e-09,
+   3.5139573710115334e-08
+  ]
+ },
+ "xin_H_f24_cl12_sf_rnom_cnom_t-40_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00023581165112267061,
+   "irms_a": [
+    0.0006688053162873584,
+    0.0006688484396687084
+   ],
+   "vpp_v": [
+    0.7637947878688891,
+    0.7652271290911159
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.929085647257109e-09,
+  "evidence": "xin_H_f24_cl12_sf_rnom_cnom_t-40_v162_p22",
+  "i_off_a": 2.4698888030630557e-10,
+  "input": {
+   "deck_sha256": "251c23da082f307f0cc49975b825c774bc79782da2cf2035ac55f78914cbb2db",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0003040546587357518,
+   0.0003041162581239445
+  ],
+  "xout_v": [
+   -1.858989692689704e-08,
+   4.299548531191044e-08
+  ]
+ },
+ "xin_H_f24_cl12_sf_rnom_cnom_t-40_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002408055638235691,
+   "irms_a": [
+    0.0006697148380639806,
+    0.0006697513792633509
+   ],
+   "vpp_v": [
+    0.7649060872153939,
+    0.7663489870132167
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.392276908249567e-09,
+  "evidence": "xin_H_f24_cl12_sf_rnom_cnom_t-40_v180_p22",
+  "i_off_a": 2.8255002970230757e-10,
+  "input": {
+   "deck_sha256": "128eeb35e42535bc7ab029178970f70ab08f3a7b0696a053dd0c5c19ec3c17c9",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.00028374644560888766,
+   0.0002838267094097394
+  ],
+  "xout_v": [
+   -2.8678750232219623e-08,
+   5.157989523360161e-08
+  ]
+ },
+ "xin_H_f24_cl12_sf_rnom_cnom_t-40_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002467452340122549,
+   "irms_a": [
+    0.0006674343074328683,
+    0.0006674901287853765
+   ],
+   "vpp_v": [
+    0.7621397592057662,
+    0.763733235460407
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.330774665872047e-09,
+  "evidence": "xin_H_f24_cl12_sf_rnom_cnom_t-40_v198_p22",
+  "i_off_a": 3.485875579482085e-10,
+  "input": {
+   "deck_sha256": "8c4df27a59dd0a138834301aa0df391b233bced6c20b52089973d271109cdb9f",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.00027365451280383967,
+   0.0002737476354312578
+  ],
+  "xout_v": [
+   -3.444841239537794e-08,
+   5.868129831259803e-08
+  ]
+ },
+ "xin_H_f24_cl12_sf_rnom_cnom_t125_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00042959119442568665,
+   "irms_a": [
+    0.0010103316435437573,
+    0.0010103673353032661
+   ],
+   "vpp_v": [
+    1.1920860912775595,
+    1.1937024066434674
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.0275121729840208e-05,
+  "evidence": "xin_H_f24_cl12_sf_rnom_cnom_t125_v162_p22",
+  "i_off_a": 5.417745698223106e-08,
+  "input": {
+   "deck_sha256": "220394f566ceb207cb102a870b781be774b3e4f09c5b3bbead0a0fc100b497c9",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0005024273596566204,
+   0.0005024468959832619
+  ],
+  "xout_v": [
+   2.03004738968791e-08,
+   3.983881597348555e-08
+  ]
+ },
+ "xin_H_f24_cl12_sf_rnom_cnom_t125_v180_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0004418718817495893,
+   "irms_a": [
+    0.0010150702251825203,
+    0.0010151191904585661
+   ],
+   "vpp_v": [
+    1.1996711049113742,
+    1.200847025481096
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.2852045614789276e-05,
+  "evidence": "xin_H_f24_cl12_sf_rnom_cnom_t125_v180_p22",
+  "i_off_a": 7.275211630149197e-08,
+  "input": {
+   "deck_sha256": "c5a3df55f0755021630bc8b1bfd040fd08bd026fa9741ec164287989d4a8e1f5",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0004633344904178649,
+   0.0004633484588154082
+  ],
+  "xout_v": [
+   1.999591604773097e-08,
+   3.396764403110978e-08
+  ]
+ },
+ "xin_H_f24_cl12_sf_rnom_cnom_t125_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00045412316283314537,
+   "irms_a": [
+    0.0010182165366128188,
+    0.0010182670818334259
+   ],
+   "vpp_v": [
+    1.2044450396156208,
+    1.2059183077175817
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.6286535865945167e-05,
+  "evidence": "xin_H_f24_cl12_sf_rnom_cnom_t125_v198_p22",
+  "i_off_a": 9.688609017315642e-08,
+  "input": {
+   "deck_sha256": "0c0e847ee28ac1cd70fa7864a7f381b801a6b44806d5b4aceb95e552d6adf6bc",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0004381883973268767,
+   0.00043819781967204853
+  ],
+  "xout_v": [
+   2.186252329348194e-08,
+   3.1287355322506946e-08
+  ]
+ },
+ "xin_H_f24_cl12_sf_rnom_cnom_t25_v162_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002831697280764629,
+   "irms_a": [
+    0.0007939438114491517,
+    0.0007939949454466759
+   ],
+   "vpp_v": [
+    0.9073194471524317,
+    0.9087041312182578
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.2658862148355647e-08,
+  "evidence": "xin_H_f24_cl12_sf_rnom_cnom_t25_v162_p22",
+  "i_off_a": 3.9127329839872666e-10,
+  "input": {
+   "deck_sha256": "c5bd1abc27b574a8c3109993a2cddb59ea5de7dba816d21c69a172aa75798fb1",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0003904931510439302,
+   0.00039051419461941104
+  ],
+  "xout_v": [
+   8.415369989960388e-09,
+   2.9458628442700658e-08
+  ]
+ },
+ "xin_H_f24_cl12_sf_rnom_cnom_t25_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002892319039138629,
+   "irms_a": [
+    0.0007960262457501333,
+    0.0007960761188531426
+   ],
+   "vpp_v": [
+    0.9094518344512466,
+    0.9112537880357223
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 3.2283478935512036e-08,
+  "evidence": "xin_H_f24_cl12_sf_rnom_cnom_t25_v180_p22",
+  "i_off_a": 5.113609032165957e-10,
+  "input": {
+   "deck_sha256": "286aafbee43b55444586a6a5207b57f3df21550879de571b81c81a00ae199071",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0003608885637527257,
+   0.00036090825869929767
+  ],
+  "xout_v": [
+   7.41347685208327e-09,
+   2.711044308266957e-08
+  ]
+ },
+ "xin_H_f24_cl12_sf_rnom_cnom_t25_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002965317090606782,
+   "irms_a": [
+    0.0007956674775305554,
+    0.0007957165979578757
+   ],
+   "vpp_v": [
+    0.9089382069749803,
+    0.9108872722609362
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.962204833706355e-08,
+  "evidence": "xin_H_f24_cl12_sf_rnom_cnom_t25_v198_p22",
+  "i_off_a": 7.231416520483264e-10,
+  "input": {
+   "deck_sha256": "a3cba00c9b46392f93ab5c8dec88e986fc2e19deec9df6d6fd7a6499c9dd54c7",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0003435786834954127,
+   0.00034360694214240895
+  ],
+  "xout_v": [
+   3.3992649552953196e-09,
+   3.1657269223856355e-08
+  ]
+ },
+ "xin_H_f24_cl12_ss_rnom_cnom_t-40_v162_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00024047503781144953,
+   "irms_a": [
+    0.0006753747423453258,
+    0.0006754036449407288
+   ],
+   "vpp_v": [
+    0.7712441428387109,
+    0.7725987760971833
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 3.757070186869757e-09,
+  "evidence": "xin_H_f24_cl12_ss_rnom_cnom_t-40_v162_p22",
+  "i_off_a": 2.412463780887477e-10,
+  "input": {
+   "deck_sha256": "f6e3fd02030078f5e77889dd8aedf6b7463c88c73c363f695aca6d8227c1cf5b",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0003694666349187702,
+   0.00036948802370046933
+  ],
+  "xout_v": [
+   6.4788390307835724e-09,
+   2.786151606027818e-08
+  ]
+ },
+ "xin_H_f24_cl12_ss_rnom_cnom_t-40_v180_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00024529591548790334,
+   "irms_a": [
+    0.0006761533810125885,
+    0.0006761854499404105
+   ],
+   "vpp_v": [
+    0.7721763189142621,
+    0.7736146010049367
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 3.2935701352809715e-09,
+  "evidence": "xin_H_f24_cl12_ss_rnom_cnom_t-40_v180_p22",
+  "i_off_a": 2.7507386174116576e-10,
+  "input": {
+   "deck_sha256": "9b03bce0a1663d30c95b14b4bb03ca9f4753c0fa522493e6579fcd9041da815a",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.00033316751586674547,
+   0.0003332068414488655
+  ],
+  "xout_v": [
+   -4.6003712946680425e-09,
+   3.4719305809651586e-08
+  ]
+ },
+ "xin_H_f24_cl12_ss_rnom_cnom_t-40_v198_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00025021362721600456,
+   "irms_a": [
+    0.0006737832250512479,
+    0.0006738291067656107
+   ],
+   "vpp_v": [
+    0.7696051013476364,
+    0.7708521810829296
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.9490175168969485e-09,
+  "evidence": "xin_H_f24_cl12_ss_rnom_cnom_t-40_v198_p22",
+  "i_off_a": 3.4203104224526265e-10,
+  "input": {
+   "deck_sha256": "f6263a7095a32fb30a520e0d47c5745a8f1c332f9c4c0c62bd66e58b802782c5",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.00031029668201972775,
+   0.00031035304466203815
+  ],
+  "xout_v": [
+   -1.3284266450314095e-08,
+   4.30722949161874e-08
+  ]
+ },
+ "xin_H_f24_cl12_ss_rnom_cnom_t125_v162_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00038698695731848086,
+   "irms_a": [
+    0.0010293564338027187,
+    0.001029415767256286
+   ],
+   "vpp_v": [
+    1.188263721673934,
+    1.1909310139719338
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.0369023378779485e-06,
+  "evidence": "xin_H_f24_cl12_ss_rnom_cnom_t125_v162_p22",
+  "i_off_a": 1.8833889187260498e-08,
+  "input": {
+   "deck_sha256": "8d957dff92ad3953c5bdcaabb4690b6a7c2552700c2d0735f92518583f9a0a6c",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0005810092737827889,
+   0.0005810360817790421
+  ],
+  "xout_v": [
+   2.5802200200188792e-08,
+   5.261450452420267e-08
+  ]
+ },
+ "xin_H_f24_cl12_ss_rnom_cnom_t125_v180_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0003953132720564057,
+   "irms_a": [
+    0.0010340265902453666,
+    0.0010341100287516267
+   ],
+   "vpp_v": [
+    1.1955460105336897,
+    1.1974260498056424
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.717289150010671e-06,
+  "evidence": "xin_H_f24_cl12_ss_rnom_cnom_t125_v180_p22",
+  "i_off_a": 2.4021806694059445e-08,
+  "input": {
+   "deck_sha256": "893a5541584f1902df5a9d47893036c1e3191337b289ae566c20f8b4ee01844f",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0005280148298145343,
+   0.0005280360659657719
+  ],
+  "xout_v": [
+   2.3482313659622218e-08,
+   4.4719618772206464e-08
+  ]
+ },
+ "xin_H_f24_cl12_ss_rnom_cnom_t125_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0004039168125591349,
+   "irms_a": [
+    0.0010370856819242812,
+    0.0010370876131417896
+   ],
+   "vpp_v": [
+    1.2010971346291655,
+    1.2014250829529942
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 5.628817144714094e-06,
+  "evidence": "xin_H_f24_cl12_ss_rnom_cnom_t125_v198_p22",
+  "i_off_a": 3.0555287048013514e-08,
+  "input": {
+   "deck_sha256": "9ca7b0d5d731e0e9831fcf259a691615ce5fbd9c86d27d51c8be54c0ce7db4ad",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0004928833291849529,
+   0.0004929012885575561
+  ],
+  "xout_v": [
+   2.3640613802818587e-08,
+   4.160068227922133e-08
+  ]
+ },
+ "xin_H_f24_cl12_ss_rnom_cnom_t25_v162_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002874770656449439,
+   "irms_a": [
+    0.0008006072700266674,
+    0.000800642289395135
+   ],
+   "vpp_v": [
+    0.914087206196541,
+    0.9159485787712356
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.0819211430854509e-08,
+  "evidence": "xin_H_f24_cl12_ss_rnom_cnom_t25_v162_p22",
+  "i_off_a": 2.923195340741845e-10,
+  "input": {
+   "deck_sha256": "cc5ba8024416e82bfa5339c13bcffe92aa8ca1301dc26bed5d8bff1c35ceff42",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0004524181995800313,
+   0.0004524353667199941
+  ],
+  "xout_v": [
+   1.6076221530011146e-08,
+   3.323946632649284e-08
+  ]
+ },
+ "xin_H_f24_cl12_ss_rnom_cnom_t25_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002927383196480009,
+   "irms_a": [
+    0.0008027035660551034,
+    0.0008027361539351233
+   ],
+   "vpp_v": [
+    0.9165887887649546,
+    0.918487972283387
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.0620456246349492e-08,
+  "evidence": "xin_H_f24_cl12_ss_rnom_cnom_t25_v180_p22",
+  "i_off_a": 3.387127906743939e-10,
+  "input": {
+   "deck_sha256": "f0d91f7b1a9ee7c61106a34958318baa9abd5b138fa0d69c7f39ccddae4bf5ad",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0004086328672410869,
+   0.0004086551148623047
+  ],
+  "xout_v": [
+   1.0333651318008273e-08,
+   3.2578448017298186e-08
+  ]
+ },
+ "xin_H_f24_cl12_ss_rnom_cnom_t25_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.000299077395436081,
+   "irms_a": [
+    0.0008024750165349898,
+    0.0008025335068023695
+   ],
+   "vpp_v": [
+    0.9165899478198867,
+    0.9183251318460748
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.2094076650195709e-08,
+  "evidence": "xin_H_f24_cl12_ss_rnom_cnom_t25_v198_p22",
+  "i_off_a": 4.2404795292023435e-10,
+  "input": {
+   "deck_sha256": "4d2015ecdd929d6f6980b40fed3170bbdbac36ed5191cf31fb6a04f5df97db7c",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.00038041794233113817,
+   0.00038043345385384655
+  ],
+  "xout_v": [
+   1.308577528866088e-08,
+   2.859636164002303e-08
+  ]
+ },
+ "xin_H_f24_cl12_tt_rnom_cnom_t-40_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0002400780745101471,
+   "irms_a": [
+    0.0006723164628431196,
+    0.0006723400871878633
+   ],
+   "vpp_v": [
+    0.7676563663553537,
+    0.7691119882111508
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.7523664044414104e-09,
+  "evidence": "xin_H_f24_cl12_tt_rnom_cnom_t-40_v162_p22",
+  "i_off_a": 2.4371469033056183e-10,
+  "input": {
+   "deck_sha256": "8a05e27d178dc0d817ea6f630015123c419832c5e97285959043a8b4e1fea7cc",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.00031759236586331805,
+   0.0003176395567896634
+  ],
+  "xout_v": [
+   -1.0427753393371547e-08,
+   3.675108036604424e-08
+  ]
+ },
+ "xin_H_f24_cl12_tt_rnom_cnom_t-40_v180_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0002451933126191282,
+   "irms_a": [
+    0.000672277020411786,
+    0.0006723284904281023
+   ],
+   "vpp_v": [
+    0.7680294528201586,
+    0.7692340088538572
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.502433895944986e-09,
+  "evidence": "xin_H_f24_cl12_tt_rnom_cnom_t-40_v180_p22",
+  "i_off_a": 2.800456677382583e-10,
+  "input": {
+   "deck_sha256": "01aee672dc2822de4ca21c62a39e3c6cd92282b42f583d7076f7e7702cb189c0",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0002952716498372432,
+   0.0002953420472970916
+  ],
+  "xout_v": [
+   -2.2951584851456318e-08,
+   4.7440988929151723e-08
+  ]
+ },
+ "xin_H_f24_cl12_tt_rnom_cnom_t-40_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00025155295185345976,
+   "irms_a": [
+    0.0006693583096931655,
+    0.0006693889552780034
+   ],
+   "vpp_v": [
+    0.7641726006584975,
+    0.7657599702423568
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.908639463397492e-09,
+  "evidence": "xin_H_f24_cl12_tt_rnom_cnom_t-40_v198_p22",
+  "i_off_a": 3.4862300839463346e-10,
+  "input": {
+   "deck_sha256": "fde24fdf27405deb3098e9ae752d49de81ba172fd411816b16d704277be8dc72",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.00028410741632294305,
+   0.0002841904488338931
+  ],
+  "xout_v": [
+   -2.865282526155161e-08,
+   5.4372584798405136e-08
+  ]
+ },
+ "xin_H_f24_cl12_tt_rnom_cnom_t125_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00040058829561071116,
+   "irms_a": [
+    0.0010200728034988377,
+    0.0010201286887167819
+   ],
+   "vpp_v": [
+    1.1858958886577966,
+    1.1882546568386374
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.9047848333826775e-05,
+  "evidence": "xin_H_f24_cl12_tt_rnom_cnom_t125_v162_p22",
+  "i_off_a": 1.3798069750275806e-07,
+  "input": {
+   "deck_sha256": "83b8f8401f08ea4ac3383705d998622dbbb5566cb1e1b6fd22fd77a31bf4189e",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0005251764113005708,
+   0.0005251981536176539
+  ],
+  "xout_v": [
+   2.1760295516179353e-08,
+   4.3500709089885035e-08
+  ]
+ },
+ "xin_H_f24_cl12_tt_rnom_cnom_t125_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0004104666255327787,
+   "irms_a": [
+    0.0010241048930653932,
+    0.001024170460544193
+   ],
+   "vpp_v": [
+    1.1916045676043154,
+    1.1942160827780413
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 3.485679506089204e-05,
+  "evidence": "xin_H_f24_cl12_tt_rnom_cnom_t125_v180_p22",
+  "i_off_a": 1.8111224605555647e-07,
+  "input": {
+   "deck_sha256": "84ec3063430260cba5e8814119483b7a933c049ebf68da66ef818411291f0932",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.00048206426933615834,
+   0.00048208453825290126
+  ],
+  "xout_v": [
+   1.886019607591445e-08,
+   3.912896811188312e-08
+  ]
+ },
+ "xin_H_f24_cl12_tt_rnom_cnom_t125_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00042091120507712775,
+   "irms_a": [
+    0.0010265129475988195,
+    0.0010265497954243341
+   ],
+   "vpp_v": [
+    1.1951101594133604,
+    1.1975431292825647
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.266379426583982e-05,
+  "evidence": "xin_H_f24_cl12_tt_rnom_cnom_t125_v198_p22",
+  "i_off_a": 2.3607906072604023e-07,
+  "input": {
+   "deck_sha256": "fa450546816d539dbc10c05f839bf515235c58046fe2b1e14ed84ebec8caa27b",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0004544184289107644,
+   0.0004544311774374286
+  ],
+  "xout_v": [
+   2.1946245855073506e-08,
+   3.469810420972765e-08
+  ]
+ },
+ "xin_H_f24_cl12_tt_rnom_cnom_t25_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0002872969629968997,
+   "irms_a": [
+    0.0007967445448312383,
+    0.0007967778315313302
+   ],
+   "vpp_v": [
+    0.9096229209768296,
+    0.9116435959988394
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.1796137922148624e-07,
+  "evidence": "xin_H_f24_cl12_tt_rnom_cnom_t25_v162_p22",
+  "i_off_a": 9.54966635130695e-10,
+  "input": {
+   "deck_sha256": "4a3f2b84a9d06fb05d2b4a975689077f948d406fe652c440ae2d20f475de4fb9",
+   "job_id": "klt-sim-fd11c64b82a2"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0004082982384871586,
+   0.0004083176167562588
+  ],
+  "xout_v": [
+   1.0813936231695393e-08,
+   3.019244534985569e-08
+  ]
+ },
+ "xin_H_f24_cl12_tt_rnom_cnom_t25_v180_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00029372721194561056,
+   "irms_a": [
+    0.0007979631136489978,
+    0.000798028085666536
+   ],
+   "vpp_v": [
+    0.9111726680621643,
+    0.9130079662882906
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.7162468130536044e-07,
+  "evidence": "xin_H_f24_cl12_tt_rnom_cnom_t25_v180_p22",
+  "i_off_a": 1.4191456750149462e-09,
+  "input": {
+   "deck_sha256": "e65095a80bd4a773b503d8d1117358fa002c762cbe0f07d99b9f4a07ad77993a",
+   "job_id": "klt-sim-8568bb0dcf06"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.0003756612742733684,
+   0.00037567880471222736
+  ],
+  "xout_v": [
+   9.739489288765899e-09,
+   2.726817416288073e-08
+  ]
+ },
+ "xin_H_f24_cl12_tt_rnom_cnom_t25_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0003014106499661073,
+   "irms_a": [
+    0.0007969153395119565,
+    0.0007969806828623761
+   ],
+   "vpp_v": [
+    0.9101950143464421,
+    0.9118667972984724
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.536120465718642e-07,
+  "evidence": "xin_H_f24_cl12_tt_rnom_cnom_t25_v198_p22",
+  "i_off_a": 2.137264728735498e-09,
+  "input": {
+   "deck_sha256": "71e0fa83690fb777004505f3a7d22d7a9477a06fe8fc3c66f9993fbd43c7b4be",
+   "job_id": "klt-sim-49b8358ad12f"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   0.00035658643344931923,
+   0.0003566074853843394
+  ],
+  "xout_v": [
+   8.114539798934485e-09,
+   2.9167156724479505e-08
+  ]
+ },
+ "xout_H_f24_cl12_ff_rnom_cnom_t-40_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00024019880438046066,
+   "irms_a": [
+    0.0006692365379481249,
+    0.00066928557193935
+   ],
+   "vpp_v": [
+    0.7641432624724445,
+    0.7656779339894513
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.5671429146522178e-08,
+  "evidence": "xout_H_f24_cl12_ff_rnom_cnom_t-40_v162_p22",
+  "i_off_a": 3.6403686715888754e-10,
+  "input": {
+   "deck_sha256": "3559bf4c0e6894e98da9d029a9fbd19224f3927eb2f7dcd548bfb016df1b60a9",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -8.40317392471028e-08,
+   9.464186410393025e-08
+  ],
+  "xout_v": [
+   0.00023718211836332896,
+   0.000237360918892857
+  ]
+ },
+ "xout_H_f24_cl12_ff_rnom_cnom_t-40_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.000247087062527292,
+   "irms_a": [
+    0.000668314025059683,
+    0.0006683599048498033
+   ],
+   "vpp_v": [
+    0.7631011160413266,
+    0.7647222019987083
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.5873708793808815e-08,
+  "evidence": "xout_H_f24_cl12_ff_rnom_cnom_t-40_v180_p22",
+  "i_off_a": 5.161343764490886e-10,
+  "input": {
+   "deck_sha256": "e16badfc1fd12b5564fc32215a3327a188868ad74f6bb53946d9a168de18726a",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.293379568306774e-07,
+   1.3816150024308776e-07
+  ],
+  "xout_v": [
+   0.00021655854465922088,
+   0.0002168261955894467
+  ]
+ },
+ "xout_H_f24_cl12_ff_rnom_cnom_t-40_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00025613869861778975,
+   "irms_a": [
+    0.0006644882873069121,
+    0.00066452503978412
+   ],
+   "vpp_v": [
+    0.7590391658854188,
+    0.7601719911459099
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.4470750781979925e-08,
+  "evidence": "xout_H_f24_cl12_ff_rnom_cnom_t-40_v198_p22",
+  "i_off_a": 7.965020892902665e-10,
+  "input": {
+   "deck_sha256": "39c004ce4ea29abbfd3d00177d5d582125996c96771c9e1229adcadff3821436",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.5553326776170974e-07,
+   1.6350871575210486e-07
+  ],
+  "xout_v": [
+   0.00020595129973110157,
+   0.00020627049831547055
+  ]
+ },
+ "xout_H_f24_cl12_ff_rnom_cnom_t125_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00041992170132305645,
+   "irms_a": [
+    0.0010066105054604272,
+    0.0010066659592358493
+   ],
+   "vpp_v": [
+    1.1795508150896126,
+    1.182100412168353
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 0.00023864108244183108,
+  "evidence": "xout_H_f24_cl12_ff_rnom_cnom_t125_v162_p22",
+  "i_off_a": 1.0064310090778681e-06,
+  "input": {
+   "deck_sha256": "347ca0233954c1364fc9d5998b7da9d1b952f36de789798f06f8bc8f3409848e",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   1.4665926497894758e-08,
+   3.783292537175406e-08
+  ],
+  "xout_v": [
+   0.0005207493329010146,
+   0.0005207725350006989
+  ]
+ },
+ "xout_H_f24_cl12_ff_rnom_cnom_t125_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0004326736310406345,
+   "irms_a": [
+    0.0010101597919170483,
+    0.0010101974771065912
+   ],
+   "vpp_v": [
+    1.185598500337079,
+    1.1875106120471628
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 0.0003206568780047556,
+  "evidence": "xout_H_f24_cl12_ff_rnom_cnom_t125_v180_p22",
+  "i_off_a": 1.4702447465875031e-06,
+  "input": {
+   "deck_sha256": "79945525c1618553266e2913fa7531fb86c88bd54d1b3137de9b45c209a6335c",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   1.1414586377717171e-08,
+   3.379972371837748e-08
+  ],
+  "xout_v": [
+   0.00048324376875200884,
+   0.0004832661824369947
+  ]
+ },
+ "xout_H_f24_cl12_ff_rnom_cnom_t125_v198_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0004462137645889619,
+   "irms_a": [
+    0.001012030444353141,
+    0.001012085521263249
+   ],
+   "vpp_v": [
+    1.1883999223095145,
+    1.1904725665136766
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 0.00044594608393702965,
+  "evidence": "xout_H_f24_cl12_ff_rnom_cnom_t125_v198_p22",
+  "i_off_a": 2.158470478800272e-06,
+  "input": {
+   "deck_sha256": "d1108ed754699474ea0dab195834b3a7065ef44b4638d9dd52ffd5879920bd02",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   1.1688068719971812e-08,
+   2.942034086565303e-08
+  ],
+  "xout_v": [
+   0.0004607003926298913,
+   0.00046071814534945696
+  ]
+ },
+ "xout_H_f24_cl12_ff_rnom_cnom_t25_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00028839461492730437,
+   "irms_a": [
+    0.0007930200684874313,
+    0.0007930607230680678
+   ],
+   "vpp_v": [
+    0.9054977218936529,
+    0.9075219007642801
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.9351720725288743e-06,
+  "evidence": "xout_H_f24_cl12_ff_rnom_cnom_t25_v162_p22",
+  "i_off_a": 1.3940053068477014e-08,
+  "input": {
+   "deck_sha256": "133e63c516c51ef8c4208487566c94adafd8dafbf9a3bd651c53a2a9d6fde36f",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -2.217102890872142e-09,
+   2.555479583206486e-08
+  ],
+  "xout_v": [
+   0.0003514692132358958,
+   0.00035149701488605006
+  ]
+ },
+ "xout_H_f24_cl12_ff_rnom_cnom_t25_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002968001084212102,
+   "irms_a": [
+    0.0007934429894772789,
+    0.0007934959357251596
+   ],
+   "vpp_v": [
+    0.906079024708724,
+    0.9081291686037645
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.9797498743284242e-06,
+  "evidence": "xout_H_f24_cl12_ff_rnom_cnom_t25_v180_p22",
+  "i_off_a": 2.2489737644305495e-08,
+  "input": {
+   "deck_sha256": "65d476dbf0c3cd51c6facc0d02d5cb4f9575e951e09098149fe63f2529911a95",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.110203582451591e-08,
+   3.2541109586245107e-08
+  ],
+  "xout_v": [
+   0.0003368420516100065,
+   0.0003368857325793239
+  ]
+ },
+ "xout_H_f24_cl12_ff_rnom_cnom_t25_v198_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00030685700987796466,
+   "irms_a": [
+    0.0007915890931164263,
+    0.000791642759119756
+   ],
+   "vpp_v": [
+    0.9041084218663116,
+    0.9059472308759098
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.746441868663317e-06,
+  "evidence": "xout_H_f24_cl12_ff_rnom_cnom_t25_v198_p22",
+  "i_off_a": 3.603999926040852e-08,
+  "input": {
+   "deck_sha256": "cdfe8d6af2082734d9af793ca66b9059ddba14db9ed8abcff1e69421b77671e2",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -4.0816963035124245e-09,
+   2.5173356306293576e-08
+  ],
+  "xout_v": [
+   0.0003337190908199049,
+   0.00033374836896189644
+  ]
+ },
+ "xout_H_f24_cl12_fs_rnom_cnom_t-40_v162_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00024455910742877203,
+   "irms_a": [
+    0.0006757294585999378,
+    0.0006757645472742514
+   ],
+   "vpp_v": [
+    0.771376333760557,
+    0.7730221020730283
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 5.145409275022074e-09,
+  "evidence": "xout_H_f24_cl12_fs_rnom_cnom_t-40_v162_p22",
+  "i_off_a": 2.5118280936112236e-10,
+  "input": {
+   "deck_sha256": "4ab95ba83309446fb95de731bf92cb238059f1c9e00c2877caa1f6b978c3f966",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -2.552872725171927e-09,
+   2.3616473756818022e-08
+  ],
+  "xout_v": [
+   0.00033279036149278353,
+   0.00033281655866690987
+  ]
+ },
+ "xout_H_f24_cl12_fs_rnom_cnom_t-40_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00024993411661196986,
+   "irms_a": [
+    0.0006748841973268059,
+    0.0006749265846681192
+   ],
+   "vpp_v": [
+    0.7707563828124933,
+    0.7721028008575104
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.869669183121071e-09,
+  "evidence": "xout_H_f24_cl12_fs_rnom_cnom_t-40_v180_p22",
+  "i_off_a": 2.9597771267228057e-10,
+  "input": {
+   "deck_sha256": "59e46d1ba4d895804a18757caecaa6605dba545742de43154d5b923510653228",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -2.01391274833138e-08,
+   3.815938899554786e-08
+  ],
+  "xout_v": [
+   0.0003079900482381357,
+   0.0003080484023541389
+  ]
+ },
+ "xout_H_f24_cl12_fs_rnom_cnom_t-40_v198_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0002567244448825352,
+   "irms_a": [
+    0.0006712653950368386,
+    0.0006713068763918122
+   ],
+   "vpp_v": [
+    0.76636642452317,
+    0.7677847458502072
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 7.879315266431722e-09,
+  "evidence": "xout_H_f24_cl12_fs_rnom_cnom_t-40_v198_p22",
+  "i_off_a": 3.79887559872282e-10,
+  "input": {
+   "deck_sha256": "44ed3364305c6073398479fd41f602b63ef3af04b70a8c3f022f5250887e4c0b",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -2.0596084961274023e-08,
+   3.7197987338098964e-08
+  ],
+  "xout_v": [
+   0.0002955040810523963,
+   0.0002955619162648211
+  ]
+ },
+ "xout_H_f24_cl12_fs_rnom_cnom_t125_v162_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0003879886114721681,
+   "irms_a": [
+    0.0010234361557791818,
+    0.0010234722279357168
+   ],
+   "vpp_v": [
+    1.1777233360242292,
+    1.180110660699036
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 7.41246525637068e-05,
+  "evidence": "xout_H_f24_cl12_fs_rnom_cnom_t125_v162_p22",
+  "i_off_a": 3.322881784021241e-07,
+  "input": {
+   "deck_sha256": "13e108d8e6ca95c514b95181983ad08b2f48907f5f9d8136d2c2986ed595bb33",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   1.6434095929186753e-08,
+   4.161767827005837e-08
+  ],
+  "xout_v": [
+   0.0005501373316348443,
+   0.0005501625591325434
+  ]
+ },
+ "xout_H_f24_cl12_fs_rnom_cnom_t125_v180_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00039737383234963964,
+   "irms_a": [
+    0.0010265219549365353,
+    0.0010265839206665245
+   ],
+   "vpp_v": [
+    1.182654067701563,
+    1.1843703280484803
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 8.69186498759398e-05,
+  "evidence": "xout_H_f24_cl12_fs_rnom_cnom_t125_v180_p22",
+  "i_off_a": 4.293730695013428e-07,
+  "input": {
+   "deck_sha256": "ac0f6137b84a616cd707aa2c45e0188ea704b9deea2cbaf350e867dd46d8272d",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   1.2870414354374817e-08,
+   3.5523833310586094e-08
+  ],
+  "xout_v": [
+   0.0005023583426972774,
+   0.0005023810286665847
+  ]
+ },
+ "xout_H_f24_cl12_fs_rnom_cnom_t125_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00040706595787762007,
+   "irms_a": [
+    0.0010280090059266486,
+    0.0010280544347447875
+   ],
+   "vpp_v": [
+    1.184225328282892,
+    1.1862992329549726
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 0.00010465295327961037,
+  "evidence": "xout_H_f24_cl12_fs_rnom_cnom_t125_v198_p22",
+  "i_off_a": 5.534136600304471e-07,
+  "input": {
+   "deck_sha256": "8bd9f0a6b0013338689642cbd842c510222d1ece800851d9a73f37f19ccac957",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   1.4087649941060365e-08,
+   2.8642204850035915e-08
+  ],
+  "xout_v": [
+   0.0004718397290328002,
+   0.000471854302983541
+  ]
+ },
+ "xout_H_f24_cl12_fs_rnom_cnom_t25_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00029166055685668377,
+   "irms_a": [
+    0.0007995502860811565,
+    0.000799580478295834
+   ],
+   "vpp_v": [
+    0.9128166915594491,
+    0.9147065566780128
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 5.534743034597648e-07,
+  "evidence": "xout_H_f24_cl12_fs_rnom_cnom_t25_v162_p22",
+  "i_off_a": 3.432037995948012e-09,
+  "input": {
+   "deck_sha256": "7a448de7868cdb0738aba3f9edd0922dbd1a7de7cb509880caefbd87debe3af7",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   1.0832907136552731e-08,
+   2.3921081552714008e-08
+  ],
+  "xout_v": [
+   0.00042806105728229813,
+   0.0004280741635181313
+  ]
+ },
+ "xout_H_f24_cl12_fs_rnom_cnom_t25_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00029824280720166575,
+   "irms_a": [
+    0.0008000018436698832,
+    0.0008000669421379163
+   ],
+   "vpp_v": [
+    0.91339354581865,
+    0.9152938313446981
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 7.455545256185812e-07,
+  "evidence": "xout_H_f24_cl12_fs_rnom_cnom_t25_v180_p22",
+  "i_off_a": 5.022567358132487e-09,
+  "input": {
+   "deck_sha256": "6e66759366162c67d3ad3104c6f67cef10dbd98c6f6771bca54f147ce1b4251f",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   3.6439917911748002e-09,
+   2.543963615196025e-08
+  ],
+  "xout_v": [
+   0.00039181146887660366,
+   0.0003918332875503338
+  ]
+ },
+ "xout_H_f24_cl12_fs_rnom_cnom_t25_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00030652231583824254,
+   "irms_a": [
+    0.0007983155058112568,
+    0.0007983840243686461
+   ],
+   "vpp_v": [
+    0.9116534823548079,
+    0.9132270506033251
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.0216799494052353e-06,
+  "evidence": "xout_H_f24_cl12_fs_rnom_cnom_t25_v198_p22",
+  "i_off_a": 7.2653657153586644e-09,
+  "input": {
+   "deck_sha256": "bc02d2b4cf7f9d5bf0cfdb9977c0c91bea517e298f7c3d815e38094015591330",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   9.057130040410004e-09,
+   1.6979105965711494e-08
+  ],
+  "xout_v": [
+   0.00037065858219553224,
+   0.0003706665113741377
+  ]
+ },
+ "xout_H_f24_cl12_sf_rnom_cnom_t-40_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00023581165112267061,
+   "irms_a": [
+    0.0006688053162873584,
+    0.0006688484396687084
+   ],
+   "vpp_v": [
+    0.7637947878688891,
+    0.7652271290911159
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.929085647257109e-09,
+  "evidence": "xout_H_f24_cl12_sf_rnom_cnom_t-40_v162_p22",
+  "i_off_a": 2.465873369261214e-10,
+  "input": {
+   "deck_sha256": "17104b7c4aaa4f6961a4a7a7582b71d83e449fdee1f2a01a8e57646f50007a93",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.4222577437902331e-08,
+   3.1755691661753543e-08
+  ],
+  "xout_v": [
+   0.00030406588407574134,
+   0.0003041119092615453
+  ]
+ },
+ "xout_H_f24_cl12_sf_rnom_cnom_t-40_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002408055638235691,
+   "irms_a": [
+    0.0006697148380639806,
+    0.0006697513792633509
+   ],
+   "vpp_v": [
+    0.7649060872153939,
+    0.7663489870132167
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.392276908249567e-09,
+  "evidence": "xout_H_f24_cl12_sf_rnom_cnom_t-40_v180_p22",
+  "i_off_a": 2.821153959212477e-10,
+  "input": {
+   "deck_sha256": "c2be7b0ea6d66382b62393f1d591ca5d9d8ed5a74f31f06e5dac629fe0fd8896",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -3.067367033645924e-08,
+   4.591756675294224e-08
+  ],
+  "xout_v": [
+   0.00028375208353762177,
+   0.0002838287310004064
+  ]
+ },
+ "xout_H_f24_cl12_sf_rnom_cnom_t-40_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002467452340122549,
+   "irms_a": [
+    0.0006674343074328683,
+    0.0006674901287853765
+   ],
+   "vpp_v": [
+    0.7621397592057662,
+    0.763733235460407
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.330774665872047e-09,
+  "evidence": "xout_H_f24_cl12_sf_rnom_cnom_t-40_v198_p22",
+  "i_off_a": 3.4807357412064985e-10,
+  "input": {
+   "deck_sha256": "099e715e7c5303d8724dfcc924b90edb4c0bf2ac7a6e470ac335571b4e49b365",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -4.022949422465569e-08,
+   5.4415230494881794e-08
+  ],
+  "xout_v": [
+   0.00027365873971582817,
+   0.00027375345554876945
+  ]
+ },
+ "xout_H_f24_cl12_sf_rnom_cnom_t125_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00042959119442568665,
+   "irms_a": [
+    0.0010103316435437573,
+    0.0010103673353032661
+   ],
+   "vpp_v": [
+    1.1920860912775595,
+    1.1937024066434674
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.0275121729840208e-05,
+  "evidence": "xout_H_f24_cl12_sf_rnom_cnom_t125_v162_p22",
+  "i_off_a": 5.417328893003278e-08,
+  "input": {
+   "deck_sha256": "dc08adff7306ccc360055e44bc3f276d6888d9078e9e550df7aa41e65fd4c9f1",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   1.3613724347724373e-08,
+   3.5581144039041786e-08
+  ],
+  "xout_v": [
+   0.0005024206816110456,
+   0.0005024426800926828
+  ]
+ },
+ "xout_H_f24_cl12_sf_rnom_cnom_t125_v180_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0004418718817495893,
+   "irms_a": [
+    0.0010150702251825203,
+    0.0010151191904585661
+   ],
+   "vpp_v": [
+    1.1996711049113742,
+    1.200847025481096
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.2852045614789276e-05,
+  "evidence": "xout_H_f24_cl12_sf_rnom_cnom_t125_v180_p22",
+  "i_off_a": 7.274812889601035e-08,
+  "input": {
+   "deck_sha256": "d67806e979636ca9b5cfaa77b5da9cc6c88514c85f1720fc0aa9ac11fe5c0e8b",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   9.980565066162192e-09,
+   3.1860299626974365e-08
+  ],
+  "xout_v": [
+   0.000463327293360743,
+   0.0004633491989833917
+  ]
+ },
+ "xout_H_f24_cl12_sf_rnom_cnom_t125_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00045412316283314537,
+   "irms_a": [
+    0.0010182165366128188,
+    0.0010182670818334259
+   ],
+   "vpp_v": [
+    1.2044450396156208,
+    1.2059183077175817
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.6286535865945167e-05,
+  "evidence": "xout_H_f24_cl12_sf_rnom_cnom_t125_v198_p22",
+  "i_off_a": 9.688208022389292e-08,
+  "input": {
+   "deck_sha256": "9c96648a9975bcd5b1f0e53c94f09060c2fa04a923b85136d4513dba5ab85d77",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   7.222260935379728e-09,
+   3.020713468501247e-08
+  ],
+  "xout_v": [
+   0.0004381811512154496,
+   0.000438204159936437
+  ]
+ },
+ "xout_H_f24_cl12_sf_rnom_cnom_t25_v162_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002831697280764629,
+   "irms_a": [
+    0.0007939438114491517,
+    0.0007939949454466759
+   ],
+   "vpp_v": [
+    0.9073194471524317,
+    0.9087041312182578
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.2658862148355647e-08,
+  "evidence": "xout_H_f24_cl12_sf_rnom_cnom_t25_v162_p22",
+  "i_off_a": 3.907306276828269e-10,
+  "input": {
+   "deck_sha256": "d319cd0a24e48dfe0e26eb61eca382190f53097b47724a1cca25227e0cd70f4b",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   6.746602378268542e-09,
+   2.2144305594323484e-08
+  ],
+  "xout_v": [
+   0.0003905004288652983,
+   0.00039051584417965237
+  ]
+ },
+ "xout_H_f24_cl12_sf_rnom_cnom_t25_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002892319039138629,
+   "irms_a": [
+    0.0007960262457501333,
+    0.0007960761188531426
+   ],
+   "vpp_v": [
+    0.9094518344512466,
+    0.9112537880357223
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 3.2283478935512036e-08,
+  "evidence": "xout_H_f24_cl12_sf_rnom_cnom_t25_v180_p22",
+  "i_off_a": 5.107967708033948e-10,
+  "input": {
+   "deck_sha256": "b908dbfd315ed8ece64f6da33bd703418967b82d17cf5882e4f46ee050a71497",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -2.505978270814918e-09,
+   2.7160675115348205e-08
+  ],
+  "xout_v": [
+   0.0003608884723402625,
+   0.00036091816984232966
+  ]
+ },
+ "xout_H_f24_cl12_sf_rnom_cnom_t25_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002965317090606782,
+   "irms_a": [
+    0.0007956674775305554,
+    0.0007957165979578757
+   ],
+   "vpp_v": [
+    0.9089382069749803,
+    0.9108872722609362
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.962204833706355e-08,
+  "evidence": "xout_H_f24_cl12_sf_rnom_cnom_t25_v198_p22",
+  "i_off_a": 7.224717866299022e-10,
+  "input": {
+   "deck_sha256": "50a91072cecc0e44f2a936695e14dd97e32711f22e1347140b777f8e54677c46",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -6.999929971735841e-09,
+   2.9377184973896795e-08
+  ],
+  "xout_v": [
+   0.0003435809243192478,
+   0.0003436173312454615
+  ]
+ },
+ "xout_H_f24_cl12_ss_rnom_cnom_t-40_v162_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00024047503781144953,
+   "irms_a": [
+    0.0006753747423453258,
+    0.0006754036449407288
+   ],
+   "vpp_v": [
+    0.7712441428387109,
+    0.7725987760971833
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 3.757070186869757e-09,
+  "evidence": "xout_H_f24_cl12_ss_rnom_cnom_t-40_v162_p22",
+  "i_off_a": 2.4079123340487005e-10,
+  "input": {
+   "deck_sha256": "3f166594e255e917db6d85d7b3d2762ff8c2157ecd765c80779997ff7ee93c51",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   3.6154622217886203e-09,
+   2.2376515056445035e-08
+  ],
+  "xout_v": [
+   0.0003694721150747247,
+   0.0003694908975312143
+  ]
+ },
+ "xout_H_f24_cl12_ss_rnom_cnom_t-40_v180_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00024529591548790334,
+   "irms_a": [
+    0.0006761533810125885,
+    0.0006761854499404105
+   ],
+   "vpp_v": [
+    0.7721763189142621,
+    0.7736146010049367
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 3.2935701352809715e-09,
+  "evidence": "xout_H_f24_cl12_ss_rnom_cnom_t-40_v180_p22",
+  "i_off_a": 2.746109772937326e-10,
+  "input": {
+   "deck_sha256": "792bc4ffff37328cc7924af761c61b0a832fd00c395b244ae68c295f1fbd603c",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -2.3640409569703792e-09,
+   2.3483794736351305e-08
+  ],
+  "xout_v": [
+   0.00033317874415938895,
+   0.00033320461522560357
+  ]
+ },
+ "xout_H_f24_cl12_ss_rnom_cnom_t-40_v198_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00025021362721600456,
+   "irms_a": [
+    0.0006737832250512479,
+    0.0006738291067656107
+   ],
+   "vpp_v": [
+    0.7696051013476364,
+    0.7708521810829296
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.9490175168969485e-09,
+  "evidence": "xout_H_f24_cl12_ss_rnom_cnom_t-40_v198_p22",
+  "i_off_a": 3.4148707133378883e-10,
+  "input": {
+   "deck_sha256": "cf43c2233e409232831446f605ca048e43bdbb92b7a03cc6cef077382944b39a",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -1.1054179273003485e-08,
+   2.9357092932530632e-08
+  ],
+  "xout_v": [
+   0.00031031038469103093,
+   0.00031035082638825495
+  ]
+ },
+ "xout_H_f24_cl12_ss_rnom_cnom_t125_v162_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00038698695731848086,
+   "irms_a": [
+    0.0010293564338027187,
+    0.001029415767256286
+   ],
+   "vpp_v": [
+    1.188263721673934,
+    1.1909310139719338
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.0369023378779485e-06,
+  "evidence": "xout_H_f24_cl12_ss_rnom_cnom_t125_v162_p22",
+  "i_off_a": 1.8831075502628397e-08,
+  "input": {
+   "deck_sha256": "38f18d0b0bc244b0310ba6c3f8b011564f672055ee394a1336ef44a3de794d90",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   1.902066019564188e-08,
+   4.601971181715904e-08
+  ],
+  "xout_v": [
+   0.0005810103602797688,
+   0.0005810374042936759
+  ]
+ },
+ "xout_H_f24_cl12_ss_rnom_cnom_t125_v180_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0003953132720564057,
+   "irms_a": [
+    0.0010340265902453666,
+    0.0010341100287516267
+   ],
+   "vpp_v": [
+    1.1955460105336897,
+    1.1974260498056424
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.717289150010671e-06,
+  "evidence": "xout_H_f24_cl12_ss_rnom_cnom_t125_v180_p22",
+  "i_off_a": 2.4019133661365818e-08,
+  "input": {
+   "deck_sha256": "4c83f7d19b83f11528b4fb5165f5d27c9dae9ea7d78e9be822142ef7e006d2b1",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   1.4834743006139064e-08,
+   3.886284393466333e-08
+  ],
+  "xout_v": [
+   0.0005280161344227575,
+   0.0005280402004447189
+  ]
+ },
+ "xout_H_f24_cl12_ss_rnom_cnom_t125_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0004039168125591349,
+   "irms_a": [
+    0.0010370856819242812,
+    0.0010370876131417896
+   ],
+   "vpp_v": [
+    1.2010971346291655,
+    1.2014250829529942
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 5.628817144714094e-06,
+  "evidence": "xout_H_f24_cl12_ss_rnom_cnom_t125_v198_p22",
+  "i_off_a": 3.055257331326919e-08,
+  "input": {
+   "deck_sha256": "6f6c8adeb8329998c820b0a5f315eb996f0bf0d64a3195923a309a880c7df643",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   1.2352086666488852e-08,
+   3.446944759121298e-08
+  ],
+  "xout_v": [
+   0.0004928864903768986,
+   0.0004929086371340175
+  ]
+ },
+ "xout_H_f24_cl12_ss_rnom_cnom_t25_v162_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002874770656449439,
+   "irms_a": [
+    0.0008006072700266674,
+    0.000800642289395135
+   ],
+   "vpp_v": [
+    0.914087206196541,
+    0.9159485787712356
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.0819211430854509e-08,
+  "evidence": "xout_H_f24_cl12_ss_rnom_cnom_t25_v162_p22",
+  "i_off_a": 2.917231085298696e-10,
+  "input": {
+   "deck_sha256": "6b6ecc7e24263a374fc5af39bf4c68b319596481373ebd71205df6e1b712c865",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   1.044264021821562e-08,
+   2.8430019052030865e-08
+  ],
+  "xout_v": [
+   0.0004524229916143624,
+   0.0004524410034981577
+  ]
+ },
+ "xout_H_f24_cl12_ss_rnom_cnom_t25_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0002927383196480009,
+   "irms_a": [
+    0.0008027035660551034,
+    0.0008027361539351233
+   ],
+   "vpp_v": [
+    0.9165887887649546,
+    0.918487972283387
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.0620456246349492e-08,
+  "evidence": "xout_H_f24_cl12_ss_rnom_cnom_t25_v180_p22",
+  "i_off_a": 3.381002630337517e-10,
+  "input": {
+   "deck_sha256": "b66709ae5ae2fc7322839bff6b8bcb37de5956186e3b8f30dce222b37b7a6ee7",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   1.1228703346229411e-08,
+   2.043820806917247e-08
+  ],
+  "xout_v": [
+   0.00040864499603793437,
+   0.00040865421716814647
+  ]
+ },
+ "xout_H_f24_cl12_ss_rnom_cnom_t25_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.000299077395436081,
+   "irms_a": [
+    0.0008024750165349898,
+    0.0008025335068023695
+   ],
+   "vpp_v": [
+    0.9165899478198867,
+    0.9183251318460748
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.2094076650195709e-08,
+  "evidence": "xout_H_f24_cl12_ss_rnom_cnom_t25_v198_p22",
+  "i_off_a": 4.2334729785417744e-10,
+  "input": {
+   "deck_sha256": "7af3d99f93f45ab1a533ffb5a4a23a27134d33d2bbdf6fc84a172ca21b106d66",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   1.7602390542880396e-09,
+   2.5683972195138932e-08
+  ],
+  "xout_v": [
+   0.00038042083487853395,
+   0.00038044478125528645
+  ]
+ },
+ "xout_H_f24_cl12_tt_rnom_cnom_t-40_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0002400780745101471,
+   "irms_a": [
+    0.0006723164628431196,
+    0.0006723400871878633
+   ],
+   "vpp_v": [
+    0.7676563663553537,
+    0.7691119882111508
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.7523664044414104e-09,
+  "evidence": "xout_H_f24_cl12_tt_rnom_cnom_t-40_v162_p22",
+  "i_off_a": 2.4332117999909116e-10,
+  "input": {
+   "deck_sha256": "4a8faa6703b30f96134824d3ff15f92b7c5c07f669c42415bcc2e7e070c3eabe",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -9.620082526591578e-09,
+   2.8783950333909764e-08
+  ],
+  "xout_v": [
+   0.00031760032291219364,
+   0.0003176387636263451
+  ]
+ },
+ "xout_H_f24_cl12_tt_rnom_cnom_t-40_v180_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0002451933126191282,
+   "irms_a": [
+    0.000672277020411786,
+    0.0006723284904281023
+   ],
+   "vpp_v": [
+    0.7680294528201586,
+    0.7692340088538572
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.502433895944986e-09,
+  "evidence": "xout_H_f24_cl12_tt_rnom_cnom_t-40_v180_p22",
+  "i_off_a": 2.796197552201816e-10,
+  "input": {
+   "deck_sha256": "94e66b57afd0983f1319525e63122658873ff20a85d4c49a88fc8870c98cae1f",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -2.0115481530171226e-08,
+   3.666274942871247e-08
+  ],
+  "xout_v": [
+   0.0002952824064886512,
+   0.00029533923555750984
+  ]
+ },
+ "xout_H_f24_cl12_tt_rnom_cnom_t-40_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00025155295185345976,
+   "irms_a": [
+    0.0006693583096931655,
+    0.0006693889552780034
+   ],
+   "vpp_v": [
+    0.7641726006584975,
+    0.7657599702423568
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.908639463397492e-09,
+  "evidence": "xout_H_f24_cl12_tt_rnom_cnom_t-40_v198_p22",
+  "i_off_a": 3.4810708909679034e-10,
+  "input": {
+   "deck_sha256": "b8916333f490e90bbbd5bf4b07020a0dfb565a1e2f870184596b113ddd35a334",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -2.8507571985859383e-08,
+   4.381858023107775e-08
+  ],
+  "xout_v": [
+   0.00028411794372213935,
+   0.0002841903241563201
+  ]
+ },
+ "xout_H_f24_cl12_tt_rnom_cnom_t125_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00040058829561071116,
+   "irms_a": [
+    0.0010200728034988377,
+    0.0010201286887167819
+   ],
+   "vpp_v": [
+    1.1858958886577966,
+    1.1882546568386374
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.9047848333826775e-05,
+  "evidence": "xout_H_f24_cl12_tt_rnom_cnom_t125_v162_p22",
+  "i_off_a": 1.379775163074708e-07,
+  "input": {
+   "deck_sha256": "9b97eaafcbf2af8b9a49830ef16a0dd6aa923b964c3f48cec5f6801dc4eaf312",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   1.5066434644019555e-08,
+   3.821101556705526e-08
+  ],
+  "xout_v": [
+   0.0005251756225802156,
+   0.0005251988020336161
+  ]
+ },
+ "xout_H_f24_cl12_tt_rnom_cnom_t125_v180_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0004104666255327787,
+   "irms_a": [
+    0.0010241048930653932,
+    0.001024170460544193
+   ],
+   "vpp_v": [
+    1.1916045676043154,
+    1.1942160827780413
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 3.485679506089204e-05,
+  "evidence": "xout_H_f24_cl12_tt_rnom_cnom_t125_v180_p22",
+  "i_off_a": 1.8110919057901683e-07,
+  "input": {
+   "deck_sha256": "fa840a4b5b42ce882d811215269a13da1f6b0e8f296b11c4e331b1bb1f5875e5",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   1.317061972249409e-08,
+   3.171632722927709e-08
+  ],
+  "xout_v": [
+   0.000482066558163392,
+   0.00048208513007276467
+  ]
+ },
+ "xout_H_f24_cl12_tt_rnom_cnom_t125_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.00042091120507712775,
+   "irms_a": [
+    0.0010265129475988195,
+    0.0010265497954243341
+   ],
+   "vpp_v": [
+    1.1951101594133604,
+    1.1975431292825647
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 4.266379426583982e-05,
+  "evidence": "xout_H_f24_cl12_tt_rnom_cnom_t125_v198_p22",
+  "i_off_a": 2.3607595387906992e-07,
+  "input": {
+   "deck_sha256": "95938f95be6414eec65d79ccd2f7536efa3d5eabd7e594405132e044a2bf6a36",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   8.947536341588581e-09,
+   3.096635172478049e-08
+  ],
+  "xout_v": [
+   0.0004544176013959213,
+   0.00045443964414577015
+  ]
+ },
+ "xout_H_f24_cl12_tt_rnom_cnom_t25_v162_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.0002872969629968997,
+   "irms_a": [
+    0.0007967445448312383,
+    0.0007967778315313302
+   ],
+   "vpp_v": [
+    0.9096229209768296,
+    0.9116435959988394
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.1796137922148624e-07,
+  "evidence": "xout_H_f24_cl12_tt_rnom_cnom_t25_v162_p22",
+  "i_off_a": 9.544148037534707e-10,
+  "input": {
+   "deck_sha256": "2b506a113562dcf7926f0c0856e313852aefdc5fffbc83c16e378c58c93d9ce4",
+   "job_id": "klt-sim-800d114782c9"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   8.707333314035602e-09,
+   2.2891488359052885e-08
+  ],
+  "xout_v": [
+   0.00040830552065151835,
+   0.000408319722124569
+  ]
+ },
+ "xout_H_f24_cl12_tt_rnom_cnom_t25_v180_p22": {
+  "before_fall": {
+   "cycles": 238,
+   "i_supply_a": 0.00029372721194561056,
+   "irms_a": [
+    0.0007979631136489978,
+    0.000798028085666536
+   ],
+   "vpp_v": [
+    0.9111726680621643,
+    0.9130079662882906
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 1.7162468130536044e-07,
+  "evidence": "xout_H_f24_cl12_tt_rnom_cnom_t25_v180_p22",
+  "i_off_a": 1.4185745079931184e-09,
+  "input": {
+   "deck_sha256": "871ed5ab2a26f19f687e9e291bd6035c47792f3bd08d0ee848facadcd219f6eb",
+   "job_id": "klt-sim-8568bb0dcf06"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   1.3378022226790375e-09,
+   2.5383276830182608e-08
+  ],
+  "xout_v": [
+   0.0003756631377007334,
+   0.00037568720845094957
+  ]
+ },
+ "xout_H_f24_cl12_tt_rnom_cnom_t25_v198_p22": {
+  "before_fall": {
+   "cycles": 239,
+   "i_supply_a": 0.0003014106499661073,
+   "irms_a": [
+    0.0007969153395119565,
+    0.0007969806828623761
+   ],
+   "vpp_v": [
+    0.9101950143464421,
+    0.9118667972984724
+   ]
+  },
+  "checks": {
+   "clock": "pass",
+   "pins": "pass"
+  },
+  "clk_10_110us_max_v": 2.536120465718642e-07,
+  "evidence": "xout_H_f24_cl12_tt_rnom_cnom_t25_v198_p22",
+  "i_off_a": 2.136596695025822e-09,
+  "input": {
+   "deck_sha256": "0b5eb6b572f8f218bf5b542f00d2f5cd0f85061ab98b65da6bd86344ce877b7c",
+   "job_id": "klt-sim-62b8756ea01a"
+  },
+  "orbit_inputs": {},
+  "reason": "archive lacks the last pre-fall cycle time and continuity evidence",
+  "settled_before_fall": false,
+  "verdict": "incomplete",
+  "xin_v": [
+   -3.6995171689545997e-09,
+   2.7793367384800448e-08
+  ],
+  "xout_v": [
+   0.00035658778110459984,
+   0.0003566193034975004
+  ]
+ }
+}

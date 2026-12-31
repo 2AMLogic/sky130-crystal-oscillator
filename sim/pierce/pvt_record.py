@@ -18,6 +18,7 @@ from pathlib import Path
 import margin
 import periodic
 import pvt
+import qualify
 import run
 from harness import measure, verdicts
 
@@ -89,14 +90,7 @@ def _clock_reading(f: float, duty: float = 0.5, low: float = 0.0, high: float = 
         edge = 0.02
         level = min(1.0, max(0.0, min(phase / edge, (duty + edge / 2 - phase) / edge + 0.5)))
         clk.append(low + (high - low) * level)
-    reading = periodic.freq_reading(t, im, clk, 1.8, n)
-    if reading["complete"]:
-        rises = measure.clock_edges(t, clk, 1.8)[0][-257:]
-        cycles = [clk[int(a / period * n):int(b / period * n) + 1] for a, b in
-                  zip(rises, rises[1:])]
-        reading["cycle_low_v"] = [min(map(min, cycles)), max(map(min, cycles))]
-        reading["cycle_high_v"] = [min(map(max, cycles)), max(map(max, cycles))]
-    return reading
+    return pvt.clock_reading({"time": t, "im": im, "clock": clk}, pvt.condition("N"), n)
 
 
 def _start(amplitude, stop: float, rule: str) -> str:
@@ -130,8 +124,7 @@ def synthetic_controls() -> dict:
     out = {
         "nominal trace (must pass)": ("all", overall(
             [grade_crystal(nominal), grade_duty_level(nominal, 1.8),
-             grade_freq(nominal["raw_error_ppm"] if "raw_error_ppm" in nominal
-                        else (nominal["f_raw_hz"] / f - 1) * 1e6)])),
+             grade_freq(nominal["raw_error_ppm"])])),
         "coverage without 1.62 V": ("SUPPLY / EN", covered(lambda c: c["vdd"] == 1.62)),
         "coverage without 16 MHz": ("CRYSTAL", covered(lambda c: c["f_mhz"] == 16)),
         "coverage without 32 MHz": ("CRYSTAL", covered(lambda c: c["f_mhz"] == 32)),
@@ -150,27 +143,49 @@ def synthetic_controls() -> dict:
 
 # -- the record -------------------------------------------------------------------
 
-def load(work: Path) -> dict[str, dict]:
-    return {p.stem: json.loads(p.read_text()) for p in work.glob("*.json")}
-
-
 def orbit_of(c: dict, units: dict, trace: dict | None) -> dict:
-    """Paired-step orbit of one condition and whether ``trace`` reaches it."""
-    solved = {}
+    """Solve the same current grid at both timesteps; retain the input identities."""
+    by_step = {}
+    inputs = {}
     for div in periodic.DIVS:
-        rows = [units.get(f"{pvt.key(c)}_i{i}_t{div}") for i in range(len(pvt.AROUND))]
-        if any(r is None or "error" in r for r in rows):
-            return {"error": f"orbit units missing or unmeasured at T/{div}"}
+        rows = []
+        for i in range(len(pvt.AROUND)):
+            uid = f"{pvt.key(c)}_i{i}_t{div}"
+            row = units.get(uid)
+            if row is not None:
+                inputs[uid] = pvt.input_ref(row)
+                if row["condition"] != c or row["div"] != div:
+                    raise ValueError(f"{uid}: orbit condition or step mismatch")
+                rows.append(row)
+        by_step[div] = rows
+
+    # Legacy metadata has no grid declaration. A single job is unambiguous;
+    # split legacy jobs must reproduce the generator's full three-current grid.
+    legacy_split = (len({ref["job_id"] for ref in inputs.values()}) > 1
+                    and any("grid_a" not in r for rows in by_step.values() for r in rows))
+    solved = {}
+    grid = None
+    for div, rows in by_step.items():
+        if len(rows) != len(pvt.AROUND) or any("error" in r for r in rows):
+            return {"inputs": inputs, "error": f"orbit units missing or unmeasured at T/{div}"}
+        currents = [r["current_a"] for r in rows]
+        if (sorted(set(currents)) != currents or (grid is not None and currents != grid)
+                or any(r.get("grid_a", currents) != currents for r in rows)
+                or (legacy_split and not all(math.isclose(a, currents[1] * factor, rel_tol=1e-12)
+                                             for a, factor in zip(currents, pvt.AROUND)))):
+            return {"inputs": inputs, "error": "incompatible orbit current grids"}
+        grid = currents
         try:
             solved[div] = periodic.solve(c["crystal"], rows, pvt.xtal(c))
         except ValueError as exc:
-            return {"error": str(exc)}
+            return {"inputs": inputs, "error": str(exc)}
     coarse, fine = (solved[d] for d in periodic.DIVS)
-    return periodic.intervals(c["crystal"], coarse, fine, trace, fixture=pvt.xtal(c))
+    return {**periodic.intervals(c["crystal"], coarse, fine, trace, fixture=pvt.xtal(c)),
+            "inputs": inputs}
 
 
 def trace_of(unit: dict) -> dict:
-    tail = unit["tail_cycles"]
+    tail = unit.get("tail_cycles") or {}
     if not (tail.get("reaches_end") and tail.get("irms") and tail.get("vpp")):
         return {"record_ok": True, "tail_cycles": None}
     return {"record_ok": True, "tail_cycles": {
@@ -179,48 +194,87 @@ def trace_of(unit: dict) -> dict:
 
 
 def nominal_n(c: dict) -> bool:
-    """The one condition START judges by 90 % swing at 2 ms."""
-    return (c["crystal"], c["f_mhz"], c["cl_pf"], c["pad_xin"], c["pad_xout"], c["res"],
-            c["cap"]) == ("N", 24, 10, 2, 2, "nom", "nom")
+    """Section 5's 2 ms rule applies at every passive corner and rated load."""
+    return (c["crystal"], c["f_mhz"], c["pad_xin"], c["pad_xout"]) == ("N", 24, 2, 2)
+
+
+def settled_clock(unit: dict, interval: dict, reached: bool) -> bool:
+    clock = unit.get("clock", {})
+    if unit.get("error") or unit.get("record_problem") or unit.get("tail_problem"):
+        return False
+    periods = clock.get("periods_s", [])
+    if len(periods) != periodic.FREQ_PERIODS or not all(t > 0 for t in periods):
+        return False
+    window = clock.get("window_s")
+    if not window or len(window) != 2 or not math.isclose(
+            math.fsum(periods), window[1] - window[0], rel_tol=1e-12):
+        return False
+    return qualify.clock_reading(clock, interval, reached)["settled_window"]
+
+
+def settled_duty(clock: dict, times: dict, cycles: list, vdd: float) -> str:
+    """A tail can prove a miss once settled. A pass must cover every settled cycle."""
+    measured = grade_duty_level(clock, vdd)
+    a, _ = clock["window_s"]
+    guaranteed = times["t_settled_s"]
+    if measured == "fail" and guaranteed is not None and a >= guaranteed:
+        return "fail"
+    earliest = times["t_settled_earliest_s"]
+    # Settling timestamps are cycle ends. Include the beginning of the first
+    # potentially settled cycle, even when the orbit interval has finite width.
+    previous_end = 0.0
+    for cycle in cycles:
+        if cycle["t_end"] == earliest:
+            if measured == "pass" and a <= previous_end:
+                return "pass"
+            break
+        previous_end = cycle["t_end"]
+    return "incomplete"
 
 
 def grade_case(c: dict, units: dict) -> dict:
     uid = pvt.key(c)
     unit = units.get(uid)
-    rows = ("CRYSTAL", "FREQ") if c["crystal"] == "S" else ROWS[1:]
+    rows = ("FREQ",) if c["crystal"] == "S" else ROWS[1:]
     out: dict = {"evidence": uid if unit else "", "verdict": dict.fromkeys(rows, "incomplete"),
                  "reason": ""}
     if unit is None:
         out["reason"] = "not run or no output"
         return out
+    out["input"] = pvt.input_ref(unit)
+    if unit["condition"] != c:
+        raise ValueError(f"{uid}: start-up condition mismatch")
     problem = unit.get("error") or unit.get("record_problem") or unit.get("tail_problem")
     if problem or not unit.get("clock", {}).get("complete"):
-        out["reason"] = problem or "fewer than 256 settled clock periods"
+        out["reason"] = problem or "incomplete clock window"
         return out
     clock, v = unit["clock"], out["verdict"]
     out.update(clock=clock, i_supply_tail_a=unit["i_supply_tail_a"])
-    if c["crystal"] == "S":
+    if c["crystal"] != "S":
         v["CRYSTAL"] = grade_crystal(clock)
-        return out  # FREQ: filled from the halved-step pairs
     orbit = orbit_of(c, units, trace_of(unit))
+    out.update(orbit_inputs=orbit["inputs"], settled_clock_window=False)
     if "error" in orbit:
         out["reason"] = orbit["error"]
-        v["CRYSTAL"] = grade_crystal(clock)
         return out
     reached = bool(orbit["pair"]["agrees"] and orbit["reached"]["arrives"])
     interval = orbit["interval"]
     out.update(orbit={k: interval[k] for k in ("irms_a", "vpp_v", "drive_w", "i_supply_a")},
-               orbit_pair=orbit["pair"], reached=reached)
-    v["CRYSTAL"] = grade_crystal(clock)
+               orbit_pair=orbit["pair"], reached=reached,
+               settled_clock_window=settled_clock(unit, interval, reached))
     if not reached:
         out["reason"] = ("orbit pair disagrees" if not orbit["pair"]["agrees"]
                          else "record does not arrive at the orbit")
         return out
+    if c["crystal"] == "S":
+        return out
     v["DRIVE"] = orbit["verdict"]["drive"]
-    v["DUTY / LEVEL"] = grade_duty_level(clock, c["vdd"])
     cycles = [{"t_end": a, "vpp": b, "irms": i} for a, b, i in unit["cycles"]]
     times = periodic.start_times(cycles, interval)
-    out["start"] = {k: times[k] for k in ("t90_s", "t_settled_s", "record_end_s")}
+    out["start"] = {k: times[k] for k in ("t90_s", "t_settled_s", "t_settled_earliest_s", "record_end_s")}
+    v["DUTY / LEVEL"] = settled_duty(clock, times, cycles, c["vdd"])
+    if v["DUTY / LEVEL"] == "incomplete":
+        out["duty_reason"] = "solver-point tail does not establish duty and rails for every settled cycle"
     v["START"] = periodic.grade_start("N" if nominal_n(c) else "H", times)
     if v["START"] == "incomplete":
         out["reason"] = "START: record too short or bound straddles the limit"
@@ -232,17 +286,21 @@ def grade_standby_case(uid: str, units: dict, orbit_cache: dict) -> dict:
     out: dict = {"evidence": uid if unit else "", "verdict": "incomplete", "reason": "no output"}
     if unit is None:
         return out
+    out["input"] = pvt.input_ref(unit)
     if unit.get("error") or unit.get("record_problem"):
         out["reason"] = unit.get("error") or unit["record_problem"]
         return out
     c = unit["condition"]
+    if uid != f"{unit['run']}_{pvt.key(c)}" or unit["run"] not in pvt.STANDBY_RUNS:
+        raise ValueError(f"{uid}: standby condition or run mismatch")
     out.update({k: unit[k] for k in ("clk_10_110us_max_v", "xin_v", "xout_v", "i_off_a",
                                      "before_fall")}, checks=unit["verdict"])
     orbit = orbit_cache.get(pvt.key(c))
     if orbit is None:
         orbit = orbit_cache[pvt.key(c)] = orbit_of(c, units, None)
+    out["orbit_inputs"] = orbit["inputs"]
     before = unit["before_fall"]
-    settled = ("error" not in orbit and orbit["pair"]["agrees"] and before["cycles"] > 100
+    settled = ("error" not in orbit and orbit["pair"]["agrees"] and pre_fall_continuous(before, unit)
                and periodic.amplitude_agrees(before, orbit["interval"]))
     out["settled_before_fall"] = settled
     verdict = overall(list(unit["verdict"].values()))
@@ -254,33 +312,76 @@ def grade_standby_case(uid: str, units: dict, orbit_cache: dict) -> dict:
     return out
 
 
-def record(work: Path, directory: Path) -> None:
-    units = load(work)
+def pre_fall_continuous(before: dict, unit: dict) -> bool:
+    """Cover the 10 µs interval up to EN falling, including its partial periods."""
+    t_off = unit["t_off_s"]
+    period = 1 / (unit["condition"]["f_mhz"] * 1e6)
+    limit = period * (1 + 1 / unit["div"])  # one solver step for crossing timing
+    first, last, longest = (before.get(k) for k in
+                            ("first_cycle_start_s", "last_cycle_end_s", "longest_period_s"))
+    return (before["cycles"] > 100 and None not in (first, last, longest)
+            and 0 <= first - (t_off - 10e-6) <= limit and 0 <= t_off - last <= limit
+            and 0 < longest <= limit)
+
+
+def frequency_pair(c: dict, case: dict, units: dict) -> dict:
+    uid = pvt.key(c)
+    base, half = units.get(uid, {}), units.get(f"half_{uid}", {})
+    coarse, fine = (u.get("clock", {}) for u in (base, half))
+    result = pair_agrees(coarse, fine)
+    if not result["agrees"]:
+        result.setdefault("reason", "repeat difference and crossing bounds exceed 10 ppm")
+    result.update(condition=c, base_corrected_ppm=coarse.get("corrected_error_ppm"),
+                  half_corrected_ppm=fine.get("corrected_error_ppm"),
+                  base_input=pvt.input_ref(base) if base else None,
+                  half_input=pvt.input_ref(half) if half else None, half_clock=fine)
+    interval = case.get("orbit")
+    matched = (base and half and half["condition"] == c and half["div"] == 2 * base["div"]
+               and half["stop_s"] == base["stop_s"] and not half.get("esr_ohm"))
+    fine_reached = bool(interval and matched and case["orbit_pair"]["agrees"]
+                        and half.get("tail_cycles") and periodic.arrives(trace_of(half), interval))
+    result["settled_windows"] = {"base": bool(case.get("settled_clock_window")),
+                                 "half": settled_clock(half, interval or {}, fine_reached)}
+    if not all(result["settled_windows"].values()):
+        result.update(agrees=False, reason=result.get("reason", "settled 256-period windows not established"))
+    return result
+
+
+def grade_frequencies(required: dict, cases: dict, units: dict) -> dict:
+    pairs = {}
+    sigma = pvt.growth_rates()
+    for x in ("N", "H", "S"):
+        measured = [c for uid, c in required.items() if c["crystal"] == x and "clock" in cases[uid]]
+        if not measured:
+            continue
+        worst = max(measured, key=lambda c: abs(cases[pvt.key(c)]["clock"]["corrected_error_ppm"]))
+        for where, c in (("typical", pvt.condition(x)), ("slowest", pvt.slowest(sigma, x)),
+                         ("worst", worst)):
+            pairs[f"{x}_{where}"] = frequency_pair(c, cases.get(pvt.key(c), {}), units)
+        needed = ["typical", "worst"]
+        if pairs[f"{x}_slowest"].get("half_input"):
+            needed.append("slowest")
+        repeat_ok = all(pairs[f"{x}_{w}"]["agrees"] for w in needed)
+        for c in measured:
+            case = cases[pvt.key(c)]
+            if repeat_ok and case["settled_clock_window"]:
+                case["verdict"]["FREQ"] = grade_freq(case["clock"]["corrected_error_ppm"],
+                                                    case["clock"]["f_uncertainty_ppm"])
+            else:
+                case["freq_reason"] = ("case lacks a settled 256-period clock window"
+                                       if not case["settled_clock_window"]
+                                       else "halved-step frequency comparison incomplete")
+    return pairs
+
+
+def record(work: Path, directory: Path, selection: Path | None = None) -> None:
+    units = pvt.load_units(work, selection)
     directory.mkdir(parents=True, exist_ok=True)
     ran = {pvt.key(c): c for c in pvt.startup_cases()}
     passive = {pvt.key(c): c for c in pvt.passive_rows()}
     required = {**ran, **passive}
     cases = {uid: grade_case(c, units) for uid, c in required.items()}
-
-    # FREQ: the halved-step pairs at typical and the slowest corner decide
-    # whether any reading of that crystal can be graded.
-    sigma = pvt.growth_rates()
-    pairs = {}
-    for x in ("N", "H", "S"):
-        for where, c in (("typical", pvt.condition(x)), ("worst", pvt.slowest(sigma, x))):
-            base = units.get(pvt.key(c), {}).get("clock", {})
-            half = units.get(f"half_{pvt.key(c)}", {}).get("clock", {})
-            pairs[f"{x}_{where}"] = {
-                "condition": c, **pair_agrees(base, half),
-                "base_corrected_ppm": base.get("corrected_error_ppm"),
-                "half_corrected_ppm": half.get("corrected_error_ppm")}
-    for uid, case in cases.items():
-        x = required[uid]["crystal"]
-        if "clock" not in case:
-            continue
-        if all(pairs[f"{x}_{w}"]["agrees"] for w in ("typical", "worst")):
-            case["verdict"]["FREQ"] = grade_freq(case["clock"]["corrected_error_ppm"],
-                                                 case["clock"]["f_uncertainty_ppm"])
+    pairs = grade_frequencies(required, cases, units)
 
     orbit_cache: dict = {}
     standby = {f"{name}_{pvt.key(c)}": grade_standby_case(
@@ -297,7 +398,10 @@ def record(work: Path, directory: Path) -> None:
         controls[uid] = {
             "row": "SUPPLY / EN", "check": check,
             "verdict": unit.get("verdict", {}).get(check, "incomplete"),
-            **{k: unit[k] for k in ("clk_10_110us_max_v", "xin_v", "xout_v") if k in unit}}
+            **{k: unit[k] for k in ("clk_10_110us_max_v", "xin_v", "xout_v") if k in unit},
+            "input": pvt.input_ref(unit) if unit else None}
+        if uid == "ctl-enabled":
+            controls[uid].update(stuck_enabled_check(unit))
     for x in ("N", "H"):
         unit = units.get(f"fail_{x}", {})
         decay = unit.get("decay", {})
@@ -309,40 +413,14 @@ def record(work: Path, directory: Path) -> None:
             "verdict": "fail" if decay.get("verdict") == "fail" else "incomplete",
             "decay": decay}
 
-    required_standby = [s["verdict"] for s in standby.values()]
-    summary: dict = {"rows": {}, "standby": dict(Counter(required_standby)), "standby_levels": {
-        check: dict(Counter(s.get("checks", {}).get(check, "incomplete")
-                            for s in standby.values()))
-        for check in ("clock", "pins")}}
-    for row in ROWS:
-        if row == "SUPPLY / EN":
-            found = required_standby
-            # "All conditions": the enabled cases not run keep the row open.
-            not_run = sum(1 for case in cases.values() if not case["evidence"])
-            verdict = overall(found + (["incomplete"] if not_run else []))
-        else:
-            found = [c["verdict"][row] for c in cases.values() if row in c["verdict"]]
-            not_run = sum(1 for c in cases.values() if row in c["verdict"] and not c["evidence"])
-            verdict = overall(found)
-        with_output = [c["verdict"][row] for c in cases.values()
-                       if c["evidence"] and row in c["verdict"]]
-        summary["rows"][row] = {
-            "verdict": verdict, "required": len(found), "counts": dict(Counter(found)),
-            "not_run": not_run,
-            "counts_of_run_cases": dict(Counter(with_output))}
-    summary["coverage"] = {
-        "startup_conditions_required": len(required),
-        "startup_conditions_with_output": sum(1 for c in cases.values() if c["evidence"]),
-        "passive_rows": len(passive),
-        "passive_rows_with_output": sum(1 for uid in passive if cases[uid]["evidence"]),
-        "standby_required": len(standby),
-        "standby_with_output": sum(1 for s in standby.values() if s["evidence"])}
+    summary = summarize(required, passive, cases, standby)
     summary["frequency_pairs"] = pairs
-    summary["job_ids"] = sorted({u["provenance"]["job_id"] for u in units.values()
-                                 if u["provenance"]["job_id"]})
-    first = next(iter(units.values()))["provenance"]
-    summary["provenance"] = {k: first[k] for k in
-                             ("netlist_sha256", "engine_version", "klt_version", "pdk_stamp")}
+    summary["standby_current_comparison"] = standby_current_comparison(standby)
+    environments = {u["provenance"]["job_id"]: {k: u["provenance"][k] for k in pvt.PROVENANCE}
+                    for u in units.values()}
+    summary["job_provenance"] = environments
+    summary["job_ids"] = sorted(environments)
+    summary["provenance"] = next(iter(environments.values()), {})
     summary["ac_source"] = {
         "record": pvt.AC_RECORD.name, "job_id": "klt-sim-67a96be833dc",
         "summary_sha256": hashlib.sha256(
@@ -353,27 +431,90 @@ def record(work: Path, directory: Path) -> None:
     run.dump(directory / "startup-cases.json.gz",
              {uid: c for uid, c in cases.items() if c["evidence"]})
     run.dump(directory / "standby-cases.json", standby)
-    write_coverage(directory / "coverage.csv.gz", required, cases, standby, units)
+    write_coverage(directory / "coverage.csv.gz", required, cases, standby)
 
 
-def write_coverage(path: Path, required: dict, cases: dict, standby: dict, units: dict) -> None:
+def standby_current_comparison(standby: dict) -> dict:
+    quiet = {uid: s for uid, s in standby.items() if uid.startswith("quiet_") and "i_off_a" in s}
+    typical = "quiet_" + pvt.key(pvt.condition(pvt.STANDBY_CRYSTAL))
+    worst = max(quiet, key=lambda uid: abs(quiet[uid]["i_off_a"]), default=None)
+    return {"verdict": "incomplete", "reason": "no halved-step standby current comparison",
+            "base_div": pvt.STANDBY_DIV,
+            "typical": {"unit": typical, "i_off_a": quiet.get(typical, {}).get("i_off_a")},
+            "worst": {"unit": worst, "i_off_a": quiet.get(worst, {}).get("i_off_a")}}
+
+
+def stuck_enabled_check(unit: dict) -> dict:
+    """The control fails the clock check only if the external pin actually fell."""
+    lo = unit.get("en_low_window_v")
+    high = unit.get("en_before_fall_v")
+    out = {k: unit[k] for k in ("en_before_fall_v", "en_low_window_v", "clock_rises_en_low",
+                                "motional_rises_en_low", "longest_gap_en_low_s", "window_s") if k in unit}
+    if (not lo or high is None or high < 0.9 * unit["condition"]["vdd"]
+            or max(map(abs, lo)) > pvt.LOW * unit["condition"]["vdd"]
+            or min(unit.get("clock_rises_en_low", 0), unit.get("motional_rises_en_low", 0)) < 2
+            or unit.get("longest_gap_en_low_s", math.inf) >
+            (1 + 1 / unit["div"]) / (unit["condition"]["f_mhz"] * 1e6)):
+        return {**out, "verdict": "incomplete", "reason": "continued oscillation with EN low not demonstrated"}
+    return {**out, "verdict": unit["verdict"]["clock"]}
+
+
+def summarize(required: dict, passive: dict, cases: dict, standby: dict) -> dict:
+    required_standby = [s["verdict"] for s in standby.values()]
+    summary: dict = {"rows": {}, "standby": dict(Counter(required_standby)), "standby_levels": {
+        check: dict(Counter(s.get("checks", {}).get(check, "incomplete")
+                            for s in standby.values()))
+        for check in ("clock", "pins")}}
+    for row in ROWS:
+        if row == "SUPPLY / EN":
+            entries = [(s["verdict"], bool(s["evidence"])) for s in standby.values()]
+            # Enabled conditions also require supply coverage.
+            missing_enabled = any(not c["evidence"] for c in cases.values())
+        else:
+            entries = [(c["verdict"][row], bool(c["evidence"])) for c in cases.values()
+                       if row in c["verdict"]]
+            missing_enabled = False
+        found = [v for v, ran in entries]
+        summary["rows"][row] = {
+            "verdict": overall(found + (["incomplete"] if missing_enabled else [])),
+            "required": len(found), "counts": dict(Counter(found)),
+            "not_run": sum(not ran for _, ran in entries),
+            "counts_of_run_cases": dict(Counter(v for v, ran in entries if ran))}
+    summary["coverage"] = {
+        "startup_conditions_required": len(required),
+        "startup_conditions_with_output": sum(1 for c in cases.values() if c["evidence"]),
+        "passive_rows": len(passive),
+        "passive_rows_with_output": sum(1 for uid in passive if cases[uid]["evidence"]),
+        "standby_required": len(standby),
+        "standby_with_output": sum(1 for s in standby.values() if s["evidence"])}
+    return summary
+
+
+def write_coverage(path: Path, required: dict, cases: dict, standby: dict) -> None:
     buffer = io.StringIO()
     out = csv.writer(buffer, lineterminator="\n")
-    out.writerow(["kind", *margin.CONDITION_KEYS, "evidence", "job_id", *ROWS, "reason"])
+    out.writerow(["kind", *margin.CONDITION_KEYS, "evidence", "job_id", "deck_sha256",
+                  "orbit_job_ids", "alternate_drive_start_unit", "alternate_drive_start_job_id",
+                  "alternate_drive_start_deck_sha256", *ROWS, "reason"])
 
-    def job(uid):
-        return units.get(uid, {}).get("provenance", {}).get("job_id", "")
+    def evidence(case):
+        ref = case.get("input", {})
+        orbit_jobs = sorted({r["job_id"] for r in case.get("orbit_inputs", {}).values()})
+        alternate = case.get("drive_start_input", {})
+        return [case["evidence"], ref.get("job_id", ""), ref.get("deck_sha256", ""),
+                ",".join(orbit_jobs), alternate.get("unit", ""), alternate.get("job_id", ""),
+                alternate.get("deck_sha256", "")]
 
     for uid, c in required.items():
         case = cases[uid]
-        out.writerow(["startup", *(c[k] for k in margin.CONDITION_KEYS), case["evidence"],
-                      job(case["evidence"]), *(case["verdict"].get(r, "") for r in ROWS),
-                      case["reason"]])
+        out.writerow(["startup", *(c[k] for k in margin.CONDITION_KEYS), *evidence(case),
+                      *(case["verdict"].get(r, "") for r in ROWS),
+                      " | ".join(filter(None, (case["reason"], case.get("duty_reason"), case.get("freq_reason"))))])
     for uid, s in standby.items():
         name, rest = uid.split("_", 1)
         p, t, v = next(q for q in pvt.pvt() if pvt.key(pvt.condition(
             pvt.STANDBY_CRYSTAL, process=q[0], temp_c=q[1], vdd=q[2])) == rest)
         c = pvt.condition(pvt.STANDBY_CRYSTAL, process=p, temp_c=t, vdd=v)
-        out.writerow([f"standby-{name}", *(c[k] for k in margin.CONDITION_KEYS), s["evidence"],
-                      job(s["evidence"]), s["verdict"], "", "", "", "", "", s["reason"]])
+        out.writerow([f"standby-{name}", *(c[k] for k in margin.CONDITION_KEYS), *evidence(s),
+                      s["verdict"], "", "", "", "", "", s["reason"]])
     path.write_bytes(gzip.compress(buffer.getvalue().encode(), mtime=0))

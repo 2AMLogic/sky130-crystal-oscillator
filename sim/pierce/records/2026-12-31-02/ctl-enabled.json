@@ -1,0 +1,49 @@
+{
+ "clk_10_110us_max_v": 1.802685391434577,
+ "clock_rises_en_low": 2398,
+ "condition": {
+  "cap": "nom",
+  "cl_pf": 12,
+  "crystal": "H",
+  "f_mhz": 24,
+  "pad_xin": 2,
+  "pad_xout": 2,
+  "process": "tt",
+  "res": "nom",
+  "temp_c": 25,
+  "vdd": 1.8
+ },
+ "div": 50,
+ "en_before_fall_v": 1.8,
+ "en_low_window_v": [
+  0.0,
+  0.0
+ ],
+ "longest_gap_en_low_s": 4.1729845671415605e-08,
+ "motional_rises_en_low": 2397,
+ "pin": null,
+ "provenance": {
+  "backend": "local",
+  "deck_sha256": "73fe98bcedf531c32bfcda91c56e61257d6858d3789ff04834cacec9854225d3",
+  "engine_version": "47",
+  "fall_raw_sha256": "64012aedcc7e20e772e7c6be7a232d39c1ac4ca70048a2b56b06d7bbb9d4bb27",
+  "netlist_sha256": "9d16fd9a862edf1bb1068c82ae4cbb50f9cc4c95507983111d7f86899cc442d0",
+  "ngspice_init": [
+   "set ngbehavior=hsa",
+   "set ng_nomodcheck",
+   "set num_threads=1"
+  ],
+  "pdk_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+ },
+ "record_problem": null,
+ "run": "ctl-enabled",
+ "stop_s": 0.001811,
+ "t_off_s": 0.0017,
+ "verdict": {
+  "clock": "fail"
+ },
+ "window_s": [
+  0.00171,
+  0.00181
+ ]
+}

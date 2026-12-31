@@ -384,7 +384,7 @@ def trap_shift_ppm(div: int) -> float:
 
 def freq_reading(t: list[float], im: list[float], clk: list[float], vdd: float,
                  div: int, periods: int = FREQ_PERIODS, *, solver_points: bool = True,
-                 vd: list[float] | None = None) -> dict:
+                 vd: list[float] | None = None, keep_periods: bool = False) -> dict:
     """Frequency and duty over the last whole clock periods. Solver-point tails
     also report level extrema and bounds from the samples bracketing each edge."""
     rises, falls = measure.clock_edges(t, clk, vdd)
@@ -423,6 +423,21 @@ def freq_reading(t: list[float], im: list[float], clk: list[float], vdd: float,
     }
     if not solver_points:
         return out
+
+    if keep_periods:
+        # Preserve the individual CLK_OUT measurements on the same crossings
+        # used for the frequency, duty and crystal-cycle checks above.
+        out["rises_s"] = used
+        out["falls_s"] = falls[bisect_right(falls, used[0]):bisect_left(falls, used[-1])]
+        out["periods_s"] = [b - a for a, b in pairwise(used)]
+        lows, highs = [], []
+        for a, b in pairwise(used):
+            samples = clk[bisect_left(t, a):bisect_right(t, b)]
+            lows.append(min(vdd / 2, min(samples)))
+            highs.append(max(vdd / 2, max(samples)))
+        out["cycle_lows_v"], out["cycle_highs_v"] = lows, highs
+        out["cycle_low_v"] = [min(lows), max(lows)]
+        out["cycle_high_v"] = [min(highs), max(highs)]
 
     if vd is not None:
         # Measure arrival on these exact clock periods, including both edges.

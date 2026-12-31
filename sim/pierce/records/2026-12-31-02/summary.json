@@ -1,0 +1,447 @@
+{
+ "ac_source": {
+  "job_id": "klt-sim-67a96be833dc",
+  "record": "2026-12-30-06",
+  "summary_sha256": "6e60da114e7d9ab82abfdba1ea5ac2c04cdea6fb70c7a69e7156410190c3494a"
+ },
+ "coverage": {
+  "passive_rows": 4390,
+  "passive_rows_with_output": 31,
+  "standby_required": 135,
+  "standby_with_output": 135,
+  "startup_conditions_required": 4526,
+  "startup_conditions_with_output": 167
+ },
+ "frequency_pairs": {
+  "H_slowest": {
+   "agrees": false,
+   "base_corrected_ppm": 28.843052231497524,
+   "base_input": {
+    "deck_sha256": "17f32cd38168f1c7d7852a5b15bd889bbe244ccc42a9396d1071bc9f09c3b2dc",
+    "job_id": "klt-sim-b891eb4275a4"
+   },
+   "condition": {
+    "cap": "nom",
+    "cl_pf": 12,
+    "crystal": "H",
+    "f_mhz": 24,
+    "pad_xin": 2,
+    "pad_xout": 2,
+    "process": "ff",
+    "res": "nom",
+    "temp_c": 125,
+    "vdd": 1.62
+   },
+   "corrected_difference_ppm": -22.694169719450485,
+   "crossing_bound_ppm": 34.87956820879043,
+   "half_corrected_ppm": 6.148227942981421,
+   "half_input": {
+    "deck_sha256": "27cd41c29a466f5df7cb004ed27b6b42faecd38b4c05b713f85c78cd285a5525",
+    "job_id": "klt-sim-8cb8570bc186"
+   },
+   "raw_difference_ppm": 224.12153985973404,
+   "reason": "individual periods and settled repeat evidence unavailable",
+   "settled_windows": {
+    "base": false,
+    "half": false
+   }
+  },
+  "H_typical": {
+   "agrees": false,
+   "base_corrected_ppm": 25.87194476255661,
+   "base_input": {
+    "deck_sha256": "80731e210e80a3c9895adda8409823e481a343289568874deb6a41d8358c5447",
+    "job_id": "klt-sim-3e19e9d46b55"
+   },
+   "condition": {
+    "cap": "nom",
+    "cl_pf": 12,
+    "crystal": "H",
+    "f_mhz": 24,
+    "pad_xin": 2,
+    "pad_xout": 2,
+    "process": "tt",
+    "res": "nom",
+    "temp_c": 25,
+    "vdd": 1.8
+   },
+   "corrected_difference_ppm": -22.255354394040694,
+   "crossing_bound_ppm": 29.813517782114115,
+   "half_corrected_ppm": 3.6160145793218135,
+   "half_input": {
+    "deck_sha256": "3c8002265b4c73fa6a532301b51da86e813461786a390d8702448e287e3a953e",
+    "job_id": "klt-sim-3e19e9d46b55"
+   },
+   "raw_difference_ppm": 224.56046349406122,
+   "reason": "individual periods and settled repeat evidence unavailable",
+   "settled_windows": {
+    "base": false,
+    "half": false
+   }
+  },
+  "H_worst": {
+   "agrees": false,
+   "base_corrected_ppm": 99.76692560931255,
+   "base_input": {
+    "deck_sha256": "58fe49c7b5b0f931905ecb7e69739e6bb158728d668967b85a29c793c26fc99f",
+    "job_id": "klt-sim-41de38b320a0"
+   },
+   "condition": {
+    "cap": "low",
+    "cl_pf": 12,
+    "crystal": "H",
+    "f_mhz": 16,
+    "pad_xin": 1,
+    "pad_xout": 1,
+    "process": "ff",
+    "res": "low",
+    "temp_c": 125,
+    "vdd": 1.98
+   },
+   "half_corrected_ppm": null,
+   "half_input": null,
+   "reason": "no half-step run at largest observed absolute frequency error",
+   "settled_windows": {
+    "base": false,
+    "half": false
+   }
+  },
+  "N_slowest": {
+   "agrees": false,
+   "base_corrected_ppm": -1.2467493043510913,
+   "base_input": {
+    "deck_sha256": "a3abef119835fd7e9eb9fdb62e4dab7bed108fe6cd340c3018d715551729821f",
+    "job_id": "klt-sim-70b2dc59b4d3"
+   },
+   "condition": {
+    "cap": "nom",
+    "cl_pf": 10,
+    "crystal": "N",
+    "f_mhz": 24,
+    "pad_xin": 2,
+    "pad_xout": 2,
+    "process": "sf",
+    "res": "nom",
+    "temp_c": -40,
+    "vdd": 1.62
+   },
+   "corrected_difference_ppm": -2.83123671196428,
+   "crossing_bound_ppm": 45.06074444131107,
+   "half_corrected_ppm": -4.077982486583309,
+   "half_input": {
+    "deck_sha256": "e61f35e2f7dd58529cf8f805d06547b295d623ddadf209f84be26b60e208d790",
+    "job_id": "klt-sim-d0ff2c4c78e7"
+   },
+   "raw_difference_ppm": 58.85868994304211,
+   "reason": "individual periods and settled repeat evidence unavailable",
+   "settled_windows": {
+    "base": false,
+    "half": false
+   }
+  },
+  "N_typical": {
+   "agrees": false,
+   "base_corrected_ppm": -1.1127976886626811,
+   "base_input": {
+    "deck_sha256": "70b69509fe0b17652b0f482657ab4dfd5a2b239e4f994d444d17974390f7450d",
+    "job_id": "klt-sim-3e19e9d46b55"
+   },
+   "condition": {
+    "cap": "nom",
+    "cl_pf": 10,
+    "crystal": "N",
+    "f_mhz": 24,
+    "pad_xin": 2,
+    "pad_xout": 2,
+    "process": "tt",
+    "res": "nom",
+    "temp_c": 25,
+    "vdd": 1.8
+   },
+   "corrected_difference_ppm": -3.023588536210653,
+   "crossing_bound_ppm": 29.352879255764464,
+   "half_corrected_ppm": -4.136382860231436,
+   "half_input": {
+    "deck_sha256": "c0d7ed7d258eb21d2a6376a2c319a10d87da23b14bab8caabba6c1754333352a",
+    "job_id": "klt-sim-3e19e9d46b55"
+   },
+   "raw_difference_ppm": 58.666326252510004,
+   "reason": "individual periods and settled repeat evidence unavailable",
+   "settled_windows": {
+    "base": false,
+    "half": false
+   }
+  },
+  "N_worst": {
+   "agrees": false,
+   "base_corrected_ppm": -20.264942957815002,
+   "base_input": {
+    "deck_sha256": "43f53cc35543c2be4764ec03ad06190aadafefdf7581db3719671a0459bf63de",
+    "job_id": "klt-sim-841f5747d736"
+   },
+   "condition": {
+    "cap": "high",
+    "cl_pf": 8,
+    "crystal": "N",
+    "f_mhz": 32,
+    "pad_xin": 3,
+    "pad_xout": 3,
+    "process": "sf",
+    "res": "high",
+    "temp_c": -40,
+    "vdd": 1.62
+   },
+   "half_corrected_ppm": null,
+   "half_input": null,
+   "reason": "no half-step run at largest observed absolute frequency error",
+   "settled_windows": {
+    "base": false,
+    "half": false
+   }
+  },
+  "S_slowest": {
+   "agrees": false,
+   "base_corrected_ppm": -9.729626745280662,
+   "base_input": {
+    "deck_sha256": "7d34daa2697ad1fa01698734315b8cbae3750e207242913d21dabe0ffc629d8c",
+    "job_id": "klt-sim-9ea49370362a"
+   },
+   "condition": {
+    "cap": "nom",
+    "cl_pf": 8,
+    "crystal": "S",
+    "f_mhz": 24,
+    "pad_xin": 2,
+    "pad_xout": 2,
+    "process": "sf",
+    "res": "nom",
+    "temp_c": -40,
+    "vdd": 1.62
+   },
+   "corrected_difference_ppm": -2.8490172007122894,
+   "crossing_bound_ppm": 34.88483811237969,
+   "half_corrected_ppm": -12.578616226055495,
+   "half_input": {
+    "deck_sha256": "8de402cdf19d2e8742ea454200e0712968c97506f08e417aa8912b89b0549e9f",
+    "job_id": "klt-sim-b5427db2aa36"
+   },
+   "raw_difference_ppm": 58.84090835750477,
+   "reason": "individual periods and settled repeat evidence unavailable",
+   "settled_windows": {
+    "base": false,
+    "half": false
+   }
+  },
+  "S_typical": {
+   "agrees": false,
+   "base_corrected_ppm": -9.569284597721328,
+   "base_input": {
+    "deck_sha256": "61e0f52ba2fb56a28802ee91f4d579742ac88501af7266ff8e303df04d64f65d",
+    "job_id": "klt-sim-3e19e9d46b55"
+   },
+   "condition": {
+    "cap": "nom",
+    "cl_pf": 8,
+    "crystal": "S",
+    "f_mhz": 24,
+    "pad_xin": 2,
+    "pad_xout": 2,
+    "process": "tt",
+    "res": "nom",
+    "temp_c": 25,
+    "vdd": 1.8
+   },
+   "corrected_difference_ppm": -3.101596572130383,
+   "crossing_bound_ppm": 28.19394185774557,
+   "half_corrected_ppm": -12.670851489815504,
+   "half_input": {
+    "deck_sha256": "5b9ce7fa92cabfa8842b2afbe6930809fad64ab58e1e0548fc0370b7ce44762e",
+    "job_id": "klt-sim-3e19e9d46b55"
+   },
+   "raw_difference_ppm": 58.588313404328574,
+   "reason": "individual periods and settled repeat evidence unavailable",
+   "settled_windows": {
+    "base": false,
+    "half": false
+   }
+  },
+  "S_worst": {
+   "agrees": false,
+   "base_corrected_ppm": -10.05073960702596,
+   "base_input": {
+    "deck_sha256": "50d9bce76c6f020f3c9afaaeabaf2e6cc576e1116d1b6e2f37e364cefc94fd23",
+    "job_id": "klt-sim-b891eb4275a4"
+   },
+   "condition": {
+    "cap": "nom",
+    "cl_pf": 8,
+    "crystal": "S",
+    "f_mhz": 24,
+    "pad_xin": 2,
+    "pad_xout": 2,
+    "process": "tt",
+    "res": "nom",
+    "temp_c": -40,
+    "vdd": 1.62
+   },
+   "half_corrected_ppm": null,
+   "half_input": null,
+   "reason": "no half-step run at largest observed absolute frequency error",
+   "settled_windows": {
+    "base": false,
+    "half": false
+   }
+  }
+ },
+ "job_ids": [
+  "klt-sim-13176f164dce",
+  "klt-sim-16f7eefc21a0",
+  "klt-sim-2907ebb89a43",
+  "klt-sim-3e19e9d46b55",
+  "klt-sim-41de38b320a0",
+  "klt-sim-49b8358ad12f",
+  "klt-sim-4f188dd40c82",
+  "klt-sim-62b8756ea01a",
+  "klt-sim-70b2dc59b4d3",
+  "klt-sim-763db1a13c1f",
+  "klt-sim-800d114782c9",
+  "klt-sim-841f5747d736",
+  "klt-sim-8568bb0dcf06",
+  "klt-sim-88c230bb21b5",
+  "klt-sim-8cb8570bc186",
+  "klt-sim-95808657e1b1",
+  "klt-sim-9ea49370362a",
+  "klt-sim-aae4770e2618",
+  "klt-sim-aaf04b903ac7",
+  "klt-sim-b4ae7e49653e",
+  "klt-sim-b5427db2aa36",
+  "klt-sim-b891eb4275a4",
+  "klt-sim-c77172ad29f6",
+  "klt-sim-d0ff2c4c78e7",
+  "klt-sim-dae40092fd61",
+  "klt-sim-e3b9756e81b6",
+  "klt-sim-ed016286996e",
+  "klt-sim-ed3df0af966c",
+  "klt-sim-fd11c64b82a2",
+  "klt-sim-fd66c831c2af"
+ ],
+ "job_provenance": {
+  "klt-sim-aaf04b903ac7": {
+   "engine_version": "47",
+   "klt_version": "0.10.9",
+   "netlist_sha256": "9d16fd9a862edf1bb1068c82ae4cbb50f9cc4c95507983111d7f86899cc442d0",
+   "pdk_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+  },
+  "klt-sim-c77172ad29f6": {
+   "engine_version": "47",
+   "klt_version": "0.10.9",
+   "netlist_sha256": "9d16fd9a862edf1bb1068c82ae4cbb50f9cc4c95507983111d7f86899cc442d0",
+   "pdk_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+  }
+ },
+ "provenance": {
+  "engine_version": "47",
+  "klt_version": "0.10.9",
+  "netlist_sha256": "9d16fd9a862edf1bb1068c82ae4cbb50f9cc4c95507983111d7f86899cc442d0",
+  "pdk_stamp": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+ },
+ "provenance_basis": "fleet environment reported in source record; deck identities from its manifest",
+ "rows": {
+  "CRYSTAL": {
+   "counts": {
+    "incomplete": 4359,
+    "pass": 122
+   },
+   "counts_of_run_cases": {
+    "pass": 122
+   },
+   "not_run": 4359,
+   "required": 4481,
+   "verdict": "incomplete"
+  },
+  "DRIVE": {
+   "counts": {
+    "incomplete": 4479,
+    "pass": 2
+   },
+   "counts_of_run_cases": {
+    "incomplete": 120,
+    "pass": 2
+   },
+   "not_run": 4359,
+   "required": 4481,
+   "verdict": "incomplete"
+  },
+  "DUTY / LEVEL": {
+   "counts": {
+    "incomplete": 4481
+   },
+   "counts_of_run_cases": {
+    "incomplete": 122
+   },
+   "not_run": 4359,
+   "required": 4481,
+   "verdict": "incomplete"
+  },
+  "FREQ": {
+   "counts": {
+    "incomplete": 4526
+   },
+   "counts_of_run_cases": {
+    "incomplete": 167
+   },
+   "not_run": 4359,
+   "required": 4526,
+   "verdict": "incomplete"
+  },
+  "START": {
+   "counts": {
+    "incomplete": 4479,
+    "pass": 2
+   },
+   "counts_of_run_cases": {
+    "incomplete": 120,
+    "pass": 2
+   },
+   "not_run": 4359,
+   "required": 4481,
+   "verdict": "incomplete"
+  },
+  "SUPPLY / EN": {
+   "counts": {
+    "incomplete": 135
+   },
+   "counts_of_run_cases": {
+    "incomplete": 135
+   },
+   "not_run": 0,
+   "required": 135,
+   "verdict": "incomplete"
+  }
+ },
+ "source_record": "2026-12-31-01",
+ "standby": {
+  "incomplete": 135
+ },
+ "standby_current_comparison": {
+  "base_div": 50,
+  "reason": "no halved-step standby current comparison",
+  "typical": {
+   "i_off_a": 1.4186401593992777e-09,
+   "unit": "quiet_H_f24_cl12_tt_rnom_cnom_t25_v180_p22"
+  },
+  "verdict": "incomplete",
+  "worst": {
+   "i_off_a": 2.1584706032992923e-06,
+   "unit": "quiet_H_f24_cl12_ff_rnom_cnom_t125_v198_p22"
+  }
+ },
+ "standby_levels": {
+  "clock": {
+   "pass": 135
+  },
+  "pins": {
+   "pass": 135
+  }
+ }
+}
