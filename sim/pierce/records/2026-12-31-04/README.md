@@ -41,6 +41,26 @@ Each row compares the original T/20 export and native solver points from the sam
 | `H_f16_cl12_ff_rlow_clow_t125_v198_p33` | 1.224% | 0.322% | yes | 1.9122 | pass / pass / pass |
 | `N_f16_cl8_ff_rhigh_chigh_t125_v162_p11` | 1.029% | 0.022% | yes | 0.5518 | pass / pass / pass |
 
+### Which cycles START is graded on
+
+START and DUTY / LEVEL in this record come from whole cycles at native solver
+points, recorded from enable. The T/20 export envelope of the same transient
+overshoots the swing and misses the 1% arrival band at two of the conditions
+solved against their local orbit. The shared grader
+([`pvt_record.py`](../../pvt_record.py)) uses native timing where a unit has
+it and refuses timing that does not end on the native cycles. A unit with
+only the export envelope stays incomplete when that envelope does not arrive.
+
+| Condition | Export swing deviation | Native swing deviation | START timing |
+|---|---:|---:|---|
+| `N_f16_cl8_ff_rhigh_chigh_t125_v162_p11` | 1.024% | 0.022% | native, pass |
+| `N_f16_cl8_ff_rhigh_chigh_t125_v162_p31` | 1.047% | 0.017% | native, pass |
+
+[Summary](summary.json) lists them under `export_envelope_misses`, with both
+diagnostics in `arrival_comparisons`. The `_p11` condition is also one of the
+historical non-arrivals above, where its export deviation is against the
+archived orbit.
+
 ### Clock verdicts
 
 Typical and worst refer to record 03’s typical condition and its largest observed absolute nominal-step reading for each crystal. The difference bound includes both timestamp uncertainties. Each interval includes the difference bound.
@@ -124,7 +144,12 @@ have the slowest predicted growth, 20,690 s⁻¹ for N and 4,115 s⁻¹ for H.
 They use physical motional L, C and R throughout.
 The `klt sim --backend batch --wait-for-capacity 600` submission stopped
 during input upload because the `batch-runner-submit` profile was unavailable.
-[Fleet submission receipt](fleet-attempt.json)
+[Fleet submission receipt](fleet-attempt.json). The missing profile is tracked
+in [2AMLogic/2am#10592](https://github.com/2AMLogic/2am/issues/10592).
+
+The `local-54-*` units in this record were then run as a grid on the shared
+dispatch worker. That should have waited for the fleet. The campaign tool now
+writes fleet requests for every group and runs at most one unit locally.
 
 ## Evidence and reproduction
 
@@ -149,18 +174,23 @@ sha256sum -c SHA256SUMS
 python3 regrade.py --out /tmp/run2-regrade
 ```
 
-To repeat a local measurement, use a fresh work directory and the pinned PDK.
-For example, these commands rerun and collect the high-error H clock pair.
+To repeat a measurement, use a fresh work directory and the pinned PDK.
+For example, these commands submit and collect the high-error H clock pair.
 
 ```sh
 work=$(mktemp -d)
 u=H_f16_cl12_ff_rlow_clow_t125_v198_p11
-python3 campaign.py frequency "$work" --unit "${u}_f200" --unit "${u}_f400" --run --workers 2
-python3 collect.py "$work" "$work/reductions" frequency
+python3 campaign.py frequency "$work" --unit "${u}_f200" --unit "${u}_f400"
+j="$work/frequency/job-00"
+klt sim "$j/request.json" --backend batch --wait-for-capacity 600 \
+    -o "$j/out" --report-out "$j/report.json"
+python3 collect.py --fleet "$work" "$work/reductions" frequency
 ```
 
-The other campaign groups are listed by `campaign.py --help`.
-`collect.py` checks each deck against the generated condition and receipt
-and reads waveforms by their reported SHA-256. With the full set of local
+`campaign.py GROUP DIR` prints one submission command for each job of a group.
+The other groups are listed by `campaign.py --help`. `--debug-unit UID` runs a
+single unit locally, and `collect.py` without `--fleet` reduces it.
+Both collection paths check each deck against its recorded digest and
+read waveforms by their reported SHA-256. With the full set of local
 reductions, `python3 regrade.py --pack "$work/reductions" --out "$work/record"`
 recomputes the compact archive and the combined grades.

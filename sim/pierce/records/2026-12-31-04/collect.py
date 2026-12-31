@@ -86,6 +86,11 @@ def reduce(path, group, plan):
             or (path / ".spiceinit").read_text().splitlines() != info["ngspice_init"]):
         raise ValueError(f"{uid}: input, worker or simulator receipt mismatch")
 
+    return measure(path, group, uid, meta, info)
+
+
+def measure(path, group, uid, meta, info):
+    """Numerical measurements of one unit whose inputs have been verified."""
     def read(raw):
         return pvt.run.read_raw(raw, expected_sha256=info["output_sha256"][raw.name])
 
@@ -108,6 +113,42 @@ def reduce(path, group, plan):
     return dict(data, **meta, uid=uid, kind=group, provenance=info)
 
 
+def store(cache, group, uid, data):
+    target = cache / group / (uid + ".json.gz")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as scratch:
+        temporary = Path(scratch) / target.name
+        pvt.run.dump(temporary, data)
+        os.replace(temporary, target)
+    print(group, uid, flush=True)
+
+
+def collect_fleet(work, cache, groups):
+    """Reduce the returned ``klt sim`` jobs written by ``campaign.write_jobs``."""
+    for group in groups:
+        for where in sorted((work / group).glob("job-*")):
+            if not (where / "report.json").is_file():
+                continue
+            meta = campaign.load(where / "meta.json")
+            report = campaign.load(where / "report.json")
+            outputs = {n for u in meta for n in campaign.deck_outputs((where / f"{u}.spice").read_text())}
+            info, dirs = pvt.run.campaign_inputs(where, group, meta, outputs, report)
+            results = {u["id"]: u for u in report["units"]}
+            if (info["netlist_sha256"] != campaign.NETLIST_SHA256 or info["pdk_stamp"] != pvt.find_pdk().version
+                    or info["engine_version"] != campaign.ENGINE_VERSION or not info["job_id"]):
+                raise ValueError(f"{where}: netlist, worker or simulator mismatch")
+            for uid, path in dirs.items():
+                result = results.get(uid, {})
+                if result.get("exit_code") != 0 or result.get("deck_sha256") != meta[uid]["deck_sha256"]:
+                    print(group, uid, "not reduced: unit failed or unreported", flush=True)
+                    continue
+                receipt = {k: info.get(k) for k in (*pvt.PROVENANCE, "job_id")}
+                receipt.update(deck_sha256=meta[uid]["deck_sha256"], exit_code=0,
+                               output_sha256=result["output_sha256"])
+                unit_meta = {k: v for k, v in meta[uid].items() if k not in ("uid", "kind", "deck_sha256")}
+                store(cache, group, uid, measure(path, group, uid, unit_meta, receipt))
+
+
 def collect(work, cache, groups, *, new_only=False):
     for group in groups:
         for plan in campaign.plans(group):
@@ -116,13 +157,7 @@ def collect(work, cache, groups, *, new_only=False):
             target = cache / group / (uid + ".json.gz")
             if not (path / "receipt.json").exists() or (new_only and target.exists()):
                 continue
-            data = reduce(path, group, plan)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            with tempfile.TemporaryDirectory(dir=target.parent) as scratch:
-                temporary = Path(scratch) / target.name
-                pvt.run.dump(temporary, data)
-                os.replace(temporary, target)
-            print(group, uid, flush=True)
+            store(cache, group, uid, reduce(path, group, plan))
 
 
 def passive_seeds(cache, target):
@@ -143,7 +178,11 @@ if __name__ == "__main__":
     parser.add_argument("groups", nargs="+", choices=campaign.GROUPS)
     parser.add_argument("--new-only", action="store_true", help="process new receipts in an ongoing run")
     parser.add_argument("--passive-seeds", type=Path, help="write orbit seeds from the four passive trials")
+    parser.add_argument("--fleet", action="store_true", help="work holds returned klt sim jobs")
     args = parser.parse_args()
-    collect(args.work, args.cache, args.groups, new_only=args.new_only)
+    if args.fleet:
+        collect_fleet(args.work, args.cache, args.groups)
+    else:
+        collect(args.work, args.cache, args.groups, new_only=args.new_only)
     if args.passive_seeds:
         passive_seeds(args.cache, args.passive_seeds)

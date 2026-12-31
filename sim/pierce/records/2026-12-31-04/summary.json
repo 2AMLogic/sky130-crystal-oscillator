@@ -104,6 +104,40 @@
      }
     }
    }
+  },
+  "N_f16_cl8_ff_rhigh_chigh_t125_v162_p31": {
+   "condition": {
+    "cap": "high",
+    "cl_pf": 8,
+    "crystal": "N",
+    "f_mhz": 16,
+    "pad_xin": 3,
+    "pad_xout": 1,
+    "process": "ff",
+    "res": "high",
+    "temp_c": 125,
+    "vdd": 1.62
+   },
+   "input": {
+    "deck_sha256": "934df7e6af543e7fe6332eb51f9a5c5fb739af1290efceac46901d7689e359a5",
+    "job_id": "local-54-startup"
+   },
+   "local_reference": {
+    "linearized_tail": {
+     "arrives": false,
+     "largest_relative_deviation": {
+      "irms_a": 0.0002299537893160064,
+      "vpp_v": 0.010474471480497849
+     }
+    },
+    "tail_cycles": {
+     "arrives": true,
+     "largest_relative_deviation": {
+      "irms_a": 0.00018666025933333774,
+      "vpp_v": 0.0001734847765439973
+     }
+    }
+   }
   }
  },
  "controls": {
@@ -300,6 +334,10 @@
   "startup_conditions_required": 4526,
   "startup_conditions_with_output": 171
  },
+ "export_envelope_misses": [
+  "N_f16_cl8_ff_rhigh_chigh_t125_v162_p11",
+  "N_f16_cl8_ff_rhigh_chigh_t125_v162_p31"
+ ],
  "frequency_pairs": {
   "H_typical": {
    "agrees": true,

@@ -1,4 +1,7 @@
-"""Generate the targeted run 2 decks from the archived condition selection."""
+"""Generate the targeted run 2 decks from the archived condition selection.
+
+A group is written as ``klt sim`` requests, one directory per fleet job. Only
+``--debug-unit`` runs ngspice on this machine, one unit at a time."""
 import argparse
 import csv
 import gzip
@@ -10,7 +13,6 @@ import re
 import subprocess
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -187,6 +189,38 @@ def write(group, dest, selected=None):
     return [write_unit(group, dest, units[k]) for k in dict.fromkeys(selected or units)]
 
 
+#: Groups of multi-millisecond transients. They need the 7200 s profile.
+LONG = ("frequency", "startup", "standby", "passive")
+
+
+def deck_outputs(deck):
+    return re.findall(r"^write (\S+\.raw)", deck, re.M)
+
+
+def write_jobs(group, dest, selected=None):
+    """One ``klt sim`` request per batch job; ``collect.py --fleet`` reads them back."""
+    units = {plan[0]: plan for plan in plans(group)}
+    ids = list(dict.fromkeys(selected or units))
+    netlist = pvt.run.NETLIST.read_bytes()
+    long = group in LONG
+    batch = pvt.run.SIMLONG_BATCH if long else {"job_timeout_s": pvt.JOB_TIMEOUT}
+    timeout = 7000 if long else pvt.UNIT_TIMEOUT
+    # A long job holds one unit per worker so that none waits behind another.
+    jobs = math.ceil(len(ids) / (16 if long else 96))
+    written = []
+    for j in range(jobs):
+        mine = ids[j::jobs]
+        where = dest / group / f"job-{j:02d}"
+        hashes = pvt.run.write_request(
+            where, {u: (units[u][1], deck_outputs(units[u][1]), timeout) for u in mine},
+            max_workers=16, batch=batch)
+        pvt.run.write_inputs(where, group, netlist, hashes)
+        pvt.run.dump(where / "meta.json", {u: dict(units[u][2], uid=u, kind=group,
+                                                   deck_sha256=hashes[u]) for u in mine})
+        written.append(where)
+    return written
+
+
 def ngspice_init():
     lines = (pvt.run.SIM / "spiceinit").read_text().splitlines()
     return [s for s in lines if s and not s.startswith("*")] + ["set num_threads=1"]
@@ -229,11 +263,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("group", choices=GROUPS)
     parser.add_argument("destination", type=Path)
-    parser.add_argument("--unit", action="append", help="generate only the named unit (repeatable)")
-    parser.add_argument("--run", action="store_true", help="execute the generated decks locally")
-    parser.add_argument("--workers", type=int, default=1)
+    which = parser.add_mutually_exclusive_group()
+    which.add_argument("--unit", action="append", help="request only the named unit (repeatable)")
+    which.add_argument("--debug-unit", help="write and run this one unit locally")
     args = parser.parse_args()
-    paths = write(args.group, args.destination, args.unit)
-    if args.run:
-        with ThreadPoolExecutor(max_workers=args.workers) as pool:
-            list(pool.map(lambda path: run_local(path, args.group), paths))
+    if args.debug_unit:
+        for path in write(args.group, args.destination, [args.debug_unit]):
+            run_local(path, args.group)
+    else:
+        for where in write_jobs(args.group, args.destination, args.unit):
+            print(f"klt sim {where}/request.json --backend batch --wait-for-capacity 600 "
+                  f"-o {where}/out --report-out {where}/report.json")

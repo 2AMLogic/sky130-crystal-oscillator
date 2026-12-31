@@ -1,15 +1,20 @@
 """Regression tests for the run-2 full-cycle and halved-step evidence."""
 import csv
 import gzip
+import hashlib
+import json
 import math
 import sys
 import tempfile
 import unittest
 from collections import Counter
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 RECORD = Path(__file__).resolve().parents[1] / "pierce/records/2026-12-31-04"
 sys.path.insert(0, str(RECORD))
+import campaign
 import collect
 import regrade
 from campaign import pvt
@@ -30,15 +35,57 @@ class SettledDutyTests(unittest.TestCase):
     def test_early_settled_bad_pulse_survives_a_clean_tail(self):
         s = self.suffix(bad=10)
         measurement = {"times": {"t_settled_s": 8.0}, "earliest_cycle_start_s": 7.0}
-        self.assertEqual(regrade.duty_verdict(s, measurement), "fail")
-        self.assertEqual(regrade.duty_verdict(s, {**measurement, "times": {"t_settled_s": 12.0}}), "incomplete")
-        self.assertEqual(regrade.duty_verdict(s, {"times": {"t_settled_s": 14.0},
+        self.assertEqual(regrade.grade.duty_from_suffix(s, measurement), "fail")
+        self.assertEqual(regrade.grade.duty_from_suffix(s, {**measurement, "times": {"t_settled_s": 12.0}}), "incomplete")
+        self.assertEqual(regrade.grade.duty_from_suffix(s, {"times": {"t_settled_s": 14.0},
                                                   "earliest_cycle_start_s": 13.0}), "pass")
 
     def test_missing_pulse_breaks_coverage(self):
         measurement = {"times": {"t_settled_s": 8.0}, "earliest_cycle_start_s": 7.0}
-        self.assertEqual(regrade.duty_verdict(self.suffix(), measurement), "pass")
-        self.assertEqual(regrade.duty_verdict(self.suffix(missing=14), measurement), "incomplete")
+        self.assertEqual(regrade.grade.duty_from_suffix(self.suffix(), measurement), "pass")
+        self.assertEqual(regrade.grade.duty_from_suffix(self.suffix(missing=14), measurement), "incomplete")
+
+
+class FleetTests(unittest.TestCase):
+    """A group goes to the fleet as ``klt sim`` requests and comes back bound to its decks."""
+
+    def plans(self, group):
+        for i in range(20):
+            yield f"u{i:02d}", f"* deck {i}\nwrite tail.raw vd im clock\n", {"div": 200}
+
+    def test_long_groups_hold_one_unit_per_worker_and_never_run_here(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(campaign, "plans", self.plans), \
+                mock.patch.object(campaign.subprocess, "run", side_effect=AssertionError("local run")):
+            jobs = campaign.write_jobs("frequency", Path(tmp))
+            requests = [campaign.load(j / "request.json") for j in jobs]
+        self.assertEqual([len(r["decks"]) for r in requests], [10, 10])
+        for r in requests:
+            self.assertEqual((r["backend"], r["batch"]), ("batch", pvt.run.SIMLONG_BATCH))
+            self.assertEqual(r["decks"][0]["outputs"], ["tail.raw"])
+
+    def test_returned_job_is_reduced_only_when_it_matches_its_inputs(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(campaign, "plans", self.plans):
+            work, cache = Path(tmp) / "work", Path(tmp) / "cache"
+            job = campaign.write_jobs("frequency", work, ["u00", "u01"])[0]
+            meta = campaign.load(job / "meta.json")
+            units = []
+            for uid, m in meta.items():
+                (job / "out" / uid).mkdir(parents=True)
+                (job / "out" / uid / "tail.raw").write_bytes(b"x")
+                units.append({"id": uid, "deck_sha256": m["deck_sha256"], "exit_code": int(uid == "u01"),
+                              "output_sha256": {"tail.raw": hashlib.sha256(b"x").hexdigest()}})
+            report = {"units": units, "environment": {"engine_version": "47", "remote": {
+                "job_id": "klt-sim-test", "worker_environment": {"pdk": {"stamp_text": "stamp"}}}}}
+            (job / "report.json").write_text(json.dumps(report))
+            with mock.patch.object(collect.pvt, "find_pdk", return_value=SimpleNamespace(version="stamp")), \
+                    mock.patch.object(collect, "measure", lambda path, group, uid, m, info: info):
+                collect.collect_fleet(work, cache, ["frequency"])
+                self.assertEqual([p.name for p in cache.rglob("*.gz")], ["u00.json.gz"])
+                self.assertEqual(campaign.load(cache / "frequency/u00.json.gz")["job_id"], "klt-sim-test")
+                report["environment"]["engine_version"] = "46"
+                (job / "report.json").write_text(json.dumps(report))
+                with self.assertRaisesRegex(ValueError, "simulator mismatch"):
+                    collect.collect_fleet(work, cache, ["frequency"])
 
 
 class RecordTests(unittest.TestCase):
@@ -85,8 +132,10 @@ class RecordTests(unittest.TestCase):
         summary = regrade.load(RECORD / "summary.json")
         cases = regrade.load(RECORD / "startup-cases.json.gz")
         comparisons = summary["arrival_comparisons"]
-        self.assertEqual(set(comparisons), set(summary["scope"]["non_arrivals"]))
-        for uid, result in comparisons.items():
+        missed = summary["scope"]["non_arrivals"]
+        self.assertEqual(set(comparisons), set(missed) | set(summary["export_envelope_misses"]))
+        for uid in missed:
+            result = comparisons[uid]
             with self.subTest(uid=uid):
                 diagnostic = result["archived_reference_diagnostic"]
                 self.assertFalse(diagnostic["linearized_tail"]["arrives"])
@@ -94,6 +143,27 @@ class RecordTests(unittest.TestCase):
                 self.assertTrue(result["local_reference"]["tail_cycles"]["arrives"])
                 self.assertEqual([cases[uid]["verdict"][k] for k in ("DRIVE", "START", "DUTY / LEVEL")],
                                  ["pass", "pass", "pass"])
+
+    def test_every_export_envelope_miss_is_disclosed_and_graded_on_native_cycles(self):
+        summary = regrade.load(RECORD / "summary.json")
+        units = regrade.load(RECORD / "measurements.json.gz")
+        misses = summary["export_envelope_misses"]
+        self.assertEqual([u.rsplit("_", 1)[1] for u in misses], ["p11", "p31"])
+        for uid in misses:
+            with self.subTest(uid=uid):
+                local = summary["arrival_comparisons"][uid]["local_reference"]
+                self.assertFalse(local["linearized_tail"]["arrives"])
+                self.assertTrue(local["tail_cycles"]["arrives"])
+                unit = units[uid]
+                # The shared grader alone gives the recorded verdict.
+                case = regrade.grade.grade_case(unit["condition"], units)
+                self.assertEqual(case["verdict"]["START"], "pass")
+                # Timing that does not end on the native cycles is refused.
+                times = unit["startup_measurement"]["times"]
+                moved = dict(times, record_end_s=unit["linearized_tail"]["last_cycle_end_s"])
+                forged = dict(unit, startup_measurement=dict(unit["startup_measurement"], times=moved))
+                with self.assertRaisesRegex(ValueError, "solver-point cycles"):
+                    regrade.grade.grade_case(unit["condition"], {**units, uid: forged})
 
     def test_recentered_grids_bind_six_points_to_each_formerly_unbracketed_case(self):
         summary = regrade.load(RECORD / "summary.json")

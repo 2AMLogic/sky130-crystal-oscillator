@@ -305,6 +305,44 @@ def startup_rows(c: dict) -> tuple:
     return ("FREQ",) if c["crystal"] == "S" else ROWS[1:]
 
 
+def duty_from_suffix(suffix: dict, start: dict) -> str:
+    """``settled_duty`` for a unit whose whole duty record was folded into one
+    continuous passing suffix."""
+    guaranteed = start["times"]["t_settled_s"]
+    last_fail = suffix.get("last_definite_failure")
+    if guaranteed is not None and last_fail is not None and last_fail["window_s"][0] >= guaranteed:
+        return "fail"
+    earliest = start["earliest_cycle_start_s"]
+    if (earliest is not None and suffix["complete"] and suffix.get("periods", 0)
+            and suffix["passing_window_s"][0] <= earliest < suffix["passing_window_s"][1]):
+        return "pass"
+    return "incomplete"
+
+
+def grade_native_start(c: dict, unit: dict, orbit: dict, out: dict) -> dict:
+    """START and DUTY / LEVEL from timing measured on solver-point cycles from
+    enable. The export envelope plays no part, so its arrival is not consulted."""
+    uid = pvt.key(c)
+    start = unit["startup_measurement"]
+    if (start["orbit_inputs"] != orbit["inputs"] or
+            any(start["reference"][k] != orbit["interval"][k] for k in ("vpp_v", "irms_a"))):
+        raise ValueError(f"{uid}: timing measurement uses another orbit")
+    times = start["times"]
+    # The export-envelope cycle ends are rounded; the native ones are not.
+    if times["record_end_s"] != unit["tail_cycles"]["last_cycle_end_s"]:
+        raise ValueError(f"{uid}: timing measurement is not from the solver-point cycles")
+    v = out["verdict"]
+    out["start"] = times
+    v["START"] = periodic.grade_start("N" if nominal_n(c) else "H", times)
+    if v["START"] == "incomplete":
+        out["reason"] = "start-up timing is unbounded"
+    v["DUTY / LEVEL"] = duty_from_suffix(unit["duty_suffix"], start)
+    out["duty_suffix"] = unit["duty_suffix"]
+    if v["DUTY / LEVEL"] == "incomplete":
+        out["duty_reason"] = "bounded duty and rails do not cover every potentially settled cycle"
+    return out
+
+
 def grade_case(c: dict, units: dict) -> dict:
     uid = pvt.key(c)
     unit = units.get(uid)
@@ -349,6 +387,9 @@ def grade_case(c: dict, units: dict) -> dict:
     if c["crystal"] == "S":
         return out
     v["DRIVE"] = orbit["verdict"]["drive"]
+    if "startup_measurement" in unit:
+        return grade_native_start(c, unit, orbit, out)
+    # Without native timing, START would come from the export envelope.
     if "linearized_tail" in unit and not periodic.arrives(
             trace_of({"tail_cycles": unit["linearized_tail"]}), interval):
         out["reason"] = "native cycles reach the orbit but the linearized timing envelope does not"

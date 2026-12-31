@@ -76,18 +76,6 @@ def pack(cache, destination):
     pvt.run.dump(destination, units)
 
 
-def duty_verdict(suffix, start):
-    guaranteed = start["times"]["t_settled_s"]
-    last_fail = suffix.get("last_definite_failure")
-    if guaranteed is not None and last_fail is not None and last_fail["window_s"][0] >= guaranteed:
-        return "fail"
-    earliest = start["earliest_cycle_start_s"]
-    if (earliest is not None and suffix["complete"] and suffix.get("periods", 0)
-            and suffix["passing_window_s"][0] <= earliest < suffix["passing_window_s"][1]):
-        return "pass"
-    return "incomplete"
-
-
 def compare_arrival(unit, reference):
     comparisons = {}
     for name in ("linearized_tail", "tail_cycles"):
@@ -128,27 +116,9 @@ def frequency(c, coarse, fine, orbit):
     return pair
 
 
-def startup(c, unit, units, orbit):
-    uid = pvt.key(c)
-    # The shared grader handles the clock, independently solved drive and native
-    # arrival. The compact archive keeps start times bound to that exact reference.
+def startup(c, units):
     case = grade.grade_case(c, units)
     case["freq_reason"] = "no qualified frequency comparison for this transient"
-    if case.get("reached"):
-        start = unit["startup_measurement"]
-        if (start["orbit_inputs"] != orbit["inputs"] or
-                any(start["reference"][k] != orbit["interval"][k] for k in ("vpp_v", "irms_a"))):
-            raise ValueError(f"{uid}: timing measurement uses another orbit")
-        times = start["times"]
-        case["start"] = times
-        case["verdict"]["START"] = pvt.periodic.grade_start("N" if grade.nominal_n(c) else "H", times)
-        case["reason"] = "" if case["verdict"]["START"] != "incomplete" else "start-up timing is unbounded"
-        case["verdict"]["DUTY / LEVEL"] = duty_verdict(unit["duty_suffix"], start)
-        case["duty_suffix"] = unit["duty_suffix"]
-        if case["verdict"]["DUTY / LEVEL"] != "incomplete":
-            case.pop("duty_reason", None)
-        else:
-            case["duty_reason"] = "bounded duty and rails do not cover every potentially settled cycle"
     return case
 
 
@@ -264,7 +234,9 @@ def regrade(directory, inputs):
     for uid, u in units.items():
         c = u["condition"]
         key = pvt.key(c)
-        if (u["uid"] != uid or c != required[key] or u["provenance"]["job_id"] != "local-54-" + u["kind"]
+        job = u["provenance"]["job_id"]
+        if (u["uid"] != uid or c != required[key]
+                or not (job == "local-54-" + u["kind"] or job.startswith("klt-sim-"))
                 or any(u["provenance"][k] != prior["provenance"][k] for k in ("netlist_sha256", "pdk_stamp", "engine_version"))):
             raise ValueError(f"{uid}: incompatible unit identity, condition or provenance")
         if u["kind"] in ("orbit", "passive-orbit"):
@@ -275,7 +247,7 @@ def regrade(directory, inputs):
     cases = {}
     for uid, c in required.items():
         if uid in units:
-            cases[uid] = startup(c, units[uid], units, orbits.get(uid, {}))
+            cases[uid] = startup(c, units)
         elif uid in measured:
             case = cases[uid] = measured[uid]
             if uid in unbracketed and uid in orbits:
@@ -346,9 +318,15 @@ def regrade(directory, inputs):
         for row in ("DRIVE", "START", "DUTY / LEVEL")}
     summary["target_standby_grades"] = dict(Counter(standby[uid]["verdict"] for uid in standby_targets))
     summary["arrival_comparisons"] = {}
-    for uid in sorted(missed & units.keys()):
-        result = {"condition": required[uid], "input": pvt.input_ref(units[uid]),
-                  "archived_reference_diagnostic": compare_arrival(units[uid], measured[uid]["orbit"])}
+    # Every case whose export envelope misses an orbit its native cycles are graded against.
+    envelope_misses = {uid for uid, u in units.items()
+                       if "startup_measurement" in u and orbits.get(uid, {}).get("pair", {}).get("agrees")
+                       and not compare_arrival(u, orbits[uid]["interval"])["linearized_tail"]["arrives"]}
+    summary["export_envelope_misses"] = sorted(envelope_misses)
+    for uid in sorted((missed & units.keys()) | envelope_misses):
+        result = {"condition": required[uid], "input": pvt.input_ref(units[uid])}
+        if uid in missed:
+            result["archived_reference_diagnostic"] = compare_arrival(units[uid], measured[uid]["orbit"])
         if orbits.get(uid, {}).get("pair", {}).get("agrees"):
             result["local_reference"] = compare_arrival(units[uid], orbits[uid]["interval"])
         summary["arrival_comparisons"][uid] = result
