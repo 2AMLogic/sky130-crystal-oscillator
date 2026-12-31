@@ -130,6 +130,27 @@ class ClockWindowTests(unittest.TestCase):
         self.tail = {"reaches_end": True, "count": pvt.run.TAIL_CYCLES, "irms": amp["irms_a"],
                      "vpp": amp["vpp_v"], "clock": {}}
 
+    def test_native_arrival_and_unresolved_exported_timing(self):
+        t = [i / (24e6 * 64) for i in range(300 * 64)]
+        im = [math.sin(math.tau * x * 24e6 - 0.3) for x in t]
+        native = {"time": t, "im": im, "vd": im, "clock": [1.8 if x > 0 else 0. for x in im],
+                  "charge": [0.] * len(t)}
+        exported = {**native, "vd": [1.02 * x for x in im]}
+        meta = {"condition": self.c, "div": 64, "stop_s": t[-1], "esr_ohm": None}
+        unit = pvt.start_unit(Path("."), meta, lambda path: native if path.name == "tail.raw" else exported)
+        reference = {"irms_a": [math.sqrt(0.5)] * 2, "vpp_v": [2.] * 2,
+                     "drive_w": [1e-6] * 2, "i_supply_a": [1e-4] * 2}
+        self.assertTrue(pvt.periodic.arrives(pvt_record.trace_of(unit), reference))
+        self.assertFalse(pvt.periodic.arrives(pvt_record.trace_of({"tail_cycles": unit["linearized_tail"]}), reference))
+        orbit = {"inputs": {}, "pair": {"agrees": True}, "reached": {"arrives": True},
+                 "interval": reference, "verdict": {"drive": "pass"}}
+        unit.update(meta, provenance={"job_id": "synthetic", "deck_sha256": "0" * 64})
+        with patch.object(pvt_record, "orbit_of", return_value=orbit):
+            case = pvt_record.grade_case(self.c, {self.uid: unit})
+        self.assertEqual(case["verdict"]["DRIVE"], "pass")
+        self.assertEqual(case["verdict"]["START"], "incomplete")
+        self.assertIn("linearized timing envelope", case["reason"])
+
     def test_each_period_is_retained_and_matches_counted_window(self):
         periods = self.clock["periods_s"]
         self.assertEqual(len(periods), 256)

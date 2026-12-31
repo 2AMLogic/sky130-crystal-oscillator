@@ -2,6 +2,8 @@
 
 Campaigns for candidate v1 ([`design/netlist/pierce_osc.spice`](../../design/netlist/pierce_osc.spice)).
 Results are in [`records/`](records/) (append-only).
+The [run 2 follow-up](records/2026-12-31-04/README.md) gives the PVT and
+passive coverage, settled-orbit measurements and bounded clock repeats.
 
 ```sh
 python3 sim/pierce/run.py decks op  /tmp/op          # headroom, EN-low current
@@ -101,9 +103,10 @@ python3 sim/pierce/window.py grade sim/pierce/records/<id> grade \
 
 ## Spec run 2 (`pvt.py`, `pvt_record.py`)
 
-Use [record 2026-12-31-03](records/2026-12-31-03/README.md) for the current
-verdicts and coverage. It regrades the nine start-up jobs and the standby
-windows from [record 02](records/2026-12-31-02/README.md).
+Use [record 2026-12-31-04](records/2026-12-31-04/README.md) for the current
+verdicts and coverage. It extends the regrade in
+[record 03](records/2026-12-31-03/README.md) with new orbit, standby, start-up
+and clock measurements.
 
 ```sh
 python3 sim/pierce/pvt.py decks start   /tmp/run2      # one directory per batch job (also: standby, scan)

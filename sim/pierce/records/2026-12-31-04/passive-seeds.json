@@ -1,0 +1,94 @@
+{
+ "H_f16_cl8_ff_rlow_clow_t-40_v198_p11": {
+  "condition": {
+   "cap": "low",
+   "cl_pf": 8,
+   "crystal": "H",
+   "f_mhz": 16,
+   "pad_xin": 1,
+   "pad_xout": 1,
+   "process": "ff",
+   "res": "low",
+   "temp_c": -40,
+   "vdd": 1.98
+  },
+  "input": {
+   "deck_sha256": "67ce7e5a558bf23e35866fb217abd26d938c700d780383d29a55db1581bf6691",
+   "job_id": "local-54-passive"
+  },
+  "irms_a": [
+   0.0003688141834434098,
+   0.0003688366145706758
+  ],
+  "tail_sha256": "ef50bcf8f4e0ccf727bcd235141060442f1d1186f77e6b5dde0d657c24cc7987"
+ },
+ "H_f32_cl12_ff_rhigh_chigh_t125_v162_p33": {
+  "condition": {
+   "cap": "high",
+   "cl_pf": 12,
+   "crystal": "H",
+   "f_mhz": 32,
+   "pad_xin": 3,
+   "pad_xout": 3,
+   "process": "ff",
+   "res": "high",
+   "temp_c": 125,
+   "vdd": 1.62
+  },
+  "input": {
+   "deck_sha256": "485124ee053192ab3821d531b4efd3d8755992a400211d3a8b2ccaa65aa20140",
+   "job_id": "local-54-passive"
+  },
+  "irms_a": [
+   0.0012072986885900468,
+   0.0012074205553752044
+  ],
+  "tail_sha256": "3d8260f70fd4969af541c80b847b73e04e58c6d66687198bfee44feda4b2ec16"
+ },
+ "N_f16_cl12_ff_rhigh_chigh_t125_v162_p33": {
+  "condition": {
+   "cap": "high",
+   "cl_pf": 12,
+   "crystal": "N",
+   "f_mhz": 16,
+   "pad_xin": 3,
+   "pad_xout": 3,
+   "process": "ff",
+   "res": "high",
+   "temp_c": 125,
+   "vdd": 1.62
+  },
+  "input": {
+   "deck_sha256": "d80bad1fe9231c01f5d1bf36395ebedcf4a8326a0b0d93a40f67bf68734f025b",
+   "job_id": "local-54-passive"
+  },
+  "irms_a": [
+   0.0006372869558234487,
+   0.0006372881628115025
+  ],
+  "tail_sha256": "b876e5cc3c97522050efcf912551ec3785c91676e610d53587512f78bd59bb8c"
+ },
+ "N_f32_cl12_ff_rhigh_chigh_t-40_v162_p33": {
+  "condition": {
+   "cap": "high",
+   "cl_pf": 12,
+   "crystal": "N",
+   "f_mhz": 32,
+   "pad_xin": 3,
+   "pad_xout": 3,
+   "process": "ff",
+   "res": "high",
+   "temp_c": -40,
+   "vdd": 1.62
+  },
+  "input": {
+   "deck_sha256": "58581494ffc43e76f9b8e1ac12a55ff9afd73d297f51cc2ebd214c9939a8f8ce",
+   "job_id": "local-54-passive"
+  },
+  "irms_a": [
+   0.0008034181049894841,
+   0.0008034188455869919
+  ],
+  "tail_sha256": "ece4c454a2fab68ab6b91a1584be713a2eb45c5a15170f8273c090dc46be0d59"
+ }
+}

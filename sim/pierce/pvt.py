@@ -182,7 +182,8 @@ VECTORS = ["let vd = v(xin)-v(xout)", "let im = i(l.xx.lm)", "let clock = v(clk)
 SAVE = ".save v(xin) v(xout) i(l.xx.lm) v(clk) v(qsupply)"
 
 
-def start_deck(pdk, c: dict, div: int, stop: float, netlist: str, esr: float | None = None) -> str:
+def start_deck(pdk, c: dict, div: int, stop: float, netlist: str, esr: float | None = None,
+               *, save_solver: bool = False) -> str:
     fixture = xtal(c)
     if esr:
         fixture = fixture.with_esr(esr)
@@ -197,6 +198,7 @@ def start_deck(pdk, c: dict, div: int, stop: float, netlist: str, esr: float | N
         ".control",
         f"tran {period / EXPORT!r} {stop!r} 0 {period / div!r}",
         *VECTORS,
+        *(["write solver.raw vd im clock"] if save_solver else []),
         *slice_lines("tail.raw", f"length(time) - {TAIL_PERIODS * div}", "length(time) - 1"),
         "setplot tran1",
         "linearize vd im clock charge",
@@ -411,6 +413,14 @@ def write_decks(kind: str, directory: Path, scan: Path | None, selection: Path |
 
 # -- reduce one unit ---------------------------------------------------------------
 
+def native_tail(waves: verdicts.Waveforms, rows: list[dict]) -> dict:
+    """Arrival on whole motional cycles at solver points, through the final partial cycle."""
+    tail = run.tail_cycles(rows, waves.t, waves.clk, waves.vdd)
+    tail["last_cycle_end_s"] = rows[-1]["t_end"] if rows else None
+    tail["reaches_end"] = bool(rows and waves.t[-1] - rows[-1]["t_end"] <= rows[-1]["period"] + waves.tmax)
+    return tail
+
+
 def start_unit(unit: Path, meta: dict, read_raw=run.read_raw) -> dict:
     c, stop = meta["condition"], meta["stop_s"]
     w = read_raw(unit / "out.raw")
@@ -428,7 +438,9 @@ def start_unit(unit: Path, meta: dict, read_raw=run.read_raw) -> dict:
         out["decay"] = margin.decay(t, w["im"], w["clock"], vdd, t[-1], vd=w["vd"],
                                     export_step=1 / (c["f_mhz"] * 1e6) / EXPORT)
         return out
-    out["tail_cycles"] = run.tail_cycles(rows, t, w["clock"], vdd)
+    # The quadratic swing estimate on the T/20 export can overshoot the native
+    # extrema by more than the 1% arrival band. Retain it for comparison only.
+    out["linearized_tail"] = run.tail_cycles(rows, t, w["clock"], vdd)
     # Compact per-cycle envelope: START is graded after the orbit is known.
     out["cycles"] = [[float(f"{r['t_end']:.9g}"), float(f"{r['vpp']:.6g}"),
                       float(f"{r['irms']:.6g}")] for r in rows]
@@ -445,6 +457,9 @@ def start_unit(unit: Path, meta: dict, read_raw=run.read_raw) -> dict:
     if any(b - a > max_step * (1 + 1e-6) for a, b in pairwise(tail["time"])):
         out["tail_problem"] = "gap in solver-point clock tail"
         return out
+    native = verdicts.Waveforms(tail["time"], tail["vd"], tail["im"], tail["clock"], None,
+                                vdd, tail["time"][-1], max_step)
+    out["tail_cycles"] = native_tail(native, verdicts.cycles(native))
     out["clock"] = clock_reading(tail, c, meta["div"])
     return out
 
@@ -585,6 +600,10 @@ REDUCE = {"start": start_unit, "standby": standby_unit, "scan": orbit_unit, "orb
 
 
 def waveform_names(kind: str, meta: dict) -> tuple[str, ...]:
+    if kind in ("frequency", "clock-control"):
+        return ("tail.raw",)
+    if kind in ("startup", "passive"):
+        return ("out.raw", "tail.raw", "solver.raw")
     if kind == "standby":
         return ("fall.raw",) if meta["run"] == "ctl-enabled" else ("fall.raw", "window.raw")
     if kind == "start" and not meta.get("esr_ohm"):
@@ -592,22 +611,28 @@ def waveform_names(kind: str, meta: dict) -> tuple[str, ...]:
     return ("out.raw",)
 
 
+def waveform_digest(info: dict, name: str) -> str:
+    hashes = info.get("output_sha256")
+    digest = hashes.get(name) if isinstance(hashes, dict) else None
+    if not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest):
+        raise ValueError(f"{name}: missing waveform digest in simulator report")
+    return digest
+
+
 def check_report(kind: str, meta: dict, info: dict) -> None:
     if info.get("unit_status") != "pass":
         raise ValueError(f"simulator report unit status: {info.get('unit_status')}")
     if info.get("timed_out") or info.get("exit_code") not in (0, None):
         raise ValueError("simulator report records a timeout or unsuccessful exit")
-    hashes = info.get("output_sha256") or {}
     for name in waveform_names(kind, meta):
-        if not re.fullmatch("[0-9a-f]{64}", hashes.get(name) or ""):
-            raise ValueError(f"{name}: missing waveform digest in simulator report")
+        waveform_digest(info, name)
 
 
 def reduce_one(job: tuple) -> None:
     kind, uid, unit, meta, info, target = job
 
     def verified_raw(path):
-        return run.read_raw(path, expected_sha256=info["output_sha256"][path.name])
+        return run.read_raw(path, expected_sha256=waveform_digest(info, path.name))
 
     try:
         check_report(kind, meta, info)
