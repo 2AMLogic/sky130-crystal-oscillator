@@ -30,10 +30,10 @@ condition, its evidence unit, job, verdicts and reason.
 |---|---|---:|---:|---:|---:|
 | SUPPLY / EN (standby runs) | incomplete | 78 | 0 | 57 | 0 |
 | CRYSTAL | incomplete | 167 | 0 | 0 | 4,359 |
-| DRIVE | incomplete | 53 | 0 | 69 | 4,359 |
-| START | incomplete | 53 | 0 | 69 | 4,359 |
+| DRIVE | incomplete | 63 | 0 | 59 | 4,359 |
+| START | incomplete | 63 | 0 | 59 | 4,359 |
 | FREQ | incomplete | 0 | 0 | 167 | 4,359 |
-| DUTY / LEVEL | incomplete | 53 | 0 | 69 | 4,359 |
+| DUTY / LEVEL | incomplete | 63 | 0 | 59 | 4,359 |
 
 SUPPLY / EN also stays open because "all conditions" includes the enabled
 cases not run.
@@ -43,9 +43,7 @@ cases not run.
 DRIVE, START and DUTY / LEVEL need a settled reference: a periodic orbit at
 T/200 and T/400 that the transient reaches (spec section 4).
 
-- 21 N cases: their orbit job had not returned when the campaign was closed
-  (cancelled).
-- 46 cases (24 H, 22 N): the +/-2 % current grid about the coarse scan root did
+- 57 cases (24 H, 33 N): the +/-2 % current grid about the coarse scan root did
   not bracket the orbit.
 - 2 cases (1 H, 1 N): the transient does not arrive within 1 % of the orbit.
 
@@ -83,8 +81,8 @@ to the 100 ppm limit and needs a finer step before anything is said about it.
 
 | Figure | N | H |
 |---|---:|---:|
-| 90 % swing, graded cases (ms) | 0.24 to 0.64 (17) | 0.87 to 2.12 (36) |
-| Settled within 1 % (ms) | 0.40 to 1.05 (17) | 0.95 to 2.58 (36) |
+| 90 % swing, graded cases (ms) | 0.24 to 0.64 (27) | 0.87 to 2.12 (36) |
+| Settled within 1 % (ms) | 0.40 to 1.05 (27) | 0.95 to 2.58 (36) |
 | Drive, upper bound (µW) | at most 13.2 | at most 62.6 |
 | Supply current, last 50 µs (µA) | 68 to 280 | 133 to 1047 |
 | Duty, last 256 periods | 0.485 to 0.497 | 0.485 to 0.532 |
@@ -150,11 +148,10 @@ the jobs below returned.
 | PVT start-up | `klt-sim-d0ff2c4c78e7`, `klt-sim-8cb8570bc186`, `klt-sim-b5427db2aa36`, `klt-sim-9ea49370362a`, `klt-sim-b891eb4275a4`, `klt-sim-70b2dc59b4d3` |
 | Standby | `klt-sim-ed016286996e`, `klt-sim-49b8358ad12f`, `klt-sim-62b8756ea01a`, `klt-sim-16f7eefc21a0`, `klt-sim-fd11c64b82a2`, `klt-sim-800d114782c9` |
 | Orbit current scans | `klt-sim-2907ebb89a43`, `klt-sim-b4ae7e49653e`, `klt-sim-dae40092fd61`, `klt-sim-95808657e1b1`, `klt-sim-13176f164dce` |
-| Orbit pairs | `klt-sim-4f188dd40c82`, `klt-sim-88c230bb21b5`, `klt-sim-fd66c831c2af`, `klt-sim-763db1a13c1f`, `klt-sim-e3b9756e81b6` |
+| Orbit pairs | `klt-sim-4f188dd40c82`, `klt-sim-88c230bb21b5`, `klt-sim-fd66c831c2af`, `klt-sim-763db1a13c1f`, `klt-sim-e3b9756e81b6`, `klt-sim-ed3df0af966c` |
 
 Not used: `klt-sim-c9c8b5b33682` (Spot reclaimed, resubmitted as
-`klt-sim-41de38b320a0`); `klt-sim-ed3df0af966c`, an orbit job cancelled
-unfinished (the 21 N cases); and nine first submissions refused for fleet
+`klt-sim-41de38b320a0`); and nine first submissions refused for fleet
 capacity and withdrawn.
 
 The decks come from the unit builders in `pvt.py`. To get through the capacity
@@ -164,8 +161,7 @@ job used. Raw waveforms are not stored.
 
 ## To close run 2
 
-1. Orbit pairs for the 21 N cases, and a wider current grid for the 46 without a
-   bracket.
+1. A wider current grid for the 57 cases without a bracket.
 2. A frequency method that resolves 10 ppm (finer steps at the window edges, or
    a validated correction).
 3. The 4,359 passive conditions, or a shortcut validated under section 4.
