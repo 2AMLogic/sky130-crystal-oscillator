@@ -38,6 +38,7 @@ sys.path.insert(0, str(HERE))
 import margin
 import periodic
 import run
+import window
 from harness import measure, orbit, passives, verdicts
 from harness.pdk import find_pdk
 
@@ -114,6 +115,12 @@ def startup_cases() -> list[dict]:
     summary = json.loads((AC_RECORD / "summary.json").read_text())
     cases = {key(c): c for c in [*nominal_cases(), *selected_cases(summary)]}
     return list(cases.values())
+
+
+def required_cases() -> tuple[dict, dict]:
+    """All distinct start-up obligations, and the required passive subset."""
+    passive = {key(c): c for c in passive_rows()}
+    return {**{key(c): c for c in startup_cases()}, **passive}, passive
 
 
 def growth_rates() -> dict[str, float]:
@@ -213,6 +220,11 @@ STANDBY_CONTROLS = {
     "ctl-noclamp-xin": ("xin", "XMCLIN ", ()),
     "ctl-noclamp-xout": ("xout", "XMCLOUT ", ()),
 }
+
+
+def standby_cases() -> dict[str, dict]:
+    return {f"{name}_{key(c)}": c for c in nominal_cases((STANDBY_CRYSTAL,))
+            for name in STANDBY_RUNS}
 
 
 def standby_deck(pdk, c: dict, times: tuple[float, float], netlist: str, pin=None,
@@ -333,10 +345,9 @@ def standby_units(pdk, sigma, netlist: str) -> dict:
                       {"condition": c, "run": run_name, "pin": pin, "t_off_s": times[0],
                        "stop_s": times[1], "div": STANDBY_DIV})
 
-    for p, t, v in pvt():
-        c = condition(STANDBY_CRYSTAL, process=p, temp_c=t, vdd=v)
-        for name, spec in STANDBY_RUNS.items():
-            add(f"{name}_{key(c)}", c, name, spec)
+    for uid, c in standby_cases().items():
+        name = uid.split("_", 1)[0]
+        add(uid, c, name, STANDBY_RUNS[name])
     c = condition(STANDBY_CRYSTAL)
     for name, spec in STANDBY_CONTROLS.items():
         add(name, c, name, spec)
@@ -400,9 +411,9 @@ def write_decks(kind: str, directory: Path, scan: Path | None, selection: Path |
 
 # -- reduce one unit ---------------------------------------------------------------
 
-def start_unit(unit: Path, meta: dict) -> dict:
+def start_unit(unit: Path, meta: dict, read_raw=run.read_raw) -> dict:
     c, stop = meta["condition"], meta["stop_s"]
-    w = run.read_raw(unit / "out.raw")
+    w = read_raw(unit / "out.raw")
     t, vdd = w["time"], c["vdd"]
     out: dict = {"record_problem": verdicts.record_problem(
         t, [w[k] for k in ("vd", "im", "clock", "charge")], stop * (1 - 2e-6))}
@@ -424,7 +435,7 @@ def start_unit(unit: Path, meta: dict) -> dict:
     a = bisect_left(t, t[-1] - 50e-6)
     out["i_supply_tail_a"] = (w["charge"][-1] - w["charge"][a]) / (t[-1] - t[a])
 
-    tail = run.read_raw(unit / "tail.raw")
+    tail = read_raw(unit / "tail.raw")
     problem = verdicts.record_problem(
         tail["time"], [tail[k] for k in ("vd", "im", "clock")], stop * (1 - 2e-6))
     out["tail_problem"] = problem
@@ -443,75 +454,99 @@ def clock_reading(tail: dict, c: dict, div: int) -> dict:
                                     vd=tail.get("vd"), keep_periods=True)
     if reading["complete"]:
         f_mark = c["f_mhz"] * 1e6
-        reading["raw_error_ppm"] = (reading["f_raw_hz"] / f_mark - 1) * 1e6
+        f_raw = reading["f_raw_hz"]
+        shift = window.step_shift_ppm(tail["time"], *reading["window_s"], f_raw)
+        reading["step_shift_ppm"] = shift
+        reading["f_step_corrected_hz"] = f_raw / (1 + shift * 1e-6)
+        reading["raw_error_ppm"] = (f_raw / f_mark - 1) * 1e6
         reading["corrected_error_ppm"] = (reading["f_step_corrected_hz"] / f_mark - 1) * 1e6
     return reading
 
 
+def window_problem(w: dict, signals: tuple, a: float, b: float, max_step: float) -> str | None:
+    """Validate the solver samples, including both bracketing steps, before interpolating."""
+    t = w["time"]
+    problem = verdicts.record_problem(t, [], b)
+    if problem:
+        return problem
+    if t[0] > a or t[-1] < b:
+        return "saved samples do not bracket the window"
+    first, last = bisect_right(t, a) - 1, bisect_left(t, b)
+    if any(t[i] - t[i - 1] > max_step * (1 + 1e-6) for i in range(first + 1, last + 1)):
+        return "gap exceeds the deck maximum timestep"
+    for name in signals:
+        y = w.get(name, ())
+        if len(y) != len(t) or not all(math.isfinite(y[i]) for i in range(first, last + 1)):
+            return f"missing or non-finite {name} sample"
+    return None
+
+
 def standby_figures(fall: dict, window: dict, meta: dict) -> dict:
-    """The SUPPLY / EN figures of one standby run, VDD-independent."""
-    c, t_off = meta["condition"], meta["t_off_s"]
-    start = t_off + t_q(xtal(c))
-
-    def span(w, key_, a, b):
-        t = w["time"]
-        i, j = bisect_left(t, a), bisect_right(t, b)
-        ends = [measure.interpolate(t, w[key_], x) for x in (a, b)]
-        values = [ends[0], *w[key_][i:j], ends[1]]
-        return [min(values), max(values)]
-
+    """Measure each standby check only on its own fully sampled interval."""
+    c, off = meta["condition"], meta["t_off_s"]
+    start = off + t_q(xtal(c))
+    end = start + 100e-6
+    a, b = off + 10e-6, off + 110e-6
+    step = 1 / (c["f_mhz"] * 1e6 * meta["div"])
+    problems = {
+        "clock": window_problem(fall, ("clock",), a, b, step),
+        "pins": window_problem(window, ("vin", "vout"), start, end, step),
+        "current": window_problem(window, ("charge",), start, end, step),
+        "before_fall": window_problem(fall, ("im", "vd", "charge"), off - 10e-6, off, step),
+    }
+    figures = {"record_problem": None, "window_s": [start, end],
+               "window_problems": {k: v for k, v in problems.items() if v}}
     t = fall["time"]
-    if (t[0] > t_off - 10e-6 or t[-1] < t_off + 110e-6 or window["time"][0] > start
-            or window["time"][-1] < (start + 100e-6) * (1 - 1e-9)):
-        return {"record_problem": "a saved window does not cover its interval"}
-    before = [measure.interpolate(t, fall["charge"], x) for x in (t_off - 10e-6, t_off)]
-    w = window["time"]
-    charge = [measure.interpolate(w, window["charge"], min(x, w[-1]))
-              for x in (start, start + 100e-6)]
-    rows = measure.cycle_rms_windows(t, fall["im"], t_start=t_off - 10e-6, t_end=t_off)
-    swings = [span(fall, "vd", a, b) for a, b, _ in rows]
-    figures = {
-        "record_problem": None,
-        "clk_10_110us_max_v": span(fall, "clock", t_off + 10e-6, t_off + 110e-6)[1],
-        "xin_v": span(window, "vin", start, start + 100e-6),
-        "xout_v": span(window, "vout", start, start + 100e-6),
-        "window_s": [start, start + 100e-6],
-        "i_off_a": (charge[1] - charge[0]) / 100e-6,
-        "before_fall": {
+    if not problems["clock"]:
+        figures["clk_10_110us_max_v"] = max(orbit.window(t, fall["clock"], a, b)[1])
+    if not problems["pins"]:
+        for pin, signal in (("xin_v", "vin"), ("xout_v", "vout")):
+            _, values = orbit.window(window["time"], window[signal], start, end)
+            figures[pin] = [min(values), max(values)]
+    if not problems["current"]:
+        first, last = (measure.interpolate(window["time"], window["charge"], x) for x in (start, end))
+        figures["i_off_a"] = (last - first) / (end - start)
+    if not problems["before_fall"]:
+        rows = measure.cycle_rms_windows(t, fall["im"], t_start=off - 10e-6, t_end=off)
+        swings = []
+        for left, right, _ in rows:
+            _, vd = orbit.window(t, fall["vd"], left, right)
+            swings.append(max(vd) - min(vd))
+        first, last = (measure.interpolate(t, fall["charge"], x) for x in (off - 10e-6, off))
+        figures["before_fall"] = {
             "cycles": len(rows),
             "first_cycle_start_s": rows[0][0] if rows else None,
             "last_cycle_end_s": rows[-1][1] if rows else None,
-            "longest_period_s": max((b - a for a, b, _ in rows), default=None),
+            "longest_period_s": max((right - left for left, right, _ in rows), default=None),
             "irms_a": [min(r[2] for r in rows), max(r[2] for r in rows)] if rows else None,
-            "vpp_v": ([min(b - a for a, b in swings), max(b - a for a, b in swings)]
-                      if swings else None),
-            "i_supply_a": (before[1] - before[0]) / 10e-6,
-        },
-    }
+            "vpp_v": [min(swings), max(swings)] if swings else None,
+            "i_supply_a": (last - first) / 10e-6,
+        }
     return figures
 
 
 def grade_standby(figures: dict, vdd: float, pin: str | None) -> dict:
-    """``{check: pass|fail|incomplete}`` against the SUPPLY / EN limits."""
-    if figures.get("record_problem") is not None:
-        return {"clock": "incomplete", "pins": "incomplete"}
+    """Grade the clock and pin windows independently against the SUPPLY / EN limits."""
+    grades = {"clock": "incomplete", "pins": "incomplete"}
+    if figures.get("record_problem"):
+        return grades
     limit = LOW * vdd
-    ok = figures["clk_10_110us_max_v"] <= limit
-    pins = []
-    for name in ("xin", "xout"):
-        lo, hi = figures[f"{name}_v"]
-        # "within 0.1 VDD of VSS"; when quiet also at most that peak to peak.
-        # A disturbed run judges both pins on their level.
-        pins.append(-limit <= lo and hi <= limit and (pin is not None or hi - lo <= limit))
-    return {"clock": "pass" if ok else "fail", "pins": "pass" if all(pins) else "fail"}
+    if "clk_10_110us_max_v" in figures:
+        grades["clock"] = "pass" if figures["clk_10_110us_max_v"] <= limit else "fail"
+    if "xin_v" in figures and "xout_v" in figures:
+        pins_ok = all(-limit <= lo and hi <= limit and (pin is not None or hi - lo <= limit)
+                      for lo, hi in (figures["xin_v"], figures["xout_v"]))
+        grades["pins"] = "pass" if pins_ok else "fail"
+    return grades
 
 
 def enabled_fault_figures(fall: dict, meta: dict) -> dict:
     t, off = fall["time"], meta["t_off_s"]
     a, b = off + 10e-6, off + 110e-6
-    if ("en_pin" not in fall or verdicts.record_problem(t, [fall[k] for k in ("en_pin", "im", "clock")], b)
-            or t[0] > off):
-        return {"record_problem": "no measured EN fall and clock window",
+    step = 1 / (meta["condition"]["f_mhz"] * 1e6 * meta["div"])
+    problem = window_problem(fall, ("en_pin", "im", "clock"), off, b, step)
+    if problem:
+        return {"record_problem": problem,
                 "verdict": {"clock": "incomplete"}}
     vdd = meta["condition"]["vdd"]
     _, en = orbit.window(t, fall["en_pin"], a, b)
@@ -530,30 +565,58 @@ def enabled_fault_figures(fall: dict, meta: dict) -> dict:
             "verdict": {"clock": "fail" if peak > LOW * vdd else "pass"}}
 
 
-def standby_unit(unit: Path, meta: dict) -> dict:
-    fall = run.read_raw(unit / "fall.raw")
+def standby_unit(unit: Path, meta: dict, read_raw=run.read_raw) -> dict:
+    fall = read_raw(unit / "fall.raw")
     if meta["run"] == "ctl-enabled":
         return enabled_fault_figures(fall, meta)
-    figures = standby_figures(fall, run.read_raw(unit / "window.raw"), meta)
+    quiet = read_raw(unit / "window.raw")
+    figures = standby_figures(fall, quiet, meta)
     return {**figures, "verdict": grade_standby(figures, meta["condition"]["vdd"], meta["pin"])}
 
 
-def orbit_unit(unit: Path, meta: dict) -> dict:
+def orbit_unit(unit: Path, meta: dict, read_raw=run.read_raw) -> dict:
     c = meta["condition"]
-    return periodic.measure_unit(run.read_raw(unit / "out.raw"), c["crystal"], meta["current_a"],
+    wave = read_raw(unit / "out.raw")
+    return periodic.measure_unit(wave, c["crystal"], meta["current_a"],
                                  c["f_mhz"] * 1e6, fixture=xtal(c), vdd=c["vdd"])
 
 
 REDUCE = {"start": start_unit, "standby": standby_unit, "scan": orbit_unit, "orbit": orbit_unit}
 
 
+def waveform_names(kind: str, meta: dict) -> tuple[str, ...]:
+    if kind == "standby":
+        return ("fall.raw",) if meta["run"] == "ctl-enabled" else ("fall.raw", "window.raw")
+    if kind == "start" and not meta.get("esr_ohm"):
+        return ("out.raw", "tail.raw")
+    return ("out.raw",)
+
+
+def check_report(kind: str, meta: dict, info: dict) -> None:
+    if info.get("unit_status") != "pass":
+        raise ValueError(f"simulator report unit status: {info.get('unit_status')}")
+    if info.get("timed_out") or info.get("exit_code") not in (0, None):
+        raise ValueError("simulator report records a timeout or unsuccessful exit")
+    hashes = info.get("output_sha256") or {}
+    for name in waveform_names(kind, meta):
+        if not re.fullmatch("[0-9a-f]{64}", hashes.get(name) or ""):
+            raise ValueError(f"{name}: missing waveform digest in simulator report")
+
+
 def reduce_one(job: tuple) -> None:
     kind, uid, unit, meta, info, target = job
+
+    def verified_raw(path):
+        return run.read_raw(path, expected_sha256=info["output_sha256"][path.name])
+
     try:
-        data = REDUCE[kind](unit, meta)
+        check_report(kind, meta, info)
+        if unit is None:
+            raise ValueError("reported output files unavailable")
+        data = REDUCE[kind](unit, meta, verified_raw)
     except (OSError, KeyError, ValueError, IndexError, ZeroDivisionError) as exc:
         data = {"error": f"{type(exc).__name__}: {exc}"}
-    data.update(meta, uid=uid, kind=kind, provenance=info)
+    data.update(meta, uid=uid, kind=kind, provenance=info, has_output=unit is not None)
     # Concurrent collectors publish only complete reductions. Recollecting also
     # retries failed reads and re-runs the current reducer on legacy outputs.
     with tempfile.NamedTemporaryFile("w", dir=target.parent, delete=False) as f:
@@ -565,9 +628,7 @@ def reduce_one(job: tuple) -> None:
             Path(f.name).unlink(missing_ok=True)
 
 
-def verify_forced_input(deck: Path, raw: Path, meta: dict, expected_raw: str | None) -> None:
-    if expected_raw and hashlib.sha256(raw.read_bytes()).hexdigest() != expected_raw:
-        raise ValueError(f"{raw}: orbit waveform differs from the verified job report")
+def verify_forced_input(deck: Path, meta: dict) -> None:
     if "deck_sha256" in meta:
         return
     # Legacy metadata has no digest. Verify the current and step the reducer
@@ -586,20 +647,27 @@ def collect(kind: str, directory: Path, work: Path) -> None:
     for where in sorted(d for d in directory.glob(f"*{kind}*") if (d / "report.json").is_file()):
         meta = json.loads((where / "meta.json").read_text())
         outputs = ("out.raw", "fall.raw")
-        info, units = run.campaign_inputs(where, kind, meta, outputs)
-        hashes = info["deck_sha256"]
         report = json.loads((where / "report.json").read_text())
-        reported_outputs = {u["id"]: u.get("output_sha256") or {} for u in report.get("units", [])}
+        info, units = run.campaign_inputs(where, kind, meta, outputs, report)
+        hashes = info["deck_sha256"]
+        results = {u["id"]: u for u in report["units"]}
+        if len(results) != len(report["units"]):
+            raise ValueError(f"{where}: duplicate unit in simulator report")
         info = {k: info.get(k) for k in (*PROVENANCE, "job_id")}
         if not info["job_id"] or not re.fullmatch(r"[\w.-]+", info["job_id"]):
             raise ValueError(f"{where}: missing or invalid fleet job ID")
-        for uid, unit in units.items():
+        for uid in meta:
+            unit = units.get(uid)
+            result = results.get(uid, {})
+            if result and result.get("deck_sha256") != hashes[uid]:
+                raise ValueError(f"{uid}: deck digest missing or different in simulator report")
             if meta[uid].get("deck_sha256", hashes[uid]) != hashes[uid]:
                 raise ValueError(f"{uid}: reduction metadata belongs to a different deck")
             if kind in ("orbit", "scan"):
-                verify_forced_input(where / f"{uid}.spice", unit / "out.raw", meta[uid],
-                                    reported_outputs.get(uid, {}).get("out.raw"))
-            provenance = {**info, "deck_sha256": hashes[uid]}
+                verify_forced_input(where / f"{uid}.spice", meta[uid])
+            provenance = {**info, "deck_sha256": hashes[uid], "unit_status": result.get("status"),
+                          "exit_code": result.get("exit_code"), "timed_out": result.get("timed_out"),
+                          "output_sha256": result.get("output_sha256", {})}
             target = work / f"{uid}--{info['job_id']}--{hashes[uid]}.json"
             jobs.append((kind, uid, unit, meta[uid], provenance, target))
     with ProcessPoolExecutor(max_workers=2) as pool:
@@ -628,6 +696,10 @@ def load_units(work: Path, selection: Path | None = None) -> dict:
             raise ValueError(f"{path}: missing deck or job identity; recollect the unit")
         if uid in choices and input_ref(row) != choices[uid]:
             continue
+        if not row.get("error"):
+            if "unit_status" not in info or "output_sha256" not in info:
+                raise ValueError(f"{path}: missing simulator receipt; recollect the unit")
+            check_report(row["kind"], row, info)
         if any(not info.get(k) or info[k] == "unknown" for k in PROVENANCE):
             raise ValueError(f"{path}: incomplete simulation provenance")
         if any(info[k] != ac[k] for k in ("netlist_sha256", "pdk_stamp")):
