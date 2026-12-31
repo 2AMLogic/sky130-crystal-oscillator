@@ -6,7 +6,7 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 
 <!-- Maintained automatically by the Guide triage agent. -->
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-29T19:58:38Z (snapshot; compare against live labels)_
+_Generated: 2026-12-31T00:00:42Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -17,15 +17,13 @@ _None._
 
 `loom:very-important` (one counts per workspace); every stage takes these first.
 
-_None._
+- **#19**: sim: run the large-signal PVT and standby campaign (spec run 2)
 
 ## Important
 
 `loom:important`; taken before unlabelled work.
 
 - **#12**: spec: ratify the rows left proposed by DR-0001 once circuit results exist *(held)*
-- **#16**: sim: qualify a transient method that meets the halved-step and settled-value rules
-- **#19**: sim: run the large-signal PVT and standby campaign (spec run 2) *(held)*
 - **#20**: sim: run the 200-draw mismatch campaign (spec run 3) *(held)*
 
 ## Ready
@@ -44,7 +42,7 @@ _None._
 
 Issues currently being built (`loom:building`).
 
-- **#16**: sim: qualify a transient method that meets the halved-step and settled-value rules
+_None._
 
 ## PRs Awaiting Review
 
@@ -56,23 +54,23 @@ _None._
 
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides), and PRs marked `*(draft: not queued)*` are drafts the Champion queue skips.
 
-- **#24**: sim: paired-step periodic orbit of N and H (record 2026-12-29-03, partial #16)
+_None._
 
 ## Proposed
 
 Issues carrying `loom:curated`.
 
 - **#12**: spec: ratify the rows left proposed by DR-0001 once circuit results exist *(curated)* *(held)*
-- **#16**: sim: qualify a transient method that meets the halved-step and settled-value rules *(curated)*
-- **#18**: sim: run the ten seeded high-ESR transients to finish spec run 1 *(curated)* *(held)*
-- **#19**: sim: run the large-signal PVT and standby campaign (spec run 2) *(curated)* *(held)*
+- **#19**: sim: run the large-signal PVT and standby campaign (spec run 2) *(curated)*
 - **#20**: sim: run the 200-draw mismatch campaign (spec run 3) *(curated)* *(held)*
 
 ## Proposed (Architect / Hermit)
 
-- **#8**: Share the simulation grid verdict between disposable and recorded runs *(hermit)*
-- **#13**: Reuse one ngspice batch launcher and error check *(hermit)*
-- **#25**: Share Pierce fleet request generation across campaign commands *(hermit)*
+- **#33**: Remove four unused helpers from the simulation harness *(hermit)* *(held)*
+- **#39**: Extract Pierce transient cycle measurements once *(hermit)*
+- **#45**: Read Pierce fleet reports once during collection *(hermit)*
+- **#46**: Bound high-ESR peak searches by timestamp *(hermit)*
+- **#49**: Remove the unused standalone active-stage AC port builder *(hermit)*
 
 ## Epics
 
@@ -83,14 +81,14 @@ _None._
 | Bucket | Count |
 |------|-------|
 | Operator merge-risk holds | 0 |
-| Very important | 0 |
-| Important | 4 |
+| Very important | 1 |
+| Important | 2 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 1 |
+| In Progress (`loom:building`) | 0 |
 | Held, no other bucket | 0 |
 | PRs awaiting review | 0 |
-| Approved PRs awaiting merge | 1 |
-| Curated | 5 |
-| Architect / Hermit proposals | 3 |
+| Approved PRs awaiting merge | 0 |
+| Curated | 3 |
+| Architect / Hermit proposals | 5 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
