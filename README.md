@@ -95,7 +95,8 @@ spec differ, the spec governs. Only the load capacitance row is marked
 | Area, load capacitors included | ≤ 0.030 mm² (estimate) | ≤ 0.015 mm² | DR-0001; [#6](https://github.com/2AMLogic/sky130-crystal-oscillator/issues/6) draws the capacitor |
 
 `OPEN` means no value is proposed. The simulation records above document
-coverage of individual checks. Issue #12 tracks ratification of the proposed rows.
+coverage of individual checks. Issue #12 tracks which of the seven rows awaiting
+circuit test results can be submitted for ratification.
 
 A separate EE reviewer and a separate market reviewer, neither the author of the
 PR or of the design, read centrally pinned instructions and record their reviews
