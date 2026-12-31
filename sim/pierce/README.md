@@ -99,6 +99,24 @@ python3 sim/pierce/window.py grade sim/pierce/records/<id> grade \
     --orbit ORBIT.json --orbit ORBIT-S.json wn200 wn400 wh200 wh400 ws200 ws400
 ```
 
+## Spec run 2 (`pvt.py`, `pvt_record.py`)
+
+```sh
+python3 sim/pierce/pvt.py decks start   /tmp/run2      # one directory per batch job (also: standby, scan)
+klt sim /tmp/run2/start-00/request.json -o /tmp/run2/start-00/out \
+    --report-out /tmp/run2/start-00/report.json --backend batch --wait-for-capacity 600   # each job
+python3 sim/pierce/pvt.py collect start /tmp/run2 /tmp/run2-work   # also: standby, scan
+python3 sim/pierce/pvt.py decks orbit   /tmp/run2 --scan SCAN_JSON_DIR   # then submit, collect orbit
+python3 sim/pierce/pvt.py record /tmp/run2-work sim/pierce/records/<id>
+```
+
+`collect` reads the reported job directories whose name contains the kind, and `--scan` takes a
+directory holding only the reduced scan units. A start-up unit keeps its whole
+trace at 20 samples per period and its last periods at the solver's own points,
+so START and `CLK_OUT` come from one real-Q transient. A standby unit starts
+from enable, drops `EN`, and saves the fall and the standby window. Required
+cases with no result are written to `coverage.csv.gz` as `incomplete`.
+
 ## Spec run 1 (`margin.py`)
 
 [Record 2026-12-30-06](records/2026-12-30-06/README.md) is the current run, with
