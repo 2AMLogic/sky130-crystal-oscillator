@@ -1,0 +1,234 @@
+{
+ "+200 ppm clock": {
+  "base_corrected_ppm": 199.8409086407804,
+  "difference_interval_ppm": [
+   0.00014525700896683702,
+   0.31265792324387576
+  ],
+  "frequency_interval_ppm": [
+   199.60651455363399,
+   200.3881059203823
+  ],
+  "half_corrected_ppm": 199.99731023090385,
+  "row": "FREQ",
+  "settled_windows": {
+   "base": true,
+   "half": true
+  },
+  "verdict": "fail"
+ },
+ "0.2-0.8 VDD swing": {
+  "row": "DUTY / LEVEL",
+  "verdict": "fail"
+ },
+ "2 mA RMS in 60 ohm": {
+  "row": "DRIVE",
+  "verdict": "fail"
+ },
+ "2.1 ms N start-up": {
+  "row": "START",
+  "verdict": "fail"
+ },
+ "60 % duty": {
+  "row": "DUTY / LEVEL",
+  "verdict": "fail"
+ },
+ "coverage without 1.62 V": {
+  "counts": {
+   "incomplete": 45,
+   "pass": 90
+  },
+  "counts_of_run_cases": {
+   "pass": 90
+  },
+  "not_run": 45,
+  "required": 135,
+  "row": "SUPPLY / EN",
+  "verdict": "incomplete"
+ },
+ "coverage without 16 MHz": {
+  "counts": {
+   "incomplete": 818,
+   "pass": 3663
+  },
+  "counts_of_run_cases": {
+   "pass": 3663
+  },
+  "not_run": 818,
+  "required": 4481,
+  "row": "CRYSTAL",
+  "verdict": "incomplete"
+ },
+ "coverage without 32 MHz": {
+  "counts": {
+   "incomplete": 922,
+   "pass": 3559
+  },
+  "counts_of_run_cases": {
+   "pass": 3559
+  },
+  "not_run": 922,
+  "required": 4481,
+  "row": "CRYSTAL",
+  "verdict": "incomplete"
+ },
+ "ctl-clkhigh": {
+  "check": "clock",
+  "clk_10_110us_max_v": 1.8,
+  "input": {
+   "deck_sha256": "b656211ce06780ca2cdc16c0b58cd164c9887d84afcd915dbd7d5e9446c1f33b",
+   "job_id": "klt-sim-8568bb0dcf06"
+  },
+  "row": "SUPPLY / EN",
+  "verdict": "fail",
+  "xin_v": [
+   -8.95614212423324e-09,
+   8.346661572308984e-09
+  ],
+  "xout_v": [
+   -3.81782733967826e-09,
+   1.3492861368341805e-08
+  ]
+ },
+ "ctl-enabled": {
+  "check": "clock",
+  "clk_10_110us_max_v": 1.802685391434577,
+  "clock_rises_en_low": 2398,
+  "en_before_fall_v": 1.8,
+  "en_low_window_v": [
+   0.0,
+   0.0
+  ],
+  "longest_gap_en_low_s": 4.1729845671415605e-08,
+  "motional_rises_en_low": 2397,
+  "row": "SUPPLY / EN",
+  "source": "../2026-12-31-02/ctl-enabled.json",
+  "verdict": "fail",
+  "window_s": [
+   0.00171,
+   0.00181
+  ]
+ },
+ "ctl-noclamp-xin": {
+  "check": "pins",
+  "clk_10_110us_max_v": 1.9312430952090386e-07,
+  "input": {
+   "deck_sha256": "78a1b01a2ef8fff6232834afb18606f24b71a9cd53074b24e3753240d7a582a0",
+   "job_id": "klt-sim-8568bb0dcf06"
+  },
+  "row": "SUPPLY / EN",
+  "verdict": "fail",
+  "xin_v": [
+   0.5813869369534911,
+   0.5814203291411307
+  ],
+  "xout_v": [
+   0.00033096867680223893,
+   0.0003339390872164396
+  ]
+ },
+ "ctl-noclamp-xout": {
+  "check": "pins",
+  "clk_10_110us_max_v": 1.730943761758772e-07,
+  "input": {
+   "deck_sha256": "d48e495310c5c643d302a65fb66dc2d2a37f7b03be6a1147e4b6c3d061edc48d",
+   "job_id": "klt-sim-8568bb0dcf06"
+  },
+  "row": "SUPPLY / EN",
+  "verdict": "fail",
+  "xin_v": [
+   0.00037385940081573546,
+   0.0003775075780576304
+  ],
+  "xout_v": [
+   0.5814484383340118,
+   0.5814756677410124
+  ]
+ },
+ "doubled clock": {
+  "row": "CRYSTAL",
+  "verdict": "fail"
+ },
+ "high-ESR H": {
+  "condition": {
+   "cap": "nom",
+   "cl_pf": 12,
+   "crystal": "H",
+   "f_mhz": 24,
+   "pad_xin": 2,
+   "pad_xout": 2,
+   "process": "tt",
+   "res": "nom",
+   "temp_c": 25,
+   "vdd": 1.8
+  },
+  "decay": {
+   "clock_edges_last_quarter": 0,
+   "clock_edges_total": 4,
+   "im_peak_a_per_eighth": [
+    3.1836898467967264e-08,
+    3.4670050844094856e-09,
+    1.7457014850011082e-09,
+    8.755786488875806e-10,
+    4.391080576204911e-10,
+    2.2099426343332525e-10,
+    1.1039046629090052e-10,
+    5.57476809847171e-11
+   ],
+   "reason": "",
+   "verdict": "fail"
+  },
+  "input": {
+   "deck_sha256": "ce22eed5bd0813efbbb4fa1ff2666da42e6ac095435bcd53d04b24394dc3a443",
+   "job_id": "klt-sim-3e19e9d46b55"
+  },
+  "r_m_ohm": 713.463936820962,
+  "row": "START (section 4)",
+  "verdict": "fail"
+ },
+ "high-ESR N": {
+  "condition": {
+   "cap": "nom",
+   "cl_pf": 10,
+   "crystal": "N",
+   "f_mhz": 24,
+   "pad_xin": 2,
+   "pad_xout": 2,
+   "process": "tt",
+   "res": "nom",
+   "temp_c": 25,
+   "vdd": 1.8
+  },
+  "decay": {
+   "clock_edges_last_quarter": 0,
+   "clock_edges_total": 4,
+   "im_peak_a_per_eighth": [
+    3.945119505817411e-08,
+    3.12445354018626e-09,
+    4.2930997234887045e-10,
+    5.985788882192415e-11,
+    8.200148232281198e-12,
+    1.1439957126036588e-12,
+    1.5772943126819338e-13,
+    2.1590687671759233e-14
+   ],
+   "reason": "",
+   "verdict": "fail"
+  },
+  "input": {
+   "deck_sha256": "9d0bbcd2885beb748710b3680cc99326e515f6a76eb9a4296106d058dd81b94b",
+   "job_id": "klt-sim-3e19e9d46b55"
+  },
+  "r_m_ohm": 2048.5355632089518,
+  "row": "START (section 4)",
+  "verdict": "fail"
+ },
+ "nominal trace (must pass)": {
+  "row": "all",
+  "verdict": "pass"
+ },
+ "slow-settling trace": {
+  "row": "START",
+  "verdict": "fail"
+ }
+}

@@ -416,9 +416,11 @@ def write_decks(campaign: str, directory: Path) -> None:
     write_inputs(directory, campaign, netlist, hashes)
 
 
-def read_raw(path: Path) -> dict[str, list[float]]:
+def read_raw(path: Path, *, expected_sha256: str | None = None) -> dict[str, list[float]]:
     """A binary ngspice rawfile of real vectors."""
     data = path.read_bytes()
+    if expected_sha256 is not None and hashlib.sha256(data).hexdigest() != expected_sha256:
+        raise ValueError(f"{path.name}: waveform differs from the simulator report")
     head, body = data.split(rawfile.MARKER, 1)
     try:
         lines, n, points = rawfile.header(head)
@@ -612,7 +614,7 @@ def deck_hashes(directory: Path, unit_ids) -> dict[str, str]:
             for uid in sorted(unit_ids)}
 
 
-def provenance(directory: Path, report: Path | None, unit_ids, *,
+def provenance(directory: Path, report: Path | dict | None, unit_ids, *,
                netlist_sha256: str | None = None) -> dict:
     if netlist_sha256 is None:
         netlist_sha256 = hashlib.sha256(NETLIST.read_bytes()).hexdigest()
@@ -620,8 +622,10 @@ def provenance(directory: Path, report: Path | None, unit_ids, *,
         "netlist_sha256": netlist_sha256,
         "deck_sha256": deck_hashes(directory, unit_ids),
     }
-    if report and report.is_file():
-        env = json.loads(report.read_text()).get("environment", {})
+    if isinstance(report, Path):
+        report = json.loads(report.read_text()) if report.is_file() else None
+    if report is not None:
+        env = report.get("environment", {})
         remote = env.get("remote") or {}
         worker = remote.get("worker_environment") or env.get("worker_environment") or {}
         info["job_id"] = remote.get("job_id")
@@ -641,7 +645,7 @@ def write_inputs(directory: Path, campaign: str, netlist: bytes, hashes: dict[st
 
 
 def campaign_inputs(directory: Path, campaign: str, unit_ids, outputs,
-                    report: Path | None = None) -> tuple[dict, dict]:
+                    report: Path | dict | None = None) -> tuple[dict, dict]:
     """Verify generated decks and bind returned results to their simulated inputs."""
     manifest = json.loads((directory / "inputs.json").read_text())
     if manifest["campaign"] != campaign:
@@ -649,13 +653,16 @@ def campaign_inputs(directory: Path, campaign: str, unit_ids, outputs,
     netlist = manifest["netlist_sha256"]
     if not isinstance(netlist, str) or len(netlist) != 64:
         raise ValueError(f"{directory}: missing generated netlist digest")
-    report = report or directory / "report.json"
+    if report is None:
+        report = directory / "report.json"
+    if isinstance(report, Path):
+        report = json.loads(report.read_text()) if report.is_file() else None
     info = provenance(directory, report, manifest["deck_sha256"],
                       netlist_sha256=netlist)
     if (set(manifest["deck_sha256"]) != set(unit_ids)
             or info["deck_sha256"] != manifest["deck_sha256"]):
         raise ValueError(f"{directory}: decks differ from the generated {campaign} inputs")
-    results = json.loads(report.read_text()).get("units", []) if report.is_file() else []
+    results = report.get("units", []) if report else []
     reported = {result["id"]: result.get("deck_sha256") for result in results}
     units = {}
     for uid, expected in manifest["deck_sha256"].items():

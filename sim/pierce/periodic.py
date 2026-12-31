@@ -116,10 +116,11 @@ def write_decks(grid: str, directory: Path) -> None:
     run.write_inputs(directory, f"orbit-{grid}", netlist, hashes)
 
 
-def measure_unit(w: dict, name: str, current: float, f: float) -> dict:
+def measure_unit(w: dict, name: str, current: float, f: float, *, fixture=None,
+                 vdd: float = 1.8) -> dict:
     """Figures of one forced run over its last window, and how much the
     window before it differs."""
-    fixture = fixtures.FIXTURES[name]
+    fixture = fixture or fixtures.FIXTURES[name]
     t, period = w["time"], 1.0 / f
     end = CYCLES * period
     out: dict = {"crystal": name, "current_a": current, "f_source_hz": f}
@@ -133,10 +134,10 @@ def measure_unit(w: dict, name: str, current: float, f: float) -> dict:
         [hb.harmonic(t, w["vd"], f, end, WINDOW, k) for k in ORDERS], current, f, fixture)
     im = [current * math.sin(2.0 * math.pi * f * x) for x in t]
     rows = verdicts.cycles(verdicts.Waveforms(
-        t=t, vd=w["vd"], im=im, clk=w["clock"], charge=w["charge"], vdd=1.8,
+        t=t, vd=w["vd"], im=im, clk=w["clock"], charge=w["charge"], vdd=vdd,
         t_end=end, tmax=period))[-WINDOW:]
     out["vpp_v"] = math.fsum(r["vpp"] for r in rows) / len(rows)
-    rises, falls = measure.clock_edges(t, w["clock"], 1.8)
+    rises, falls = measure.clock_edges(t, w["clock"], vdd)
     rises = [r for r in rises if r >= end - WINDOW * period]
     pulses = run.clock_pulses(rises, falls)
     if len(pulses) != max(0, len(rises) - 1):
@@ -150,9 +151,9 @@ def measure_unit(w: dict, name: str, current: float, f: float) -> dict:
     return out
 
 
-def solve(name: str, units: list[dict]) -> dict:
+def solve(name: str, units: list[dict], fixture=None) -> dict:
     """The orbit of one crystal at one step from its current grid."""
-    fixture = fixtures.FIXTURES[name]
+    fixture = fixture or fixtures.FIXTURES[name]
     currents = [u["current_a"] for u in units]
     root = hb.solve_current(currents, [u["r_port_ohm"] for u in units], fixture.r_m)
     i = root["current"]
@@ -247,14 +248,15 @@ def clock_follows(trace: dict) -> bool:
     return DUTY_LIMITS[0] <= lo and hi <= DUTY_LIMITS[1]
 
 
-def intervals(name: str, coarse: dict, fine: dict, trace: dict | None = None) -> dict:
+def intervals(name: str, coarse: dict, fine: dict, trace: dict | None = None,
+              fixture=None) -> dict:
     """Settled-value intervals from the halved-step pair of orbits, the pair's
     agreement against spec section 4, and the rows they can grade.
 
     ``trace`` (from ``read_trace``) is the evidence that this orbit is the one
     reached. FREQ is ``f_out`` counted on ``CLK_OUT`` (spec section 5), which
     a forced run does not measure, so it stays ``incomplete`` here."""
-    fixture = fixtures.FIXTURES[name]
+    fixture = fixture or fixtures.FIXTURES[name]
     h = fine["harmonic_fraction"]
     dfdx = 1.0 / (4.0 * math.pi * fixture.l_m)  # d f / d X near series resonance
 
@@ -382,7 +384,7 @@ def trap_shift_ppm(div: int) -> float:
 
 def freq_reading(t: list[float], im: list[float], clk: list[float], vdd: float,
                  div: int, periods: int = FREQ_PERIODS, *, solver_points: bool = True,
-                 vd: list[float] | None = None) -> dict:
+                 vd: list[float] | None = None, keep_periods: bool = False) -> dict:
     """Frequency and duty over the last whole clock periods. Solver-point tails
     also report level extrema and bounds from the samples bracketing each edge."""
     rises, falls = measure.clock_edges(t, clk, vdd)
@@ -421,6 +423,21 @@ def freq_reading(t: list[float], im: list[float], clk: list[float], vdd: float,
     }
     if not solver_points:
         return out
+
+    if keep_periods:
+        # Preserve the individual CLK_OUT measurements on the same crossings
+        # used for the frequency, duty and crystal-cycle checks above.
+        out["rises_s"] = used
+        out["falls_s"] = falls[bisect_right(falls, used[0]):bisect_left(falls, used[-1])]
+        out["periods_s"] = [b - a for a, b in pairwise(used)]
+        lows, highs = [], []
+        for a, b in pairwise(used):
+            samples = clk[bisect_left(t, a):bisect_right(t, b)]
+            lows.append(min(vdd / 2, min(samples)))
+            highs.append(max(vdd / 2, max(samples)))
+        out["cycle_lows_v"], out["cycle_highs_v"] = lows, highs
+        out["cycle_low_v"] = [min(lows), max(lows)]
+        out["cycle_high_v"] = [min(highs), max(highs)]
 
     if vd is not None:
         # Measure arrival on these exact clock periods, including both edges.
