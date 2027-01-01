@@ -452,16 +452,14 @@ def freq_reading(t: list[float], im: list[float], clk: list[float], vdd: float,
             "irms_a": [min(currents), max(currents)], "vpp_v": [min(swings), max(swings)],
         }
 
-    def bracket(x: float) -> float:
-        i = min(max(bisect_right(t, x), 1), len(t) - 1)
-        return t[i] - t[i - 1]
-
-    out["f_uncertainty_ppm"] = (bracket(used[0]) + bracket(used[-1])) / span * 1e6
+    out["f_uncertainty_ppm"] = (measure.crossing_bound(t, used[0])
+                                + measure.crossing_bound(t, used[-1])) / span * 1e6
     half = periods // 2
     first = half / (used[half] - used[0])
     second = (periods - half) / (used[-1] - used[half])
     out["half_difference_ppm"] = (second - first) / f * 1e6
-    out["duty_uncertainty"] = max(((bracket(a) + bracket(fall) + bracket(b)) / (b - a)
+    out["duty_uncertainty"] = max(((measure.crossing_bound(t, a) + measure.crossing_bound(t, fall)
+                                    + measure.crossing_bound(t, b)) / (b - a)
                                    for a, fall, b in pulses), default=None)
     out.update(run.clock_levels(t, clk, pulses))
     # Both endpoints are interpolated VDD/2 crossings.
