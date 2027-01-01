@@ -34,8 +34,6 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SIM = HERE.parent
-sys.path.insert(0, str(SIM))
 sys.path.insert(0, str(HERE))
 
 import run  # noqa: E402
