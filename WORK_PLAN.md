@@ -6,7 +6,7 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 
 <!-- Maintained automatically by the Guide triage agent. -->
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-31T00:00:42Z (snapshot; compare against live labels)_
+_Generated: 2027-01-01T02:19:19Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -17,14 +17,13 @@ _None._
 
 `loom:very-important` (one counts per workspace); every stage takes these first.
 
-- **#19**: sim: run the large-signal PVT and standby campaign (spec run 2)
+- **#20**: sim: run the 200-draw mismatch campaign (spec run 3)
 
 ## Important
 
 `loom:important`; taken before unlabelled work.
 
 - **#12**: spec: ratify the rows left proposed by DR-0001 once circuit results exist *(held)*
-- **#20**: sim: run the 200-draw mismatch campaign (spec run 3) *(held)*
 
 ## Ready
 
@@ -61,16 +60,14 @@ _None._
 Issues carrying `loom:curated`.
 
 - **#12**: spec: ratify the rows left proposed by DR-0001 once circuit results exist *(curated)* *(held)*
-- **#19**: sim: run the large-signal PVT and standby campaign (spec run 2) *(curated)*
-- **#20**: sim: run the 200-draw mismatch campaign (spec run 3) *(curated)* *(held)*
+- **#20**: sim: run the 200-draw mismatch campaign (spec run 3) *(curated)*
 
 ## Proposed (Architect / Hermit)
 
 - **#33**: Remove four unused helpers from the simulation harness *(hermit)* *(held)*
-- **#39**: Extract Pierce transient cycle measurements once *(hermit)*
-- **#45**: Read Pierce fleet reports once during collection *(hermit)*
-- **#46**: Bound high-ESR peak searches by timestamp *(hermit)*
-- **#49**: Remove the unused standalone active-stage AC port builder *(hermit)*
+- **#49**: Remove the unused standalone active-stage AC port builder *(hermit)* *(held)*
+- **#51**: Remove the test-only point-value grader from the transient verdicts *(hermit)* *(held)*
+- **#65**: Reuse the checked AC summary for PVT deck selection *(hermit)*
 
 ## Epics
 
@@ -82,13 +79,13 @@ _None._
 |------|-------|
 | Operator merge-risk holds | 0 |
 | Very important | 1 |
-| Important | 2 |
+| Important | 1 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
 | In Progress (`loom:building`) | 0 |
-| Held, no other bucket | 0 |
+| Held, no other bucket | 1 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 3 |
-| Architect / Hermit proposals | 5 |
+| Curated | 2 |
+| Architect / Hermit proposals | 4 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
