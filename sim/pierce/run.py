@@ -533,9 +533,8 @@ def waveforms(unit: Path, name: str) -> verdicts.Waveforms:
         vdd=1.8, t_end=tstop, tmax=PERIOD / div)
 
 
-def envelope(w: verdicts.Waveforms, points: int = 50) -> list[list[float]]:
+def envelope(rows: list[dict], points: int = 50) -> list[list[float]]:
     """``[t, motional RMS, swing]`` at evenly spaced cycles."""
-    rows = verdicts.cycles(w)
     if not rows:
         return []
     step = max(1, len(rows) // points)
@@ -593,9 +592,10 @@ def collect_tran(out: Path, name: str, unit: Path | None = None) -> dict:
     if esr:
         fixture = fixture.with_esr(esr)
     w = waveforms(unit, name)
-    result["analysis"] = verdicts.analyze(w, fixture, SETTINGS)
-    result["envelope_t_irms_vpp"] = envelope(w)
-    result["tail_cycles"] = tail_cycles(verdicts.cycles(w), w.t, w.clk, w.vdd)
+    rows = verdicts.cycles(w)
+    result["analysis"] = verdicts.analyze(w, fixture, SETTINGS, rows)
+    result["envelope_t_irms_vpp"] = envelope(rows)
+    result["tail_cycles"] = tail_cycles(rows, w.t, w.clk, w.vdd)
     return result
 
 
