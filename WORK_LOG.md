@@ -10,6 +10,27 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2027-01-01
+
+- **PR #60**: refactor(sim): reuse measure.crossing_bound in periodic.freq_reading
+- **PR #62**: refactor(sim): drop duplicate sim/ path entries in Pierce scripts
+- **PR #61**: perf(sim): find high-ESR decay windows by bisection
+- **PR #64**: refactor(sim): extract Pierce transient cycle measurements once
+- **PR #63**: Reuse verified waveform digests in Pierce window collection
+- **Issue #56** (closed): Reuse measure.crossing_bound for the frequency and duty bounds in periodic.py
+- **Issue #55** (closed): Remove duplicate sim/ import path entries in four Pierce scripts
+- **Issue #46** (closed): Bound high-ESR peak searches by timestamp
+- **Issue #39** (closed): Extract Pierce transient cycle measurements once
+- **Issue #57** (closed): Reuse verified waveform digests in Pierce window collection
+- **Issue #45** (closed): Read Pierce fleet reports once during collection
+
+### 2026-12-31
+
+- **PR #58**: feat(sim): remeasure run 2 oscillator corners
+- **PR #53**: sim: run spec run 2 PVT start-up and standby campaign
+- **Issue #54** (closed): sim: close the gaps left in spec run 2 (orbits, frequency method, passive conditions)
+- **Issue #19** (closed): sim: run the large-signal PVT and standby campaign (spec run 2)
+
 ### 2026-12-30
 
 - **Issue #42** (closed): sim: resolve crossing bounds and verify the settled clock windows at typical
