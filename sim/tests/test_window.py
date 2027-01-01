@@ -145,10 +145,18 @@ class WaveformDigestTests(unittest.TestCase):
             report.write_text(json.dumps(
                 {"units": [{"id": "wn200", "output_sha256": {"out.raw": digest}}]}))
             verified = {"wn200": unit_dir}
-            window.check_waveforms(report, verified, ["wn200"])
+            digests = window.check_waveforms(report, verified, ["wn200"])
+            self.assertEqual(digests, {"wn200": digest})
             (unit_dir / "out.raw").write_bytes(b"another, equally valid")
             with self.assertRaisesRegex(ValueError, "wn200: out.raw"):
                 window.check_waveforms(report, verified, ["wn200"])
+            # Replaced after that check: nothing is written for the unit.
+            record = unit_dir / "record"
+            record.mkdir()
+            with self.assertRaisesRegex(ValueError, "waveform differs"):
+                window.collect("wn200", unit_dir, ("N", None, 200, 1e-3, "freq"),
+                               record, {}, digest=digests["wn200"])
+            self.assertEqual(list(record.iterdir()), [])
 
 
 class ArchivedGradeTests(unittest.TestCase):

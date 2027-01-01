@@ -175,10 +175,11 @@ def reading(w: dict, name: str, div: int) -> tuple[dict, list[dict]]:
     return out, rows
 
 
-def collect(uid: str, unit: Path, spec: tuple, record: Path, info: dict) -> None:
+def collect(uid: str, unit: Path, spec: tuple, record: Path, info: dict, *,
+            digest: str | None = None) -> None:
     name, _, div, tstop, _ = spec
     raw = unit / "out.raw"
-    w = run.read_raw(raw)
+    w = run.read_raw(raw, expected_sha256=digest)
     problem = verdicts.record_problem(
         w["time"], [w[k] for k in ("vd", "im", "clock", "charge")], tstop)
     if not problem and max(b - a for a, b in pairwise(w["time"])) > run.PERIOD / div * 1.000001:
@@ -187,7 +188,7 @@ def collect(uid: str, unit: Path, spec: tuple, record: Path, info: dict) -> None
         raise ValueError(f"{uid}: {problem}")
     out, rows = reading(w, name, div)
     out.update(unit=uid, stop_s=tstop, provenance=info,
-               waveform_sha256=hashlib.sha256(raw.read_bytes()).hexdigest())
+               waveform_sha256=digest or hashlib.sha256(raw.read_bytes()).hexdigest())
     run.dump(record / f"window-{uid}.json", out)
     with (record / f"periods-{uid}.csv").open("w", newline="") as handle:
         writer = csv.DictWriter(handle, COLUMNS, lineterminator="\n")
@@ -195,16 +196,20 @@ def collect(uid: str, unit: Path, spec: tuple, record: Path, info: dict) -> None
         writer.writerows(rows)
 
 
-def check_waveforms(report: Path, verified: dict, ids) -> None:
-    """Refuse a rawfile that is not the one the simulator report names."""
+def check_waveforms(report: Path, verified: dict, ids) -> dict[str, str]:
+    """Refuse a rawfile that is not the one the simulator report names.
+    Returns the validated digest of each unit."""
     reported = {u["id"]: (u.get("output_sha256") or {}).get("out.raw")
                 for u in json.loads(report.read_text())["units"]}
+    digests = {}
     for uid in ids:
         if uid not in verified:
             raise ValueError(f"no verified output for unit {uid}")
         digest = hashlib.sha256((verified[uid] / "out.raw").read_bytes()).hexdigest()
         if digest != reported.get(uid):
             raise ValueError(f"{uid}: out.raw is {digest}, the report has {reported.get(uid)}")
+        digests[uid] = digest
+    return digests
 
 
 def archived_spec(directory: Path, uid: str) -> tuple:
@@ -351,10 +356,11 @@ def main() -> int:
         info, verified = run.campaign_inputs(
             args.directory, campaign, ids, ("out.raw",), args.report)
         # Every waveform is checked before any evidence is written.
-        check_waveforms(args.report or args.directory / "report.json", verified, specs)
+        digests = check_waveforms(
+            args.report or args.directory / "report.json", verified, specs)
         args.record.mkdir(parents=True, exist_ok=True)
         for uid, spec in specs.items():
-            collect(uid, verified[uid], spec, args.record, info)
+            collect(uid, verified[uid], spec, args.record, info, digest=digests[uid])
     else:
         result = grade(args.record, args.name, args.units, args.orbit)
         for crystal, entry in result["crystals"].items():
