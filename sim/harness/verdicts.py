@@ -243,14 +243,18 @@ def supply_current(w: Waveforms, t0: float, t1: float) -> dict:
     return {"mean": mean, "lo": mean - half, "hi": mean + half}
 
 
-def analyze(w: Waveforms, fixture, settings: Settings) -> dict:
+def analyze(w: Waveforms, fixture, settings: Settings,
+            rows: list[dict] | None = None) -> dict:
     """Measure one transient. ``status`` is ``ok``, ``not_oscillating`` or
-    ``incomplete``; ``values`` and ``settled`` are present only for ``ok``."""
+    ``incomplete``; ``values`` and ``settled`` are present only for ``ok``.
+    ``rows`` is ``cycles(w)`` if the caller already has it; the record is
+    validated either way."""
     signals = [w.vd, w.im, w.clk] + ([] if w.charge is None else [w.charge])
     problem = record_problem(w.t, signals, w.t_end)
     if problem:
         return {"status": "incomplete", "reason": problem}
-    rows = cycles(w)
+    if rows is None:
+        rows = cycles(w)
     state = oscillation_state(rows, settings)
     if state != "oscillating":
         status = "not_oscillating" if state == "not_oscillating" else "incomplete"

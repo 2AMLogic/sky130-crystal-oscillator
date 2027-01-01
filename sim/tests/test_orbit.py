@@ -263,6 +263,27 @@ def _trace(irms, vpp):
         "clock": {"one_per_cycle": True, "duty": [0.5, 0.5]}}}
 
 
+class CollectTranTests(unittest.TestCase):
+    def test_one_cycle_extraction_feeds_analysis_envelope_and_tail(self):
+        t = [k * T / 32 for k in range(32 * 700 + 1)]
+        sine = [math.sin(2 * math.pi * F * x) for x in t]
+        w = verdicts.Waveforms(t=t, vd=sine, im=sine, clk=[0.9 + 0.9 * y for y in sine],
+                               charge=[1e-4 * x for x in t], vdd=1.8, t_end=t[-1],
+                               tmax=T / 32)
+        rows = verdicts.cycles(w)
+        analysis = verdicts.analyze(w, fixtures.FIXTURES["N"], run.SETTINGS)
+        self.assertEqual(analysis["status"], "ok")
+        with patch.object(run, "waveforms", return_value=w), \
+             patch.object(verdicts, "cycles", wraps=verdicts.cycles) as extract:
+            data = run.collect_tran(Path("out"), "n200", Path("unit"))
+        extract.assert_called_once_with(w)
+        self.assertEqual(data["analysis"], analysis)
+        self.assertEqual(data["envelope_t_irms_vpp"],
+                         [[r["t_end"], r["irms"], r["vpp"]]
+                          for r in rows[::len(rows) // 50] + rows[-1:]])
+        self.assertEqual(data["tail_cycles"], run.tail_cycles(rows, w.t, w.clk, w.vdd))
+
+
 class ProvenanceTests(unittest.TestCase):
     def test_collection_is_bound_to_the_netlist_the_decks_were_built_from(self):
         with tempfile.TemporaryDirectory() as tmp:
