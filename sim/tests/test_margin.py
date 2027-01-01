@@ -289,6 +289,24 @@ class DecayTests(unittest.TestCase):
         got = margin.decay(self.T, [1e-6] * len(self.T), [0.0] * len(self.T), 1.8, 4e-4)
         self.assertEqual(got["verdict"], "not shown")
 
+    def test_a_peak_on_a_shared_edge_counts_in_both_windows(self):
+        t = [i / 4 for i in range(33)]  # every window edge is an exact sample
+        im = [10.0 ** -s for s in t]
+        clk = [0.0] * len(t)
+        self.assertEqual(margin.decay(t, im, clk, 1.8, 8.0)["verdict"], "fail")
+        # Between the peaks of the sixth and seventh windows, on the edge the
+        # seventh shares with the eighth: both read it, so they do not fall.
+        spike = 5e-6
+        im[t.index(7.0)] = -spike
+        got = margin.decay(t, im, clk, 1.8, 8.0)
+        self.assertEqual(got["im_peak_a_per_eighth"][6:], [spike, spike])
+        self.assertEqual(got["verdict"], "not shown")
+
+    def test_a_window_without_samples_is_incomplete(self):
+        t = [0.0, 0.5, 8.0]
+        got = margin.decay(t, [0.0] * 3, [0.0] * 3, 1.8, 8.0)
+        self.assertEqual(got["reason"], "empty decay window")
+
     def test_gaps_and_nonmonotonic_time_are_incomplete(self):
         for t in (self.T[1:], [*self.T[:100], *self.T[101:]],
                   [*self.T[:100], *self.T[99:]], [*self.T[:-1], math.nan]):

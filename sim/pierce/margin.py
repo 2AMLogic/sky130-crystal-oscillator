@@ -23,6 +23,7 @@ same, over eighths of the longer window.
 from __future__ import annotations
 
 import argparse
+import bisect
 import csv
 import gzip
 import hashlib
@@ -470,10 +471,12 @@ def decay(t, im, clk, vdd: float, stop: float, *, vd=None, export_step=None) -> 
     edges = [i * stop / 8 for i in range(9)]
     peaks = []
     for a, b in zip(edges, edges[1:]):
-        part = [abs(x) for s, x in zip(t, im) if a <= s <= b]
+        # Time strictly increases (checked above). Both ends are inclusive, so a
+        # sample on a shared edge belongs to both windows.
+        part = im[bisect.bisect_left(t, a):bisect.bisect_right(t, b)]
         if not part:
             return {"verdict": "incomplete", "reason": "empty decay window"}
-        peaks.append(max(part))
+        peaks.append(max(map(abs, part)))
     rises, falls = measure.clock_edges(t, clk, vdd)
     late = sum(x >= 0.75 * stop for x in (*rises, *falls))
     decays = (all(b < a for a, b in zip(peaks[4:], peaks[5:]))
