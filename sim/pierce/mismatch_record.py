@@ -254,68 +254,93 @@ def grade_draw(draw: int, units: dict, ratios: dict) -> dict:
 
 # -- the campaign -------------------------------------------------------------------
 
+def covered(pairs: dict, d: int, read: dict) -> bool:
+    """Whether the halved-step repeats speak for draw ``d``: the nominal circuit
+    and a draw reading at least as far out were both repeated, and every repeat
+    agreed."""
+    repeated = [p for p in pairs.values() if p["repeated"]]
+    return (all(p["agrees"] for p in repeated)
+            and any(p["draw"] == mismatch.NOMINAL for p in repeated)
+            and any(p["draw"] != mismatch.NOMINAL and abs(read[p["draw"]]) >= abs(read[d])
+                    for p in repeated))
+
+
+def pair_places(draws: dict, read: dict, repeated) -> dict:
+    """``{name: draw}``: the nominal circuit, the worst draw, and every other
+    draw that was repeated."""
+    drawn = [d for d in read if d != mismatch.NOMINAL]
+    worst = max(drawn, key=lambda d: abs(read[d]), default=None)
+    others = {f"draw {d}": d for d in draws
+              if d not in (mismatch.NOMINAL, worst) and d in read and repeated(d)}
+    return {"nominal": mismatch.NOMINAL, "worst": worst, **others}
+
+
 def frequency_rows(draws: dict, units: dict, ratios: dict) -> dict:
-    """Halved-step pairs at the nominal circuit and at each crystal's worst
-    draw; the larger bound widens every reading without a repeat."""
+    """Halved-step pairs at the nominal circuit, each crystal's worst draw and
+    every other repeated draw. The largest bound widens every reading without a
+    repeat, and a draw reading further out than any repeat stays incomplete."""
     pairs: dict = {}
     for x in mismatch.CRYSTALS:
+        def fine(d, x=x):
+            return usable(units.get(f"d{d:03d}_{'start' if x == 'N' else 'warm'}_{x}_t400"))
         base = {d: frequency_case(d, x, units, ratios) for d in draws}
-        read = [d for d in draws if d != mismatch.NOMINAL and base[d]["clock"]]
-        worst = max(read, key=lambda d: abs(base[d]["clock"]["corrected_error_ppm"]), default=None)
+        read = {d: b["clock"]["corrected_error_ppm"] for d, b in base.items() if b["clock"]}
         mine = {}
-        for where, d in (("nominal", mismatch.NOMINAL), ("worst", worst)):
+        for where, d in pair_places(draws, read, fine).items():
             first = base.get(d) or {"clock": {}, "settled": False}
             half = (frequency_case(d, x, units, ratios, 400) if d is not None
                     else {"clock": {}, "settled": False})
             pair = grade.pair_agrees(first["clock"], half["clock"])
             pair.update(draw=d, settled=[first["settled"], half["settled"]],
+                        repeated=bool(d in read and fine(d)),
                         base_corrected_ppm=first["clock"].get("corrected_error_ppm"),
                         half_corrected_ppm=half["clock"].get("corrected_error_ppm"))
             pair["agrees"] = pair["agrees"] and all(pair["settled"])
             mine[where] = pair
-        ok = all(p["agrees"] for p in mine.values())
-        bound = max(p["step_bound_ppm"] for p in mine.values()) if ok else None
-        pairs[x] = {**mine, "step_bound_ppm": bound}
+        bound = max((p["step_bound_ppm"] for p in mine.values() if p["agrees"]), default=None)
         for d, entry in draws.items():
             verdict, name = "incomplete", f"FREQ {x}"
-            if base[d]["clock"]:
-                entry["figures"][f"freq_error_ppm {x}"] = base[d]["clock"]["corrected_error_ppm"]
+            if d in read:
+                entry["figures"][f"freq_error_ppm {x}"] = read[d]
             if not base[d]["settled"]:
                 entry["reasons"][name] = base[d]["reason"]
-            elif bound is None:
+            elif not covered(mine, d, read):
                 entry["reasons"][name] = "halved-step comparison incomplete"
             else:
-                pair = next((p for p in mine.values() if p["draw"] == d), None)
+                pair = next((p for p in mine.values() if p["draw"] == d and p["agrees"]), None)
                 interval = grade.frequency_interval(base[d]["clock"], bound, pair)
                 entry["figures"][f"freq_interval_ppm {x}"] = interval
                 verdict = verdicts.grade_interval(interval, floor=-grade.FREQ_LIMIT_PPM,
                                                   ceiling=grade.FREQ_LIMIT_PPM)
             entry["verdict"][name] = verdict
+        pairs[x] = {**mine, "step_bound_ppm": bound}
     return pairs
 
 
 def standby_current_rows(draws: dict, units: dict) -> dict:
-    """I-OFF with its halved-step repeat at the nominal circuit and worst draw."""
-    read = {d: e["figures"].get("i_off_a") for d, e in draws.items()}
-    drawn = [d for d, i in read.items() if d != mismatch.NOMINAL and i is not None]
-    worst = max(drawn, key=lambda d: abs(read[d]), default=None)
+    """I-OFF with its halved-step repeats, under the same rule as FREQ."""
+    def half(d):
+        unit = units.get(f"d{d:03d}_standby_quiet_t{2 * pvt.STANDBY_DIV}")
+        return unit.get("i_off_a") if usable(unit) else None
+    read = {d: e["figures"]["i_off_a"] for d, e in draws.items()
+            if e["figures"].get("i_off_a") is not None}
     pairs = {}
-    for where, d in (("nominal", mismatch.NOMINAL), ("worst", worst)):
-        half = units.get(f"d{d:03d}_standby_quiet_t{2 * pvt.STANDBY_DIV}") if d is not None else None
-        fine = half.get("i_off_a") if usable(half) else None
-        base = read.get(d)
+    for where, d in pair_places(draws, read, half).items():
+        fine, base = half(d) if d is not None else None, read.get(d)
         rel = abs(fine / base - 1) if fine and base else None
         pairs[where] = {"draw": d, "base_a": base, "half_a": fine, "relative_change": rel,
+                        "repeated": rel is not None,
                         "agrees": rel is not None and rel <= STEP_REL}
-    ok = all(p["agrees"] for p in pairs.values())
-    bound = max(p["relative_change"] for p in pairs.values()) if ok else None
+    bound = max((p["relative_change"] for p in pairs.values() if p["agrees"]), default=None)
     for d, entry in draws.items():
-        i, verdict = read[d], "incomplete"
-        if i is not None and ok and entry.get("standby_settled"):
-            verdict = verdicts.grade_interval([i * (1 - bound), i * (1 + bound)], ceiling=I_OFF_LIMIT)
-        elif i is not None:
-            entry["reasons"]["I-OFF"] = ("not shown settled when EN fell" if ok
-                                         else "halved-step comparison incomplete")
+        verdict = "incomplete"
+        if d in read and not entry.get("standby_settled"):
+            entry["reasons"]["I-OFF"] = "not shown settled when EN fell"
+        elif d in read and not covered(pairs, d, read):
+            entry["reasons"]["I-OFF"] = "halved-step comparison incomplete"
+        elif d in read:
+            verdict = verdicts.grade_interval([read[d] * (1 - bound), read[d] * (1 + bound)],
+                                              ceiling=I_OFF_LIMIT)
         entry["verdict"]["I-OFF quiet"] = verdict
     return {**pairs, "relative_bound": bound}
 
