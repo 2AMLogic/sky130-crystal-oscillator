@@ -7,25 +7,27 @@ Draw `d` uses ngspice seed `d`, for `d` = 1 to 200. Draw 0 is the nominal circui
 
 ## Verdicts
 
-**The campaign is not finished, and every row is incomplete.** The start-up, orbit and clock runs came back for 49 of the 200 draws and the standby runs for 2. The batch fleet refused the other submissions for lack of capacity. A row passes only when all 200 draws pass. No draw missed a limit.
+**The campaign is not finished. The AC sweep finished, so MARGIN passes on all 200 draws and every other row is incomplete.** The start-up, orbit and clock runs came back for 55 of the 200 draws and the standby runs for 2. The batch fleet refused the other submissions for lack of capacity. A row passes only when all 200 draws pass. No draw missed a limit.
 
 | Row | Verdict | Draws that pass | Miss | Incomplete |
 |---|---|---:|---:|---:|
-| DRIVE | incomplete | 49 | 0 | 151 |
-| DUTY / LEVEL | incomplete | 49 | 0 | 151 |
+| DRIVE | incomplete | 55 | 0 | 145 |
+| DUTY / LEVEL | incomplete | 55 | 0 | 145 |
 | FREQ | incomplete | 0 | 0 | 200 |
-| I-ACT | incomplete | 49 | 0 | 151 |
+| I-ACT | incomplete | 55 | 0 | 145 |
 | I-OFF | incomplete | 0 | 0 | 200 |
-| MARGIN | incomplete | 49 | 0 | 151 |
-| START | incomplete | 49 | 0 | 151 |
+| MARGIN | pass | 200 | 0 | 0 |
+| START | incomplete | 55 | 0 | 145 |
 | SUPPLY / EN | incomplete | 2 | 0 | 198 |
 
 I-ACT and I-OFF are reported here and are not submitted for ratification. No spec bound changes.
 `draws.json.gz` has the verdict, seed, device digest, figures and the reason for each incomplete entry of every returned draw. `summary.json` lists the incomplete draws of each row.
 
-Draws with start-up, orbit and clock runs: 1, 2, 4, 5, 6, 7, 8, 9, 11, 36, 38, 39, 40, 41, 42, 43, 45, 70, 72, 73, 74, 75, 76, 77, 79, 104, 106, 107, 108, 109, 110, 111, 113, 138, 140, 141, 142, 143, 144, 145, 147, 172, 174, 175, 176, 177, 178, 179, 181.
+Draws with start-up, orbit and clock runs: 1, 2, 4, 5, 6, 7, 8, 9, 11, 12, 36, 38, 39, 40, 41, 42, 43, 45, 46, 70, 72, 73, 74, 75, 76, 77, 79, 80, 104, 106, 107, 108, 109, 110, 111, 113, 114, 138, 140, 141, 142, 143, 144, 145, 147, 148, 172, 174, 175, 176, 177, 178, 179, 181, 182.
 
 Draws with standby runs: 1, 2.
+
+The AC sweep behind MARGIN came back for 200 draws.
 
 ## Extremes over the returned draws
 
@@ -61,28 +63,32 @@ The settled references were solved at T/200 on every returned draw and again at 
 
 ## High-ESR crystal
 
-**Not run.** The high-ESR shard was not given capacity, so the must-fail control of this campaign is missing.
+`R_m` is at least twice the largest `R_neg` of the condition. Each case must fail to start. The campaign asks for both crystals at the nominal circuit and at the draws with the smallest and largest `R_neg`. Only the cases below ran, and the others are open.
+
+| Draw | Crystal | `R_m` (Ω) | Over the draw's own `R_neg` | Failed to start |
+|---|---|---:|---:|---|
+| 142 | H | 749.2 | 2.000 | yes |
 
 ## What varies, and how `m` enters
 
-Every deck prints the circuit ngspice expanded (`listing expand`). The spreads below are over 49 drawn AC decks. Every drawn value differs in every draw.
+Every deck prints the circuit ngspice expanded (`listing expand`). The spreads below are over 200 drawn AC decks. Every drawn value differs in every draw.
 
 | Device | `W/L` (µm) | `m` | Threshold σ drawn (mV) | σ of one unit, from the model (mV) | One unit over √`m` (mV) |
 |---|---|---:|---:|---:|---:|
-| `XMGAINN` | 10/0.25 | 80 | 2.89 | 2.68 | 0.30 |
-| `XMGAINP` | 20/1 | 64 | 1.53 | 1.31 | 0.16 |
-| `XMN1` | 6/0.5 | 4 | 2.40 | 2.22 | 1.11 |
-| `XMN2` | 6/0.5 | 16 | 2.49 | 2.22 | 0.56 |
-| `XMPF` | 10/1 | 3 | 1.87 | 1.85 | 1.07 |
+| `XMGAINN` | 10/0.25 | 80 | 2.61 | 2.68 | 0.30 |
+| `XMGAINP` | 20/1 | 64 | 1.51 | 1.31 | 0.16 |
+| `XMN1` | 6/0.5 | 4 | 2.24 | 2.22 | 1.11 |
+| `XMN2` | 6/0.5 | 16 | 2.37 | 2.22 | 0.56 |
+| `XMPF` | 10/1 | 3 | 1.86 | 1.85 | 1.07 |
 | `XMP1` | 20/1 | 1 | 1.31 | 1.31 | 1.31 |
-| `XMOUTN` | 5/0.15 | 1 | 5.57 | 5.99 | 5.99 |
+| `XMOUTN` | 5/0.15 | 1 | 5.94 | 5.99 | 5.99 |
 | `XMOUTP` | 12/0.15 | 1 | 4.40 | 4.36 | 4.36 |
 
 | Family | Varies | Model term |
 |---|---|---|
 | `nfet_01v8`, `pfet_01v8` | yes | threshold (`delvto`) only, σ ∝ 1/√(W·L·`mult`) |
 | `res_high_po_0p35`, `res_xhigh_po_0p35` | yes | body and both heads |
-| `cap_mim_m3_1` | yes | area capacitance, one unit of `XC1` drawn at σ = 0.019 % |
+| `cap_mim_m3_1` | yes | area capacitance, one unit of `XC1` drawn at σ = 0.020 % |
 | Crystal, board and pad capacitance, supply, the 50 fF load | no | ideal elements |
 
 The library carries no current-factor or oxide mismatch. Its oxide term is
@@ -104,14 +110,14 @@ library.
 
 `devices_sha256` in each unit is the digest of every expanded card below the
 oscillator instance together with the drawn values. It is equal across the AC,
-start-up, orbit, clock and standby decks of N, H and S for 49 of the 49 returned
-draws, and no two draws share a digest. The same check makes a draw incomplete
+start-up, orbit, clock and any standby decks of N, H and S for 55 of the 55
+draws that have more than an AC deck, and no two of the 200 returned draws share a digest. The same check makes a draw incomplete
 if one of its decks differs. Draw 0 is excluded: its random terms are multiplied
 by zero, but the listing still prints an unused random factor.
 
-A repeated seed reproduces its result. 14 units of seed 2 ran in two fleet
-jobs. Deck, devices and every value the reduction keeps, including each
-start-up cycle, are identical in 14 of 14 (`repeated_units` in
+A repeated seed reproduces its result. The start-up, orbit and clock units of seed 2 (13)
+and the AC sweeps of 55 seeds each ran in two fleet jobs. Deck, devices and every value the reduction keeps, including each
+start-up cycle, are identical in 68 of 68 (`repeated_units` in
 [`fleet-jobs.json`](fleet-jobs.json)).
 
 ## Method
@@ -142,7 +148,7 @@ Waveforms are about 0.5 GB per draw, so each fleet shard reduces its own draws
 and returns the measurements. [`fleet-jobs.json`](fleet-jobs.json) lists each job
 with its draws, source commit, instance type and times. All fleet units come from
 ngspice 47 in image `ami-04c35181d1241a5fa`. Units under `local` ran one at a
-time on the dispatch host.
+time on the dispatch host, with the same ngspice, model and netlist revisions.
 
 The shared vCPU budget was full for most of the session, and 0 of the returned
 units failed. The draws without a result are incomplete only because their jobs
@@ -153,7 +159,6 @@ repo-script shard with `--wait-for-capacity 600`:
 ```sh
 mismatch.py worker mm-out --draws 3,37,71,105,139,173 --no-standby   # about 35 min on 8 cores
 mismatch.py worker mm-out --standby 3,4,5,6,7,8,9,10                  # quiet, XIN, XOUT
-mismatch.py worker mm-out --ac 3,10,12                               # MARGIN alone
 mismatch.py worker mm-out --units follow-up.json                     # from the next line
 python3 sim/pierce/mismatch_record.py follow CACHE > follow-up.json
 python3 sim/pierce/mismatch_record.py pack sim/pierce/records/<new id> CACHE
