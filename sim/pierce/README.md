@@ -144,8 +144,10 @@ The quiet standby current is retained with a separate comparison status.
 
 ## Spec run 3 (`mismatch.py`, `mismatch_record.py`)
 
-Use [record 2027-01-02-01](records/2027-01-02-01/README.md) for the verdicts and
-coverage of the 200-draw mismatch campaign. Draw `d` is ngspice seed `d` on the
+Use [record 2027-01-02-02](records/2027-01-02-02/README.md) for the verdicts and
+coverage of the 200-draw mismatch campaign, and
+[record 2027-01-02-01](records/2027-01-02-01/README.md) for its method and device
+spreads. Draw `d` is ngspice seed `d` on the
 `tt_mm` models, and draw 0 is the nominal circuit. A fleet shard runs whole
 draws and returns measurements, because the waveforms are about 0.5 GB per draw.
 
@@ -153,11 +155,16 @@ draws and returns measurements, because the waveforms are about 0.5 GB per draw.
 python3 sim/pierce/mismatch.py worker mm-out --draws 3,37 --no-standby   # on a fleet instance
 python3 sim/pierce/mismatch.py worker mm-out --standby 3,37              # likewise
 python3 sim/pierce/mismatch_record.py follow CACHE > follow-up.json      # repeats and high-ESR cases to run
-python3 sim/pierce/mismatch_record.py pack sim/pierce/records/<id> CACHE
+python3 sim/pierce/mismatch_record.py pack sim/pierce/records/<new id> sim/pierce/records/<id> CACHE
 ```
+
+`pack` writes a new record from an earlier one plus new fleet outputs. It never
+writes into an existing record, and it needs the PDK to rebuild the decks.
 
 A row passes only when all 200 draws pass. A draw that is missing, fails to
 converge, repeats a seed or holds different devices in two decks is incomplete.
+DRIVE, I-ACT, FREQ and I-OFF also need halved-step runs of the nominal circuit and
+of a draw reading at least as far out.
 
 ## Spec run 1 (`margin.py`)
 

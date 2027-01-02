@@ -44,7 +44,7 @@ not be resolved to ±10 ppm
 Large-signal PVT and standby results for the current netlist are incomplete
 ([record 2026-12-31-04](sim/pierce/records/2026-12-31-04/README.md)), and so is
 the 200-draw mismatch campaign
-([record 2027-01-02-01](sim/pierce/records/2027-01-02-01/README.md)).
+([record 2027-01-02-02](sim/pierce/records/2027-01-02-02/README.md)).
 
 The design is represented by a SPICE netlist. Oscillator layout, tape-out
 and silicon measurements are pending.

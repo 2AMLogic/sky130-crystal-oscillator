@@ -262,6 +262,13 @@ def trace_of(unit: dict) -> dict:
         "clock": tail.get("clock")}}
 
 
+def settled_reference(orbit: dict) -> bool:
+    """Whether the orbit can serve as the settled reference: its halved-step pair
+    agrees, or ``step_estimated`` says that its step error was bounded on other
+    circuits. An estimate never stands for a measured pair."""
+    return "error" not in orbit and bool(orbit["pair"]["agrees"] or orbit.get("step_estimated"))
+
+
 def nominal_n(c: dict) -> bool:
     """Section 5's 2 ms rule applies at every passive corner and rated load."""
     return (c["crystal"], c["f_mhz"], c["pad_xin"], c["pad_xout"]) == ("N", 24, 2, 2)
@@ -376,13 +383,13 @@ def grade_case(c: dict, units: dict, solve=None) -> dict:
     if "error" in orbit:
         out["reason"] = orbit["error"]
         return out
-    reached = bool(orbit["pair"]["agrees"] and orbit["reached"]["arrives"])
+    reached = bool(settled_reference(orbit) and orbit["reached"]["arrives"])
     interval = orbit["interval"]
     out.update(orbit={k: interval[k] for k in ("irms_a", "vpp_v", "drive_w", "i_supply_a")},
                orbit_pair=orbit["pair"], reached=reached,
                settled_clock_window=settled_clock(unit, interval, reached))
     if not reached:
-        out["reason"] = ("orbit pair disagrees" if not orbit["pair"]["agrees"]
+        out["reason"] = ("orbit pair disagrees" if not settled_reference(orbit)
                          else "record does not arrive at the orbit")
         return out
     if c["crystal"] == "S":
@@ -428,7 +435,7 @@ def grade_standby_case(uid: str, units: dict, orbit_cache: dict) -> dict:
         orbit = orbit_cache[pvt.key(c)] = orbit_of(c, units, None)
     out["orbit_inputs"] = orbit["inputs"]
     before = unit.get("before_fall", {})
-    settled = ("error" not in orbit and orbit["pair"]["agrees"] and pre_fall_continuous(before, unit)
+    settled = (settled_reference(orbit) and pre_fall_continuous(before, unit)
                and periodic.amplitude_agrees(before, orbit["interval"]))
     out["settled_before_fall"] = settled
     verdict = overall(list(unit["verdict"].values()))

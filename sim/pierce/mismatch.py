@@ -30,9 +30,11 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from concurrent.futures import ProcessPoolExecutor
+from itertools import pairwise
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -43,7 +45,7 @@ import collect  # noqa: E402  (same record: solver-point duty and clock readers)
 import margin  # noqa: E402
 import pvt  # noqa: E402
 import run  # noqa: E402
-from harness import fixtures, orbit, verdicts  # noqa: E402
+from harness import verdicts  # noqa: E402
 from harness.pdk import find_pdk  # noqa: E402
 
 DRAWS = range(1, 201)
@@ -192,7 +194,10 @@ def reduce(kind: str, unit: Path, meta: dict) -> dict:
     if kind == "orbit":
         return pvt.orbit_unit(unit, meta)
     if kind == "standby":
-        return pvt.standby_unit(unit, meta)
+        # The step the solver took, so that a repeat is not known by its name only.
+        steps = [b - a for name in ("fall.raw", "window.raw")
+                 for a, b in pairwise(run.read_raw(unit / name)["time"])]
+        return {**pvt.standby_unit(unit, meta), "max_step_s": max(steps)}
     data = pvt.start_unit(unit, {**meta, "esr_ohm": meta.get("esr_ohm")})
     if kind == "esr" or data.get("record_problem") or data.get("tail_problem"):
         return data
@@ -214,9 +219,8 @@ def simulate(job: tuple) -> dict:
     target = out / f"{uid}.json.gz"
     if target.is_file():
         return campaign.load(target)
-    unit = scratch / uid
-    shutil.rmtree(unit, ignore_errors=True)
-    unit.mkdir(parents=True)
+    scratch.mkdir(parents=True, exist_ok=True)
+    unit = Path(tempfile.mkdtemp(prefix=f"{uid}-", dir=scratch))
     pdk = find_pdk()
     meta = {**meta, "draw": draw, "seed": seed_of(draw), "kind": kind, "uid": uid}
     if kind != "ac":
@@ -247,7 +251,7 @@ def simulate(job: tuple) -> dict:
     info["unit_s"] = round(time.monotonic() - begin, 1)
     data.update(meta, provenance=info)
     shutil.rmtree(unit, ignore_errors=True)
-    pending = out / f".{uid}.json.gz"
+    pending = out / f".{unit.name}.json.gz"
     run.dump(pending, data)
     pending.replace(target)
     print(f"{uid} {info['unit_s']} s {data.get('error', '')}", flush=True)
@@ -340,6 +344,24 @@ def common_info() -> dict:
             "netlist_sha256": hashlib.sha256(run.NETLIST.read_bytes()).hexdigest()}
 
 
+def once(submit):
+    """``submit(draw, plan)`` that runs each unit once. Draws and named units can
+    ask for the same one; asking for it with other inputs is an error."""
+    lock, asked = threading.Lock(), {}
+
+    def ask(draw, plan):
+        uid = plan[0]
+        with lock:
+            if uid not in asked:
+                asked[uid] = (draw, plan, submit(draw, plan))
+            first, same, future = asked[uid]
+        if (first, same) != (draw, plan):
+            raise ValueError(f"{uid}: requested twice with different inputs")
+        return future
+
+    return ask
+
+
 def worker(out: Path, draws: list[int], units: list, scratch: Path, workers: int,
            standby: bool = True) -> int:
     out.mkdir(parents=True, exist_ok=True)
@@ -349,8 +371,8 @@ def worker(out: Path, draws: list[int], units: list, scratch: Path, workers: int
     print(json.dumps({**common, "workers": workers, "draws": draws}), flush=True)
     problems = []
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        def submit(draw, plan):
-            return pool.submit(simulate, (scratch, out, draw, *plan, netlist, common))
+        submit = once(lambda draw, plan: pool.submit(
+            simulate, (scratch, out, draw, *plan, netlist, common)))
 
         def one(draw):
             try:
@@ -362,7 +384,13 @@ def worker(out: Path, draws: list[int], units: list, scratch: Path, workers: int
         threads = [threading.Thread(target=one, args=(d,)) for d in draws]
         for thread in threads:
             thread.start()
-        named = [submit(u["draw"], (u["uid"], u["kind"], u["meta"])) for u in units]
+        named = []
+        for u in units:
+            try:
+                named.append(submit(u["draw"], (u["uid"], u["kind"], u["meta"])))
+            except ValueError as exc:
+                problems.append(u["draw"])
+                print(exc, flush=True)
         for thread in threads:
             thread.join()
         for future in named:
