@@ -1,5 +1,6 @@
 """Run 3 campaign: seeded decks, drawn devices and the per-draw verdicts. No PDK."""
 
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -133,6 +134,29 @@ class RowTests(unittest.TestCase):
         self.assertTrue(record.same_devices(4, units)["same"])
         for change in ({"provenance": {"devices_sha256": "b"}}, {"seed": 5}, {"provenance": {}}):
             self.assertFalse(record.same_devices(4, {**units, "y": {**unit, **change}})["same"])
+
+    def test_halved_step_repeats_cover_only_draws_reading_no_further_out(self):
+        read = {0: -4.4, 1: -4.3, 2: -4.5, 3: -4.6}
+        pairs = {"nominal": {"draw": 0, "repeated": True, "agrees": True},
+                 "worst": {"draw": 3, "repeated": False, "agrees": False},
+                 "draw 2": {"draw": 2, "repeated": True, "agrees": True}}
+        self.assertEqual([record.covered(pairs, d, read) for d in read], [True, True, True, False])
+        pairs["worst"].update(repeated=True)
+        self.assertFalse(any(record.covered(pairs, d, read) for d in read))
+        pairs["worst"].update(agrees=True)
+        self.assertTrue(all(record.covered(pairs, d, read) for d in read))
+        del pairs["nominal"]
+        self.assertFalse(any(record.covered(pairs, d, read) for d in read))
+
+
+class CommittedRecordTests(unittest.TestCase):
+    def test_regrading_the_record_gives_its_verdicts(self):
+        directory = Path(record.HERE) / "records" / "2027-01-02-01"
+        units = mismatch.campaign.load(directory / "units.json.gz")
+        kept = json.loads((directory / "summary.json").read_text())
+        summary, _ = record.evaluate(units)
+        for name in ("rows", "high_esr"):
+            self.assertEqual(json.loads(json.dumps(summary[name])), kept[name])
 
 
 if __name__ == "__main__":
