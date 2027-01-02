@@ -54,6 +54,10 @@ BURST = 5e5
 #: Length of a warm FREQ run, and time at which EN falls in a warm standby run, s.
 WARM_STOP = {"H": 0.55e-3, "S": 0.40e-3}
 T_OFF = 0.55e-3
+#: Settled motional RMS current of H in the nominal circuit, A (draw 0). Standby
+#: runs started on their own, before the draw's start-up is known, aim at it; a
+#: 10 % error has decayed long before EN falls, and the grader checks that.
+IRMS_H = 0.798e-3
 #: (least record length, typical settled time, slack) of a cold start, s. The
 #: settled time is scaled by the draw's own AC growth rate.
 COLD = {"N": (0.85e-3, 0.70e-3, 1.35), "H": (1.45e-3, 1.21e-3, 1.35)}
@@ -372,6 +376,8 @@ def main() -> int:
     w = sub.add_parser("worker")
     w.add_argument("out", type=Path)
     w.add_argument("--draws", default="")
+    w.add_argument("--ac", default="", help="draws whose AC sweep alone is run")
+    w.add_argument("--standby", default="", help="draws whose standby runs alone are run")
     w.add_argument("--units", type=Path, help="JSON list of {draw, uid, kind, meta}")
     w.add_argument("--index", default="", help="i/n: this shard's share of --units")
     w.add_argument("--scratch", type=Path, default=Path("mm-scratch"))
@@ -382,7 +388,11 @@ def main() -> int:
     if args.index:
         i, n = map(int, args.index.split("/"))
         units = units[i::n]
-    draws = [int(x) for x in args.draws.split(",") if x]
+    draws, ac, stops = ([int(x) for x in text.split(",") if x]
+                        for text in (args.draws, args.ac, args.standby))
+    alone = [(d, (f"d{d:03d}_ac", "ac", {"removed": False})) for d in ac]
+    alone += [(d, standby_plan(d, IRMS_H, name)) for d in stops for name in pvt.STANDBY_RUNS]
+    units += [{"draw": d, "uid": uid, "kind": kind, "meta": meta} for d, (uid, kind, meta) in alone]
     return worker(args.out, draws, units, args.scratch.resolve(),
                   args.workers or physical_cores() * 3 // 2, not args.no_standby)
 

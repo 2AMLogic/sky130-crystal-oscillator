@@ -178,6 +178,10 @@ def same_devices(draw: int, units: dict) -> dict:
     mine = {uid: u for uid, u in units.items() if u["draw"] == draw}
     hashes = {u["provenance"].get("devices_sha256") for u in mine.values()}
     decks = Counter(u["kind"] for u in mine.values())
+    if draw == mismatch.NOMINAL:
+        # Section tt multiplies every random term by zero, but the listing still
+        # prints the unseeded factor of the resistor bodies.
+        return {"same": None, "devices_sha256": None, "decks": dict(decks)}
     ok = len(hashes) == 1 and None not in hashes and all(
         u["seed"] == mismatch.seed_of(draw) for u in mine.values())
     return {"same": ok, "devices_sha256": hashes.pop() if ok else None, "decks": dict(decks)}
@@ -227,10 +231,8 @@ def grade_draw(draw: int, units: dict, ratios: dict) -> dict:
         if "start" in case:
             figures[f"t90_s {x}"] = case["start"]["t90_s"]
             figures[f"t_settled_s {x}"] = case["start"]["t_settled_s"]
-        suffix = case.get("duty_suffix") or {}
-        if suffix.get("duty_bounds"):
-            figures[f"duty {x}"] = suffix["duty_bounds"]
-            figures[f"rails_v {x}"] = suffix["worst_cycle_rails_v"]
+        unit = mine.get(pvt.key(mismatch.condition(draw, x)), {})
+        figures[f"duty {x}"] = ((unit.get("tail_cycles") or {}).get("clock") or {}).get("duty")
 
     stopped = mismatch.condition(draw, pvt.STANDBY_CRYSTAL)
     key = pvt.key(stopped)
