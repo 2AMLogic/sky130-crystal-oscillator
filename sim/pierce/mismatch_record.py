@@ -64,6 +64,54 @@ def load_cache(directories: list[Path]) -> dict:
     return units
 
 
+def leaves(x, at: str = ""):
+    """Every measured value of a reduction, without its provenance."""
+    if isinstance(x, dict):
+        for k, v in x.items():
+            if k != "provenance":
+                yield from leaves(v, f"{at}/{k}")
+    elif isinstance(x, list):
+        for i, v in enumerate(x):
+            yield from leaves(v, f"{at}/{i}")
+    else:
+        yield at, x
+
+
+def evidence(directories: list[Path]) -> dict:
+    """Which fleet job returned what, and how every unit that ran in two jobs
+    compares. The raw file digests of two runs differ by ngspice's date line, so
+    the comparison is over every value the reduction keeps."""
+    jobs, seen = {}, {}
+    for directory in directories:
+        for path in sorted(directory.rglob("d[0-9]*.json.gz")):
+            job = next((p for p in path.parts if p.startswith("rs-")), "local")
+            unit = mismatch.campaign.load(path)
+            entry = jobs.setdefault(job, {"units": 0, "draws": set(), "source_commit":
+                                          unit["provenance"].get("source_commit")})
+            entry["units"] += 1
+            entry["draws"].add(unit["draw"])
+            seen.setdefault(unit["uid"], []).append((job, path))
+            receipt = next((p / "run.json" for p in path.parents if p.name == job), None)
+            if receipt and receipt.exists() and "instance_type" not in entry:
+                run_ = json.loads(receipt.read_text())
+                entry.update({k: run_.get(k) for k in ("instance_type", "image_id", "started_at",
+                                                       "wall_seconds", "exit_code")})
+    repeats = {}
+    for uid, runs in sorted(seen.items()):
+        if len(runs) > 1:
+            first, *others = (mismatch.campaign.load(path) for _, path in runs)
+            values = dict(leaves(first))
+            repeats[uid] = {
+                "seed": first["seed"], "jobs": [job for job, _ in runs], "values": len(values),
+                "same_deck": all(u["provenance"]["deck_sha256"] == first["provenance"]["deck_sha256"]
+                                 for u in others),
+                "same_devices": all(u["provenance"]["devices_sha256"]
+                                    == first["provenance"]["devices_sha256"] for u in others),
+                "identical": all(dict(leaves(u)) == values for u in others)}
+    return {"jobs": {k: {**v, "draws": sorted(v["draws"])} for k, v in sorted(jobs.items())},
+            "repeated_units": repeats}
+
+
 def by_condition(draw: int, units: dict) -> dict:
     """The draw's units under the identifiers the run 2 graders look up."""
     prefix, out = f"d{draw:03d}_", {}
@@ -427,7 +475,6 @@ def evaluate(units: dict) -> tuple[dict, dict]:
                "rows": summarize_rows(draws), "figures": spread(draws),
                "devices": device_spread(units), "high_esr": high_esr(units),
                "provenance": {k: v[0] for k, v in same.items()},
-               "jobs": dict(sorted(Counter(u["provenance"]["job_id"] for u in units.values()).items())),
                "failed_units": {uid: u.get("error") or u.get("record_problem") or u.get("tail_problem")
                                 for uid, u in sorted(units.items()) if not usable(u)}}
     return summary, draws
@@ -501,6 +548,7 @@ def main() -> int:
         print(json.dumps(follow_up(units), indent=1))
         return 0
     run.dump(args.paths[0] / "units.json.gz", units)
+    run.dump(args.paths[0] / "fleet-jobs.json", evidence(caches))
     write(args.paths[0], units)
     return 0
 
