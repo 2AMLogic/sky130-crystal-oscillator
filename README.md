@@ -41,8 +41,10 @@ Typical-corner clock measurements on earlier netlists passed the duty check
 for N and H. FREQ remained incomplete because the halved-step repeat could
 not be resolved to ±10 ppm
 ([record 2026-12-30-07](sim/pierce/records/2026-12-30-07/README.md)).
-The current netlist still needs its own settled clock measurements, the
-large-signal PVT and standby campaign, and the mismatch campaign.
+Large-signal PVT and standby results for the current netlist are incomplete
+([record 2026-12-31-04](sim/pierce/records/2026-12-31-04/README.md)), and so is
+the 200-draw mismatch campaign
+([record 2027-01-02-02](sim/pierce/records/2027-01-02-02/README.md)).
 
 The design is represented by a SPICE netlist. Oscillator layout, tape-out
 and silicon measurements are pending.

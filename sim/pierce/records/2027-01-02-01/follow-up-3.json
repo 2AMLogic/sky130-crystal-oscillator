@@ -1,0 +1,138 @@
+[
+ {
+  "draw": 0,
+  "uid": "d000_start_N_t400",
+  "kind": "start",
+  "meta": {
+   "crystal": "N",
+   "div": 400,
+   "stop_s": 0.000945
+  }
+ },
+ {
+  "draw": 110,
+  "uid": "d110_start_N_t400",
+  "kind": "start",
+  "meta": {
+   "crystal": "N",
+   "div": 400,
+   "stop_s": 0.001008
+  }
+ },
+ {
+  "draw": 0,
+  "uid": "d000_standby_quiet_t100",
+  "kind": "standby",
+  "meta": {
+   "crystal": "H",
+   "div": 100,
+   "run": "quiet",
+   "irms_a": 0.0007979530870676965,
+   "pin": null,
+   "t_off_s": 0.00055,
+   "stop_s": 0.0036785786660601502
+  }
+ },
+ {
+  "draw": 1,
+  "uid": "d001_standby_quiet_t100",
+  "kind": "standby",
+  "meta": {
+   "crystal": "H",
+   "div": 100,
+   "run": "quiet",
+   "irms_a": 0.0007253450094337705,
+   "pin": null,
+   "t_off_s": 0.00055,
+   "stop_s": 0.0036785786660601502
+  }
+ },
+ {
+  "draw": 0,
+  "uid": "d000_warm_H_t400",
+  "kind": "warm",
+  "meta": {
+   "crystal": "H",
+   "div": 400,
+   "irms_a": 0.0007979530870676965,
+   "stop_s": 0.00055
+  }
+ },
+ {
+  "draw": 143,
+  "uid": "d143_warm_H_t400",
+  "kind": "warm",
+  "meta": {
+   "crystal": "H",
+   "div": 400,
+   "irms_a": 0.0009389559192953263,
+   "stop_s": 0.00055
+  }
+ },
+ {
+  "draw": 0,
+  "uid": "d000_warm_S_t400",
+  "kind": "warm",
+  "meta": {
+   "crystal": "S",
+   "div": 400,
+   "irms_a": 0.0006434671708797583,
+   "stop_s": 0.0004
+  }
+ },
+ {
+  "draw": 72,
+  "uid": "d072_warm_S_t400",
+  "kind": "warm",
+  "meta": {
+   "crystal": "S",
+   "div": 400,
+   "irms_a": 0.0006434671708797583,
+   "stop_s": 0.0004
+  }
+ },
+ {
+  "draw": 142,
+  "uid": "d142_esr_H",
+  "kind": "esr",
+  "meta": {
+   "crystal": "H",
+   "div": 200,
+   "stop_s": 0.0004,
+   "esr_ohm": 749.2033308737273
+  }
+ },
+ {
+  "draw": 142,
+  "uid": "d142_esr_N",
+  "kind": "esr",
+  "meta": {
+   "crystal": "N",
+   "div": 200,
+   "stop_s": 0.0004,
+   "esr_ohm": 2323.591276044652
+  }
+ },
+ {
+  "draw": 147,
+  "uid": "d147_esr_H",
+  "kind": "esr",
+  "meta": {
+   "crystal": "H",
+   "div": 200,
+   "stop_s": 0.0004,
+   "esr_ohm": 749.2033308737273
+  }
+ },
+ {
+  "draw": 147,
+  "uid": "d147_esr_N",
+  "kind": "esr",
+  "meta": {
+   "crystal": "N",
+   "div": 200,
+   "stop_s": 0.0004,
+   "esr_ohm": 2323.591276044652
+  }
+ }
+]

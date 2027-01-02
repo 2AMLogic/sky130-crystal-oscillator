@@ -22,4 +22,6 @@ no size is taken from it. Results are in
 | Clock | `XMSENSN` 3 × 1/0.5, `XMSENSP` 3 × 10/0.5, both AC-coupled from `XIN`; `XMSENSN` biased from `XMNB` 1/0.5 (current from `XMPB3` 10/0.5) and `XMSENSP` from `pg`; output inverter `XMOUTP`, `XMOUTN` | `CLK_OUT`. The two sense devices are three units of `XMNB` and `XMPB3`, so without signal `sense` rests at `nb` with both saturated |
 | Disable | `XMCLIN`, `XMCLOUT`, `XMRESET`, `XMRESETG`, `XMSRESET` | `EN` low clamps both crystal pins to `VSS`, turns off the references and holds `CLK_OUT` low |
 
-Not done: matching and mismatch, layout, ESD, noise.
+Local mismatch is partly simulated ([record 2027-01-02-02](../sim/pierce/records/2027-01-02-02/README.md)).
+
+Not done: matched layout, ESD, noise.
