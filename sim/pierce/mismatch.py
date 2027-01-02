@@ -267,11 +267,13 @@ def grid(unit: dict) -> list[float]:
     return [math.sqrt(2) * settled_irms(unit) * k for k in pvt.AROUND]
 
 
-def orbit_plan(draw: int, unit: dict, crystal: str) -> list[tuple]:
-    currents = grid(unit)
+def orbit_plan(draw: int, currents: list[float], crystal: str, divs=None) -> list[tuple]:
+    """T/200 for every draw. T/400 belongs to the nominal circuit and to the
+    draws ``mismatch_record.py follow`` names."""
+    divs = divs or (pvt.periodic.DIVS if draw == NOMINAL else pvt.periodic.DIVS[:1])
     return [(f"d{draw:03d}_orbit_{crystal}_i{i}_t{div}", "orbit",
              {"crystal": crystal, "div": div, "current_a": a, "grid_a": currents})
-            for i, a in enumerate(currents) for div in pvt.periodic.DIVS]
+            for i, a in enumerate(currents) for div in divs]
 
 
 def standby_plan(draw: int, irms: float, name: str, div: int = pvt.STANDBY_DIV) -> tuple:
@@ -294,7 +296,7 @@ def start_plan(draw: int, crystal: str, stop: float, div: int | None = None) -> 
             {"crystal": crystal, "div": div, "stop_s": stop})
 
 
-def run_draw(draw: int, submit, typical: dict) -> None:
+def run_draw(draw: int, submit, typical: dict, standby: bool = True) -> None:
     """``submit(draw, plan)`` returns a future of the unit's reduced data."""
     ac = submit(draw, (f"d{draw:03d}_ac", "ac", {"removed": False})).result()
     sigma = {x: ac["rows"][x]["sigma_per_s"] for x in ("N", "H")}
@@ -310,11 +312,11 @@ def run_draw(draw: int, submit, typical: dict) -> None:
             return [submit(draw, plan) for plan in then(unit)]
         return []
 
-    waiting = after(first, lambda u: orbit_plan(draw, u, "S"))
+    waiting = after(first, lambda u: orbit_plan(draw, grid(u), "S"))
     waiting += after(cold["H"], lambda u: [
-        *(standby_plan(draw, settled_irms(u), name) for name in pvt.STANDBY_RUNS),
-        warm_plan(draw, "H", settled_irms(u)), *orbit_plan(draw, u, "H")])
-    waiting += after(cold["N"], lambda u: orbit_plan(draw, u, "N"))
+        *(standby_plan(draw, settled_irms(u), name) for name in pvt.STANDBY_RUNS if standby),
+        warm_plan(draw, "H", settled_irms(u)), *orbit_plan(draw, grid(u), "H")])
+    waiting += after(cold["N"], lambda u: orbit_plan(draw, grid(u), "N"))
     for future in waiting:
         future.result()
 
@@ -334,7 +336,8 @@ def common_info() -> dict:
             "netlist_sha256": hashlib.sha256(run.NETLIST.read_bytes()).hexdigest()}
 
 
-def worker(out: Path, draws: list[int], units: list, scratch: Path, workers: int) -> int:
+def worker(out: Path, draws: list[int], units: list, scratch: Path, workers: int,
+           standby: bool = True) -> int:
     out.mkdir(parents=True, exist_ok=True)
     netlist, common = run.NETLIST.read_text(), common_info()
     sigma = pvt.growth_rates()
@@ -347,7 +350,7 @@ def worker(out: Path, draws: list[int], units: list, scratch: Path, workers: int
 
         def one(draw):
             try:
-                run_draw(draw, submit, typical)
+                run_draw(draw, submit, typical, standby)
             except Exception as exc:  # noqa: BLE001  (a lost draw must not stop the others)
                 problems.append(draw)
                 print(f"draw {draw}: {type(exc).__name__}: {exc}", flush=True)
@@ -373,6 +376,7 @@ def main() -> int:
     w.add_argument("--index", default="", help="i/n: this shard's share of --units")
     w.add_argument("--scratch", type=Path, default=Path("mm-scratch"))
     w.add_argument("--workers", type=int, default=0)
+    w.add_argument("--no-standby", action="store_true", help="leave the standby runs to --units")
     args = parser.parse_args()
     units = json.loads(args.units.read_text()) if args.units else []
     if args.index:
@@ -380,7 +384,7 @@ def main() -> int:
         units = units[i::n]
     draws = [int(x) for x in args.draws.split(",") if x]
     return worker(args.out, draws, units, args.scratch.resolve(),
-                  args.workers or physical_cores())
+                  args.workers or physical_cores() * 3 // 2, not args.no_standby)
 
 
 if __name__ == "__main__":

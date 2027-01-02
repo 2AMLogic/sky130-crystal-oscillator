@@ -343,7 +343,8 @@ def grade_native_start(c: dict, unit: dict, orbit: dict, out: dict) -> dict:
     return out
 
 
-def grade_case(c: dict, units: dict) -> dict:
+def grade_case(c: dict, units: dict, solve=None) -> dict:
+    """``solve(c, units, trace)`` supplies the settled reference (:func:`orbit_of`)."""
     uid = pvt.key(c)
     unit = units.get(uid)
     out: dict = {"evidence": uid if unit and unit.get("has_output", True) else "",
@@ -370,7 +371,7 @@ def grade_case(c: dict, units: dict) -> dict:
         out["freq_reason"] = unit.get("tail_problem") or "incomplete clock window"
     if c["crystal"] != "S":
         v["CRYSTAL"] = grade_crystal(clock)
-    orbit = orbit_of(c, units, trace_of(unit))
+    orbit = (solve or orbit_of)(c, units, trace_of(unit))
     out.update(orbit_inputs=orbit["inputs"], settled_clock_window=False)
     if "error" in orbit:
         out["reason"] = orbit["error"]
